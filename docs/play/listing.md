@@ -44,5 +44,8 @@ Icon and banner are in `graphics/`. Screenshots are still to be made.
 
 ## Category and contact
 
-Category **Social**. Privacy policy, terms and child safety standards: `docs/privacy.md`, `docs/terms.md` and
-`docs/child-safety.md`.
+Category **Social**. Pages to link:
+
+- <https://ricardo-duarte-av.github.io/tromba/privacy.html>
+- <https://ricardo-duarte-av.github.io/tromba/terms.html>
+- <https://ricardo-duarte-av.github.io/tromba/child-safety.html>

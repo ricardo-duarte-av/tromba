@@ -33,10 +33,13 @@ val aboutModule = module {
 
 private const val REPOSITORY = "https://github.com/ricardo-duarte-av/tromba"
 
+/** Built by GitHub Pages from `docs/`. */
+private const val SITE = "https://ricardo-duarte-av.github.io/tromba"
+
 internal object Links {
-    const val PRIVACY = "$REPOSITORY/blob/main/docs/privacy.md"
-    const val TERMS = "$REPOSITORY/blob/main/docs/terms.md"
-    const val CHILD_SAFETY = "$REPOSITORY/blob/main/docs/child-safety.md"
+    const val PRIVACY = "$SITE/privacy.html"
+    const val TERMS = "$SITE/terms.html"
+    const val CHILD_SAFETY = "$SITE/child-safety.html"
     const val SOURCE = REPOSITORY
     const val PROBLEM = "$REPOSITORY/issues"
 }
