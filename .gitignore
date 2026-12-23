@@ -16,6 +16,7 @@ local.properties
 captures/
 
 # Signing material: never commit
+signing/
 *.jks
 *.keystore
 keystore.properties
