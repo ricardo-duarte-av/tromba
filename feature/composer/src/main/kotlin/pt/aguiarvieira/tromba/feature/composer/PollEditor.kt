@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -20,10 +24,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +39,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import java.io.Serializable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -49,67 +56,85 @@ internal enum class PollDuration(@param:StringRes val label: Int, val duration: 
     Week(R.string.poll_7_days, 7.days)
 }
 
-/** A poll being written. Serializable so that it survives the app being killed in the background. */
-internal data class PollDraft(
-    val options: List<String> = listOf("", ""),
-    val multiple: Boolean = false,
-    val duration: PollDuration = PollDuration.Day
-) : Serializable {
+/** A poll being written. */
+@Stable
+internal class PollDraft(options: List<String> = listOf("", "")) {
+    val options = options.map { TextFieldState(it) }.toMutableStateList()
+    var multiple by mutableStateOf(false)
+    var duration by mutableStateOf(PollDuration.Day)
+
     /** @return null while it cannot be sent. */
     fun toPoll(): NewPoll? {
-        val filled = options.map { it.trim() }.filter { it.isNotEmpty() }
+        val filled = options.map { it.text.toString().trim() }.filter { it.isNotEmpty() }
         return if (filled.size < 2 || filled.distinct().size != filled.size) {
             null
         } else {
             NewPoll(filled, multiple, duration.duration)
         }
     }
+
+    companion object {
+        /** Keeps the poll when the app is killed in the background. */
+        val Saver = listSaver<PollDraft?, Any>(
+            save = { poll ->
+                if (poll == null) {
+                    emptyList()
+                } else {
+                    listOf(poll.multiple, poll.duration.name) + poll.options.map { it.text.toString() }
+                }
+            },
+            restore = { saved ->
+                PollDraft(saved.drop(2).map { it as String }).apply {
+                    multiple = saved[0] as Boolean
+                    duration = PollDuration.valueOf(saved[1] as String)
+                }
+            }
+        )
+    }
 }
 
 @Composable
-internal fun PollEditor(poll: PollDraft, rules: PostingRules, onChange: (PollDraft) -> Unit) {
+internal fun PollEditor(poll: PollDraft, rules: PostingRules) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             poll.options.forEachIndexed { index, option ->
-                OutlinedTextField(
-                    value = option,
-                    onValueChange = { text ->
-                        val options = poll.options.toMutableList()
-                        options[index] = text.take(rules.maxPollOptionLength)
-                        onChange(poll.copy(options = options))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.poll_option, index + 1)) },
-                    trailingIcon = if (poll.options.size > 2) {
-                        {
-                            IconButton(
-                                onClick = {
-                                    val options = poll.options.toMutableList()
-                                    options.removeAt(index)
-                                    onChange(poll.copy(options = options))
-                                }
-                            ) {
-                                Icon(
-                                    painterResource(TrombaIcons.Close),
-                                    stringResource(R.string.poll_remove_option, index + 1)
-                                )
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                    singleLine = true
-                )
+                key(option) {
+                    val remove: () -> Unit = { poll.options.remove(option) }
+                    OptionField(
+                        option,
+                        number = index + 1,
+                        maxLength = rules.maxPollOptionLength,
+                        onRemove = remove.takeIf { poll.options.size > 2 }
+                    )
+                }
             }
             if (poll.options.size < rules.maxPollOptions) {
-                TextButton(onClick = { onChange(poll.copy(options = ArrayList(poll.options + ""))) }) {
+                TextButton(onClick = { poll.options.add(TextFieldState()) }) {
                     Text(stringResource(R.string.poll_add_option))
                 }
             }
-            SwitchRow(stringResource(R.string.poll_multiple), poll.multiple) { onChange(poll.copy(multiple = it)) }
-            DurationPicker(poll.duration) { onChange(poll.copy(duration = it)) }
+            SwitchRow(stringResource(R.string.poll_multiple), poll.multiple) { poll.multiple = it }
+            DurationPicker(poll.duration) { poll.duration = it }
         }
     }
+}
+
+@Composable
+private fun OptionField(option: TextFieldState, number: Int, maxLength: Int, onRemove: (() -> Unit)?) {
+    OutlinedTextField(
+        state = option,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.poll_option, number)) },
+        trailingIcon = onRemove?.let {
+            {
+                IconButton(onClick = it) {
+                    Icon(painterResource(TrombaIcons.Close), stringResource(R.string.poll_remove_option, number))
+                }
+            }
+        },
+        inputTransformation = InputTransformation.maxLengthTrim(maxLength),
+        lineLimits = TextFieldLineLimits.SingleLine
+    )
 }
 
 @Composable

@@ -1,9 +1,11 @@
 package pt.aguiarvieira.tromba
 
 import android.content.Intent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.net.toUri
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -151,9 +154,24 @@ class AppShellTest {
     }
 
     @Test
+    fun `a poll needs two answers`() {
+        signIn()
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForText("What's going on?")
+        rule.onNode(hasSetTextAction()).performTextInput("Tea?")
+        rule.onNodeWithContentDescription("Poll").performClick()
+        rule.onNode(hasSetTextAction() and hasText("Option 1")).performTextInput("Yes")
+        rule.onNodeWithText("Post").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction() and hasText("Option 2")).performTextInput("No")
+        rule.onNodeWithText("Post").performClick()
+        waitForText("Posted")
+    }
+
+    @Test
     fun `deletes an own post`() {
         signIn()
-        rule.onNodeWithText("With a picture").performClick()
+        // Near the edge, because the middle of the post is its picture.
+        rule.onNodeWithText("With a picture").performTouchInput { click(Offset(centerX, 8f)) }
         waitForText("A reply")
         rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
         rule.onNodeWithText("Delete").performClick()

@@ -109,7 +109,7 @@ private fun Editor(session: Session, state: ComposerState, viewModel: ComposerVi
     val warning = rememberTextFieldState(initialWarning)
     var warned by rememberSaveable { mutableStateOf(initialWarning.isNotBlank()) }
     var sensitive by rememberSaveable { mutableStateOf(false) }
-    var poll by rememberSaveable { mutableStateOf<PollDraft?>(null) }
+    var poll by rememberSaveable(stateSaver = PollDraft.Saver) { mutableStateOf<PollDraft?>(null) }
     var visibility by rememberSaveable {
         // A reply never reaches more people than what it answers.
         mutableStateOf(maxOf(rules.defaultVisibility, target?.original?.visibility ?: Visibility.Public))
@@ -214,7 +214,7 @@ private fun Editor(session: Session, state: ComposerState, viewModel: ComposerVi
                         disabledIndicatorColor = Color.Transparent
                     )
                 )
-                poll?.let { PollEditor(it, rules, onChange = { changedPoll -> poll = changedPoll }) }
+                poll?.let { PollEditor(it, rules) }
                 state.media.forEach { Attachment(it, rules.maxDescription, viewModel::upload, viewModel::remove) }
                 if (state.media.isNotEmpty()) {
                     SwitchRow(stringResource(R.string.compose_sensitive), sensitive) { sensitive = it }
