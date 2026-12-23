@@ -55,7 +55,9 @@ class StoreScreenshots {
     private fun save(name: String) {
         rule.waitForIdle()
         val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
-        val picture = rule.onRoot().captureToImage().asAndroidBitmap()
+        val picture = rule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+        // Google Play refuses transparency.
+        picture.setHasAlpha(false)
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -110,6 +112,42 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = TABLET)
+    fun tabletNotifications() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText("Notifications").performClick()
+        rule.waitForText("Are you still coming")
+        save("tablet-2-notifications")
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun tabletProfile() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText("Profile").performClick()
+        rule.waitForText("Baker, slow runner")
+        save("tablet-3-profile")
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_TABLET)
+    fun smallTablet() {
+        rule.signIn(FIRST_POST)
+        openFirstPost()
+        rule.waitForText("That little boat")
+        save("small-tablet-1-thread")
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_TABLET)
+    fun smallTabletNotifications() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText("Notifications").performClick()
+        rule.waitForText("Are you still coming")
+        save("small-tablet-2-notifications")
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
     fun `settles when both panes show the same picture`() {
         rule.signIn(FIRST_POST)
         rule.onNodeWithText(FIRST_POST, substring = true, useUnmergedTree = true).performFirstLinkClick()
@@ -123,4 +161,5 @@ class StoreScreenshots {
 }
 
 private const val TABLET = "w1280dp-h720dp-xhdpi"
+private const val SMALL_TABLET = "w960dp-h540dp-xhdpi"
 private const val PHONE = "w405dp-h720dp-480dpi"
