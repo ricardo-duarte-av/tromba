@@ -7,6 +7,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -133,7 +134,9 @@ class StoreScreenshots {
     fun smallTablet() {
         rule.signIn(FIRST_POST)
         openFirstPost()
-        rule.waitForText("That little boat")
+        // The replies are below the edge, so wait for the post itself to be in both panes.
+        val post = hasText(FIRST_POST, substring = true)
+        rule.waitUntil(10_000) { rule.onAllNodes(post).fetchSemanticsNodes().size == 2 }
         save("small-tablet-1-thread")
     }
 
