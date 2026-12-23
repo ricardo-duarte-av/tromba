@@ -46,6 +46,5 @@ You choose each photo or video through Android's picker. The app cannot see the 
 
 ## Questions and changes
 
-Ask at <https://github.com/ricardo-duarte-av/tromba/issues>. That page is public, so leave out anything private. Changes to
-this policy appear here, and [its history](https://github.com/ricardo-duarte-av/tromba/commits/main/docs/privacy.md) is
+Write to <ricardo.dra.vieira@gmail.com>. Changes to this policy appear here, and [its history](https://github.com/ricardo-duarte-av/tromba/commits/main/docs/privacy.md) is
 public.

@@ -29,5 +29,5 @@ If a child is in danger, contact the police first. CSAM can also be reported to 
 
 ## Contact
 
-Child safety concerns about the app: <https://github.com/ricardo-duarte-av/tromba/issues>. That page is public: **never post
-or link to abusive material there**. Report the material itself through the channels above.
+Child safety concerns about the app: <ricardo.dra.vieira@gmail.com>. **Never send abusive material**, only describe
+the problem. Report the material itself through the channels above.

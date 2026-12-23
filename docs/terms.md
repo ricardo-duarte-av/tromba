@@ -34,4 +34,4 @@ Nothing here limits rights the law gives you.
 ## Changes and contact
 
 If these terms change in a way that matters, the app asks you to agree again. Questions go to
-<https://github.com/ricardo-duarte-av/tromba/issues>.
+<ricardo.dra.vieira@gmail.com>.

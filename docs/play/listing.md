@@ -45,7 +45,7 @@ people and posts (`StoreScreenshots`): take them from the `store-screenshots` ar
 
 ## Category and contact
 
-Category **Social**. Pages to link:
+Category **Social**. Contact <ricardo.dra.vieira@gmail.com>. Pages to link:
 
 - <https://ricardo-duarte-av.github.io/tromba/privacy.html>
 - <https://ricardo-duarte-av.github.io/tromba/terms.html>

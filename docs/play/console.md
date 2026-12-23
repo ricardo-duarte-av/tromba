@@ -29,6 +29,7 @@ secret exists, uploads to the **internal** track. Nothing goes further without s
 - **Ads:** none.
 - **Content rating:** social app, people can interact and share content, reporting and blocking are present.
 - **Target audience:** 18 and over is the simplest answer. Never include under 13.
-- **Child safety standards:** link <https://ricardo-duarte-av.github.io/tromba/child-safety.html> and name a contact person.
+- **Child safety standards:** link <https://ricardo-duarte-av.github.io/tromba/child-safety.html> and name
+  <ricardo.dra.vieira@gmail.com> as the contact.
 - **Production access:** personal accounts created after 13 November 2023 first need a closed test with 12 testers for 14
   days in a row. Internal testing does not count.
