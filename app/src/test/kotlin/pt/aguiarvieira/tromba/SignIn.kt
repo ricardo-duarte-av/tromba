@@ -19,6 +19,9 @@ internal typealias AppRule = AndroidComposeTestRule<ActivityScenarioRule<MainAct
 internal fun AppRule.waitForText(text: String) =
     waitUntil(10_000) { onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
+internal fun MainActivity.startActivityForNewIntent(intent: Intent) =
+    InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(this, intent)
+
 /** Signs in through the browser as far as the app can tell, and waits for [firstPost] of the home timeline. */
 internal fun AppRule.signIn(firstPost: String, acceptTerms: Boolean = true) {
     if (acceptTerms) GlobalContext.get().get<Terms>().accept()
@@ -33,7 +36,7 @@ internal fun AppRule.signIn(firstPost: String, acceptTerms: Boolean = true) {
     }
     val callback = Intent(Intent.ACTION_VIEW, "${activity.packageName}://oauth?code=1".toUri())
     activityRule.scenario.onActivity {
-        InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, callback)
+        it.startActivityForNewIntent(callback)
     }
     waitForText(firstPost)
 }
