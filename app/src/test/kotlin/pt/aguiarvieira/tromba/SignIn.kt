@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -13,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.koin.core.context.GlobalContext
 import org.robolectric.Shadows.shadowOf
 import pt.aguiarvieira.tromba.feature.about.Terms
+import pt.aguiarvieira.tromba.feature.auth.R as AuthR
 
 internal typealias AppRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
 
@@ -25,9 +27,9 @@ internal fun MainActivity.startActivityForNewIntent(intent: Intent) =
 /** Signs in through the browser as far as the app can tell, and waits for [firstPost] of the home timeline. */
 internal fun AppRule.signIn(firstPost: String, acceptTerms: Boolean = true) {
     if (acceptTerms) GlobalContext.get().get<Terms>().accept()
-    waitForText("Welcome to Tromba")
+    waitForText(activity.getString(AuthR.string.login_title))
     onNode(hasSetTextAction()).performTextInput("@ana@home.test")
-    onNodeWithText("Continue").performClick()
+    onNodeWithText(activity.getString(AuthR.string.login_continue)).performScrollTo().performClick()
     val shadow = shadowOf(activity)
     waitUntil(10_000) {
         // Unlike looking for a node, reading the shadow does not let the main thread run.

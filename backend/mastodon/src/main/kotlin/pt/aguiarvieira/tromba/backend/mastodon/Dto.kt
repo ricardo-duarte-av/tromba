@@ -195,8 +195,12 @@ internal data class ReportDto(
     @SerialName("status_ids") val statusIds: List<String>,
     val comment: String,
     val forward: Boolean,
-    val category: String
+    val category: String,
+    @SerialName("rule_ids") val ruleIds: List<String> = emptyList()
 )
+
+@Serializable
+internal data class RuleDto(val id: String, val text: String)
 
 @Serializable
 internal data class CardDto(

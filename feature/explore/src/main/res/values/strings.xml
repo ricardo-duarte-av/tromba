@@ -11,6 +11,8 @@
     <string name="explore_no_hashtags">No hashtags are trending right now</string>
     <string name="explore_followed">Followed by you</string>
     <string name="explore_trending">Trending</string>
+    <string name="explore_more_people">More people</string>
+    <string name="explore_more_posts">More posts</string>
     <string name="explore_nothing">Nothing found. Press search on the keyboard to look on other servers too.</string>
     <string name="explore_nothing_anywhere">Nothing found</string>
     <string name="hashtag_name">#%1$s</string>

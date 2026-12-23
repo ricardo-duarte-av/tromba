@@ -175,7 +175,7 @@ private fun Rows(
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            Modifier.fillMaxSize().widthIn(max = 640.dp),
+            Modifier.widthIn(max = 640.dp).fillMaxSize(),
             state = listState,
             contentPadding = padding + PaddingValues(start = 8.dp, end = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)

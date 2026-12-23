@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_search">Procurar pessoas, hashtags e publicações</string>
+    <string name="explore_clear">Limpar pesquisa</string>
+    <string name="explore_posts">Publicações</string>
+    <string name="explore_hashtags">Hashtags</string>
+    <string name="explore_news">Notícias</string>
+    <string name="explore_people">Pessoas</string>
+    <string name="explore_no_people">Ninguém para sugerir de momento</string>
+    <string name="explore_no_news">Não há notícias em destaque de momento</string>
+    <string name="explore_no_hashtags">Não há hashtags em destaque de momento</string>
+    <string name="explore_followed">Seguidas por ti</string>
+    <string name="explore_trending">Tendências</string>
+    <string name="explore_more_people">Mais pessoas</string>
+    <string name="explore_more_posts">Mais publicações</string>
+    <string name="explore_nothing">Nada encontrado. Carrega em pesquisar no teclado para procurares também noutros servidores.</string>
+    <string name="explore_nothing_anywhere">Nada encontrado</string>
+    <string name="hashtag_name">#%1$s</string>
+    <string name="hashtag_follow">Seguir</string>
+    <string name="hashtag_following">A seguir</string>
+    <string name="hashtag_back">Voltar</string>
+    <plurals name="hashtag_people">
+        <item quantity="one">%1$d pessoa nos últimos 2 dias</item>
+        <item quantity="many">%1$d pessoas nos últimos 2 dias</item>
+        <item quantity="other">%1$d pessoas nos últimos 2 dias</item>
+    </plurals>
+    <string name="explore_lists">Listas</string>
+    <string name="lists_none">Uma lista é uma cronologia própria, só com algumas das pessoas que segues.</string>
+    <string name="lists_new">Nova lista</string>
+    <string name="lists_with">Nas tuas listas</string>
+    <string name="lists_with_none">Ainda não tens listas. Cria uma em Explorar.</string>
+    <string name="lists_done">Concluído</string>
+    <string name="list_options">Opções da lista</string>
+    <string name="list_members">Membros</string>
+    <string name="list_members_none">Ainda ninguém. Adiciona pessoas no menu do seu perfil.</string>
+    <string name="list_remove">Remover %1$s</string>
+    <string name="list_edit">Alterar lista</string>
+    <string name="list_name">Nome</string>
+    <string name="list_exclusive">Não mostrar estas pessoas na cronologia inicial</string>
+    <string name="list_save">Guardar</string>
+    <string name="list_cancel">Cancelar</string>
+    <string name="list_delete">Eliminar lista</string>
+    <string name="list_delete_question">Eliminar esta lista? Continuas a seguir as pessoas que estão nela.</string>
+    <string name="list_delete_confirm">Eliminar</string>
+</resources>

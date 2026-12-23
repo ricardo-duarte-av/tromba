@@ -6,4 +6,13 @@ public data class Hashtag(val name: String, val recentPeople: Int = 0, val follo
 /** People the reader has put together. @property exclusive keeps their posts out of the home timeline. */
 public data class PersonList(val id: String, val title: String, val exclusive: Boolean = false)
 
-public data class SearchResults(val people: List<Author>, val hashtags: List<Hashtag>, val posts: List<Post>)
+/** @property morePeople whether there may be more than these, as for [morePosts]. */
+public data class SearchResults(
+    val people: List<Author>,
+    val hashtags: List<Hashtag>,
+    val posts: List<Post>,
+    val morePeople: Boolean = false,
+    val morePosts: Boolean = false
+)
+
+public enum class SearchKind { People, Posts }

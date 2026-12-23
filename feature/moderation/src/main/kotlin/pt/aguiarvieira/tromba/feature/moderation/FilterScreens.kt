@@ -112,7 +112,7 @@ fun FiltersScreen(session: Session, onOpen: (String?) -> Unit, onBack: () -> Uni
 private fun FilterList(filters: List<Filter>, onOpen: (String?) -> Unit, padding: PaddingValues) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            Modifier.fillMaxSize().widthIn(max = 640.dp),
+            Modifier.widthIn(max = 640.dp).fillMaxSize(),
             // The button must not cover the last filter.
             contentPadding = padding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)

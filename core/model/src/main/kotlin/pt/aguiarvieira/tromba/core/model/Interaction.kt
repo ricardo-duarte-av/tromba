@@ -55,7 +55,9 @@ public data class Report(
     val posts: List<PostId>,
     val reason: Reason,
     val comment: String,
-    val forward: Boolean
+    val forward: Boolean,
+    /** IDs of the [ServerRule]s it breaks, for [Reason.Rules]. */
+    val rules: List<String> = emptyList()
 ) {
     public enum class Reason { Spam, Illegal, Rules, Other }
 
@@ -63,3 +65,6 @@ public data class Report(
         public const val MAX_COMMENT_LENGTH: Int = 1_000
     }
 }
+
+/** What people on a server have to keep to. */
+public data class ServerRule(val id: String, val text: String)

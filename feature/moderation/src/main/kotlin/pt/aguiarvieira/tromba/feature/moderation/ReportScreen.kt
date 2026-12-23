@@ -50,6 +50,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
+import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.Interactions
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
@@ -57,10 +58,24 @@ import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.ServerRule
 
 internal enum class ReportState { Editing, Sending, Sent }
 
-internal class ReportViewModel(private val interactions: Interactions) : ViewModel() {
+internal class ReportViewModel(private val session: Session, private val interactions: Interactions) : ViewModel() {
+    private val mutableRules = MutableStateFlow(emptyList<ServerRule>())
+    val rules: StateFlow<List<ServerRule>> = mutableRules.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            try {
+                mutableRules.value = session.backend.rules()
+            } catch (_: BackendException) {
+                // A report works without naming a rule.
+            }
+        }
+    }
+
     private val mutableState = MutableStateFlow(ReportState.Editing)
     val state: StateFlow<ReportState> = mutableState.asStateFlow()
 
@@ -75,7 +90,7 @@ internal class ReportViewModel(private val interactions: Interactions) : ViewMod
 }
 
 val moderationModule = module {
-    viewModel { (session: Session) -> ReportViewModel(get<TimelineRepository>().interactions(session)) }
+    viewModel { (session: Session) -> ReportViewModel(session, get<TimelineRepository>().interactions(session)) }
     viewModel { (session: Session) -> FiltersViewModel(session.backend) }
     viewModel { parameters -> parameters.get<FilterRequest>().run { FilterViewModel(session.backend, id) } }
 }
@@ -99,6 +114,8 @@ fun ReportScreen(session: Session, person: ProfileId, handle: String, post: Post
     LaunchedEffect(state) { if (state == ReportState.Sent) onClose() }
 
     var reason by rememberSaveable { mutableStateOf<Report.Reason?>(null) }
+    val rules by viewModel.rules.collectAsStateWithLifecycle()
+    var broken by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var forward by rememberSaveable { mutableStateOf(false) }
     val comment = rememberTextFieldState()
     val readerDomain = session.account.handle.substringAfter('@')
@@ -130,6 +147,19 @@ fun ReportScreen(session: Session, person: ProfileId, handle: String, post: Post
                 )
                 Text(stringResource(R.string.report_explanation, readerDomain))
                 Reasons(reason, onSelect = { reason = it })
+                if (reason == Report.Reason.Rules && rules.isNotEmpty()) {
+                    Column {
+                        Text(
+                            stringResource(R.string.report_which_rules),
+                            style = MaterialTheme.typography.titleMediumEmphasized
+                        )
+                        rules.forEach { rule ->
+                            CheckRow(rule.text, rule.id in broken) { on ->
+                                broken = if (on) broken + rule.id else broken - rule.id
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     state = comment,
                     modifier = Modifier.fillMaxWidth(),
@@ -143,7 +173,14 @@ fun ReportScreen(session: Session, person: ProfileId, handle: String, post: Post
                     onClick = {
                         reason?.let {
                             viewModel.send(
-                                Report(person, listOfNotNull(post), it, comment.text.toString().trim(), forward)
+                                Report(
+                                    person,
+                                    listOfNotNull(post),
+                                    it,
+                                    comment.text.toString().trim(),
+                                    forward,
+                                    rules = if (it == Report.Reason.Rules) broken else emptyList()
+                                )
                             )
                         }
                     },

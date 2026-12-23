@@ -41,8 +41,10 @@ import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.feature.notifications.BackgroundChecks
@@ -234,8 +236,17 @@ internal open class FakeBackend : FediverseBackend {
     override suspend fun search(query: String, resolve: Boolean) = SearchResults(
         people = listOf(rui),
         hashtags = emptyList(),
-        posts = listOf(post("found", rui, "<p>Found $query</p>"))
+        posts = listOf(post("found", rui, "<p>Found $query</p>")),
+        morePosts = true
     )
+
+    override suspend fun searchMore(query: String, kind: SearchKind, skip: Int) = SearchResults(
+        people = emptyList(),
+        hashtags = emptyList(),
+        posts = listOf(post("found more", rui, "<p>Found $query again after $skip</p>"))
+    )
+
+    override suspend fun rules() = listOf(ServerRule("1", "Be kind"), ServerRule("2", "No spoilers"))
 
     override suspend fun suggestedPeople() = listOf(rui)
 

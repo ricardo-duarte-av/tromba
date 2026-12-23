@@ -168,6 +168,10 @@ class MastodonBackendTest {
             """{"account_id":"7","status_ids":["1"],"comment":"why","forward":true,"category":"legal"}""",
             lastBody()
         )
+        backend.report(
+            Report(ProfileId("7"), emptyList(), Report.Reason.Rules, "", forward = false, rules = listOf("2"))
+        )
+        assertTrue(""""category":"violation","rule_ids":["2"]""" in lastBody())
     }
 
     @Test

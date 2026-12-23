@@ -134,7 +134,7 @@ private fun Rows(
         val direction = LocalLayoutDirection.current
         LazyColumn(
             // Long lines are hard to read, so wide windows get margins instead.
-            modifier = Modifier.fillMaxSize().widthIn(max = MAX_WIDTH),
+            modifier = Modifier.widthIn(max = MAX_WIDTH).fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(
                 start = contentPadding.calculateStartPadding(direction) + 8.dp,

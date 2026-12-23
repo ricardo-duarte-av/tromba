@@ -228,8 +228,10 @@ class AppShellTest {
         rule.onNodeWithText("Report…").performClick()
         waitForText("Report a post by @rui@away.test")
         rule.onNodeWithText("Send report").assertIsNotEnabled()
-        rule.onNodeWithText("It's spam").performClick()
-        rule.onNodeWithText("Send report").performClick()
+        rule.onNodeWithText("It breaks the server's rules").performClick()
+        waitForText("Which rules?")
+        rule.onNodeWithText("No spoilers").performScrollTo().performClick().assertIsOn()
+        rule.onNodeWithText("Send report").performScrollTo().performClick()
         waitForText("Report sent. Thank you.")
         rule.onNodeWithText("Ana boosted").assertIsDisplayed()
     }
@@ -258,6 +260,9 @@ class AppShellTest {
         rule.onNode(hasSetTextAction()).performTextInput("cats")
         waitForText("Found cats")
         rule.onNodeWithText("People").assertExists()
+        rule.onNodeWithText("More posts").performScrollTo().performClick()
+        waitForText("Found cats again after 1")
+        rule.onNodeWithText("More posts").assertDoesNotExist()
         rule.onNodeWithContentDescription("Clear search").performClick()
 
         waitForText("Hashtags")

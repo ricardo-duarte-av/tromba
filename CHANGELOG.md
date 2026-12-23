@@ -5,6 +5,12 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- Tromba now speaks Portuguese. You can also choose its language in Android's settings
+- Notifications, profiles and other lists no longer stretch across wide screens
+- When you report something, say which of your server's rules it breaks
+- Load more people and posts when you search
+- See a preview of the videos you are about to post
+
 ## 0.2.0
 
 - Tap a profile picture or banner to see it full screen

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Boas-vindas ao Tromba</string>
+    <string name="login_add_title">Adicionar uma conta</string>
+    <string name="login_explanation">Escreve o teu servidor ou o teu nome de utilizador completo. Inicias sessão na página do teu próprio servidor, por isso o Tromba nunca vê a tua palavra-passe.</string>
+    <string name="login_field">Servidor ou utilizador</string>
+    <string name="login_placeholder">example.social</string>
+    <string name="login_continue">Continuar</string>
+    <string name="login_back">Voltar</string>
+    <string name="login_error_address">Escreve um servidor, como example.social, ou um utilizador, como @tu@example.social.</string>
+    <string name="login_error_no_server">Não foi encontrado nenhum servidor compatível com o Mastodon neste endereço.</string>
+    <string name="login_error_software">Este servidor usa %1$s, que o Tromba ainda não suporta.</string>
+    <string name="login_error_rejected">O início de sessão foi cancelado ou recusado. Tenta novamente.</string>
+</resources>

@@ -93,7 +93,7 @@ private fun Posts(
         // The post is there from the start, usually from the cache. When the rest arrives, its key keeps it in place
         // while the posts it answers appear above.
         LazyColumn(
-            modifier = Modifier.fillMaxSize().widthIn(max = 640.dp),
+            modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
             contentPadding = padding + PaddingValues(horizontal = 8.dp) + PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {

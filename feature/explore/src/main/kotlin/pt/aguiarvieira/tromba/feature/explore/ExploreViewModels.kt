@@ -29,6 +29,7 @@ import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.Hashtag
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.filtersIn
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
@@ -66,13 +67,19 @@ internal class Loader<T>(private val scope: CoroutineScope, private val fetch: s
 @Immutable
 internal data class HashtagsUi(val followed: List<Hashtag>, val trending: List<Hashtag>)
 
-/** @property resolved whether other servers were asked too. */
+/**
+ * @property resolved whether other servers were asked too.
+ * @property loadingMore what is being added to right now.
+ */
 @Immutable
 internal data class SearchUi(
     val people: List<AuthorUi>,
     val hashtags: List<Hashtag>,
     val posts: List<PostUi>,
-    val resolved: Boolean
+    val resolved: Boolean,
+    val morePeople: Boolean,
+    val morePosts: Boolean,
+    val loadingMore: SearchKind? = null
 ) {
     val isEmpty get() = people.isEmpty() && hashtags.isEmpty() && posts.isEmpty()
 }
@@ -117,6 +124,9 @@ internal class ExploreViewModel(private val session: Session, timelines: Timelin
     private var resolved = false
     private var found = emptyList<Post>()
 
+    /** Counts deleted and repeated posts too, unlike [found]. */
+    private var skipPosts = 0
+
     init {
         viewModelScope.launch {
             cache.changes.collect { change ->
@@ -155,13 +165,49 @@ internal class ExploreViewModel(private val session: Session, timelines: Timelin
                 val results = session.backend.search(text, resolve)
                 results.posts.forEach(cache::put)
                 found = results.posts
+                skipPosts = found.size
                 val people = withContext(Dispatchers.Default) { results.people.map { it.toUi() } }
-                mutableResults.value = Loaded(SearchUi(people, results.hashtags, rows(found), resolve))
+                mutableResults.value = Loaded(
+                    SearchUi(people, results.hashtags, rows(found), resolve, results.morePeople, results.morePosts)
+                )
             } catch (e: BackendException) {
                 mutableResults.value = Loaded(error = e.userMessage)
             }
         }
     }
+
+    /** Adds to the results. The button comes back when it fails, to try again. */
+    fun searchMore(kind: SearchKind) {
+        val shown = mutableResults.value.data ?: return
+        if (searching?.isActive == true) return
+        mutableResults.value = Loaded(shown.copy(loadingMore = kind))
+        searching = viewModelScope.launch {
+            try {
+                val skip = if (kind == SearchKind.People) shown.people.size else skipPosts
+                val more = session.backend.searchMore(query, kind, skip)
+                more.posts.forEach(cache::put)
+                skipPosts += more.posts.size
+                found = (found + more.posts).distinctBy { it.id }
+                val people = withContext(Dispatchers.Default) { more.people.map { it.toUi() } }
+                val posts = rows(found)
+                updateResults {
+                    it.copy(
+                        people = (it.people + people).distinctBy(AuthorUi::id),
+                        posts = posts,
+                        morePeople = if (kind == SearchKind.People) more.morePeople else it.morePeople,
+                        morePosts = if (kind == SearchKind.Posts) more.morePosts else it.morePosts
+                    )
+                }
+            } catch (_: BackendException) {
+                // The button is back.
+            } finally {
+                updateResults { it.copy(loadingMore = null) }
+            }
+        }
+    }
+
+    private fun updateResults(change: (SearchUi) -> SearchUi) =
+        mutableResults.update { it.copy(data = it.data?.let(change)) }
 
     fun retrySearch() {
         val text = query

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_title">Nova publicação</string>
+    <string name="compose_reply_title">Responder</string>
+    <string name="compose_quote_title">Citar</string>
+    <string name="compose_edit_title">Editar publicação</string>
+    <string name="compose_close">Fechar</string>
+    <string name="compose_send">Publicar</string>
+    <string name="compose_save">Guardar</string>
+    <string name="compose_poll_kept">A sondagem e os seus votos ficam como estão.</string>
+    <string name="compose_text">O que se passa?</string>
+    <string name="compose_warning">Aviso de conteúdo</string>
+    <string name="compose_add_media">Adicionar imagens ou vídeo</string>
+    <string name="compose_poll">Sondagem</string>
+    <string name="compose_visibility">Visível para: %1$s</string>
+    <string name="compose_remaining">Caracteres restantes: %1$d</string>
+    <string name="compose_sensitive">Esconder multimédia atrás de um aviso</string>
+    <string name="visibility_public">Toda a gente</string>
+    <string name="visibility_unlisted">Toda a gente, mas fora das cronologias públicas</string>
+    <string name="visibility_followers">Só seguidores</string>
+    <string name="visibility_direct">Só pessoas mencionadas</string>
+    <string name="media_description">Descreve para quem não consegue ver</string>
+    <string name="media_remove">Remover</string>
+    <string name="media_uploading">A carregar</string>
+    <string name="media_failed">O carregamento falhou</string>
+    <string name="media_retry">Tentar novamente</string>
+    <string name="poll_option">Opção %1$d</string>
+    <string name="poll_add_option">Adicionar opção</string>
+    <string name="poll_remove_option">Remover opção %1$d</string>
+    <string name="poll_multiple">Permitir várias escolhas</string>
+    <string name="poll_duration">Termina após %1$s</string>
+    <string name="poll_30_minutes">30 minutos</string>
+    <string name="poll_1_hour">1 hora</string>
+    <string name="poll_6_hours">6 horas</string>
+    <string name="poll_1_day">1 dia</string>
+    <string name="poll_3_days">3 dias</string>
+    <string name="poll_7_days">7 dias</string>
+    <string name="leave_question">Guardar para mais tarde?</string>
+    <string name="leave_explanation">Encontras isto em Rascunhos quando escreveres uma nova publicação.</string>
+    <string name="leave_save">Guardar rascunho</string>
+    <string name="leave_discard">Descartar</string>
+    <string name="drafts_title">Rascunhos</string>
+    <string name="drafts_delete">Eliminar rascunho</string>
+    <string name="drafts_no_text">Sem texto</string>
+</resources>

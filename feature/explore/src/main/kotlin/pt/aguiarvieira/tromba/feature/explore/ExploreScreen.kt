@@ -25,9 +25,11 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FadeThroughNavigationTransitions
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -64,6 +66,7 @@ import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.feed.PostFeed
 import pt.aguiarvieira.tromba.core.model.Hashtag
 import pt.aguiarvieira.tromba.core.model.PersonList
+import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
 import pt.aguiarvieira.tromba.core.ui.Avatar
 import pt.aguiarvieira.tromba.core.ui.ErrorPane
@@ -215,6 +218,9 @@ private fun Results(
             ) { index, person ->
                 PersonRow(person, index, results.people.size, onClick = { actions.openProfile(person.id) })
             }
+            more(R.string.explore_more_people, results.morePeople, results.loadingMore == SearchKind.People) {
+                viewModel.searchMore(SearchKind.People)
+            }
             section(R.string.explore_hashtags, results.hashtags.isNotEmpty())
             hashtags(results.hashtags, "found", onOpenHashtag)
             section(R.string.explore_posts, results.posts.isNotEmpty())
@@ -224,6 +230,9 @@ private fun Results(
                 contentType = { _, _ -> "post" }
             ) { index, post ->
                 PostCard(post, "search:${post.id.value}", index, results.posts.size, actions)
+            }
+            more(R.string.explore_more_posts, results.morePosts, results.loadingMore == SearchKind.Posts) {
+                viewModel.searchMore(SearchKind.Posts)
             }
         }
     }
@@ -318,12 +327,26 @@ internal fun SegmentedColumn(
     LaunchedEffect(scrollToTop) { scrollToTop.collect { listState.animateScrollToItem(0) } }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            Modifier.fillMaxSize().widthIn(max = 640.dp),
+            Modifier.widthIn(max = 640.dp).fillMaxSize(),
             state = listState,
             contentPadding = padding + PaddingValues(start = 8.dp, end = 8.dp, bottom = 16.dp),
             verticalArrangement = spacing,
             content = content
         )
+    }
+}
+
+/** Offers to add to the results above it. */
+private fun LazyListScope.more(@StringRes label: Int, visible: Boolean, loading: Boolean, onLoad: () -> Unit) {
+    if (!visible) return
+    item(key = "more:$label", contentType = "more") {
+        Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+            if (loading) {
+                LoadingIndicator()
+            } else {
+                FilledTonalButton(onClick = onLoad) { Text(stringResource(label)) }
+            }
+        }
     }
 }
 

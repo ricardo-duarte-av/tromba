@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty">Ainda não há nada aqui</string>
+    <string name="feed_load_missing">Carregar publicações em falta</string>
+    <string name="feed_load_older">Carregar publicações mais antigas</string>
+    <string name="feed_new_posts">Novas publicações</string>
+</resources>

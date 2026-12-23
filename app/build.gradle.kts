@@ -21,6 +21,9 @@ val uploadKeystore = providers.environmentVariable("TROMBA_KEYSTORE_FILE").filte
 android {
     namespace = "pt.aguiarvieira.tromba"
 
+    // Lets people choose the language of the app in the system settings.
+    androidResources.generateLocaleConfig = true
+
     defaultConfig {
         applicationId = "pt.aguiarvieira.tromba"
         versionCode = gitVersionCode.get()
@@ -89,6 +92,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.coil.network.ktor)
+    implementation(libs.coil.video)
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(libs.ktor.client.okhttp)

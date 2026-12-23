@@ -23,9 +23,11 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.ServerHost
+import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 
@@ -69,6 +71,9 @@ public interface FediverseBackend {
 
     public suspend fun report(report: Report)
 
+    /** The rules of the reader's own server. */
+    public suspend fun rules(): List<ServerRule>
+
     /** Newest first. */
     public suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor? = null): Page<NotificationGroup>
 
@@ -92,6 +97,9 @@ public interface FediverseBackend {
 
     /** @param resolve also asks other servers, for a full handle or the address of a post. */
     public suspend fun search(query: String, resolve: Boolean): SearchResults
+
+    /** Goes on with one kind of result. @param skip how many of them there were already. */
+    public suspend fun searchMore(query: String, kind: SearchKind, skip: Int): SearchResults
 
     /** People the reader may want to follow. */
     public suspend fun suggestedPeople(): List<Author>

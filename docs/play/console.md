@@ -3,9 +3,8 @@
 ## Once
 
 1. **Create the app** in Play Console: `pt.aguiarvieira.tromba`, free, category Social.
-2. **Choose the signing key before the first upload.** Under App signing, provide the existing upload key instead of letting
-   Google generate one. Only then can people switch between Play and the APKs on GitHub without reinstalling. It cannot be
-   changed freely later.
+2. **App signing:** Google made the key that Play signs the app with. Uploads are signed with the upload key, and so are the
+   APKs on GitHub. People therefore have to uninstall the app to switch between Play and GitHub.
 3. **Upload the first AAB by hand** to the internal track. The API cannot create an app. Every `v*` tag builds one, as the
    `tromba-release-aab` artifact of its CI run.
 4. **Create a service account** in Google Cloud, enable the Google Play Android Developer API, and invite the account in

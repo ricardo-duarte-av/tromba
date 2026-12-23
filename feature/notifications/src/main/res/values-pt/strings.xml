@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_all">Todas</string>
+    <string name="notifications_mentions">Menções</string>
+    <string name="notifications_empty">Ainda não há notificações</string>
+    <string name="notifications_load_older">Carregar notificações mais antigas</string>
+    <string name="notification_new">Nova</string>
+    <string name="notification_someone">Alguém</string>
+    <string name="notification_accept">Aceitar</string>
+    <string name="notification_decline">Recusar</string>
+    <string name="notification_open_profile">Perfil de %1$s</string>
+    <string name="notification_mention">%1$s mencionou-te</string>
+    <string name="notification_quote">%1$s citou-te</string>
+    <string name="notification_new_post">Nova publicação de %1$s</string>
+    <string name="notification_follow_request">%1$s quer seguir-te</string>
+    <string name="notification_favourite">%1$s gostou da tua publicação</string>
+    <string name="notification_boost">%1$s partilhou a tua publicação</string>
+    <string name="notification_follow">%1$s começou a seguir-te</string>
+    <string name="notification_sign_up">%1$s criou conta no teu servidor</string>
+    <plurals name="notification_favourite_more">
+        <item quantity="one">%1$s e mais %2$d pessoa gostaram da tua publicação</item>
+        <item quantity="many">%1$s e mais %2$d pessoas gostaram da tua publicação</item>
+        <item quantity="other">%1$s e mais %2$d pessoas gostaram da tua publicação</item>
+    </plurals>
+    <plurals name="notification_boost_more">
+        <item quantity="one">%1$s e mais %2$d pessoa partilharam a tua publicação</item>
+        <item quantity="many">%1$s e mais %2$d pessoas partilharam a tua publicação</item>
+        <item quantity="other">%1$s e mais %2$d pessoas partilharam a tua publicação</item>
+    </plurals>
+    <plurals name="notification_follow_more">
+        <item quantity="one">%1$s e mais %2$d pessoa começaram a seguir-te</item>
+        <item quantity="many">%1$s e mais %2$d pessoas começaram a seguir-te</item>
+        <item quantity="other">%1$s e mais %2$d pessoas começaram a seguir-te</item>
+    </plurals>
+    <plurals name="notification_sign_up_more">
+        <item quantity="one">%1$s e mais %2$d pessoa criaram conta no teu servidor</item>
+        <item quantity="many">%1$s e mais %2$d pessoas criaram conta no teu servidor</item>
+        <item quantity="other">%1$s e mais %2$d pessoas criaram conta no teu servidor</item>
+    </plurals>
+    <string name="notification_own_poll">A tua sondagem terminou</string>
+    <string name="notification_poll">Uma sondagem em que votaste terminou</string>
+    <string name="notification_boosted_edited">%1$s editou uma publicação que partilhaste</string>
+    <string name="notification_quoted_edited">%1$s editou uma publicação que citaste</string>
+    <string name="notification_lost">Perdeste alguns seguidores ou pessoas que seguias, devido a um bloqueio ou a uma decisão dos moderadores. Os detalhes estão no site do teu servidor.</string>
+    <string name="notification_warning">Os moderadores do teu servidor enviaram-te um aviso. Os detalhes estão no site do teu servidor.</string>
+    <string name="notification_report">%1$s enviou uma denúncia aos moderadores</string>
+    <string name="delivery_open">Definições de notificações</string>
+    <string name="delivery_title">Quando a app está fechada</string>
+    <string name="delivery_push">De imediato, através de %1$s</string>
+    <string name="delivery_checks">Verificar a cada 15 minutos, mais ou menos</string>
+    <string name="delivery_hint_no_app">Para notificações imediatas, instala uma app UnifiedPush, como o ntfy, e volta aqui.</string>
+    <string name="delivery_hint_connecting">Sem ligação, por isso o Tromba verifica a cada 15 minutos, mais ou menos. Alguns servidores têm as notificações push desligadas.</string>
+    <string name="delivery_kinds">Escolher tipos e sons</string>
+    <string name="delivery_off">As notificações do Tromba estão desligadas.</string>
+    <string name="delivery_turn_on">Ligar nas definições</string>
+    <string name="channel_mentions">Menções e citações</string>
+    <string name="channel_followers">Novos seguidores</string>
+    <string name="channel_boosts">Partilhas</string>
+    <string name="channel_favourites">Favoritos</string>
+    <string name="channel_posts">Novas publicações</string>
+    <string name="channel_polls">Sondagens</string>
+    <string name="channel_edits">Publicações editadas</string>
+    <string name="channel_moderation">Moderação</string>
+</resources>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_boosted_by">%1$s partilhou</string>
+    <string name="post_edited">editado</string>
+    <string name="post_show_content">Mostrar publicação</string>
+    <string name="post_hide_content">Esconder publicação</string>
+    <string name="post_filtered">Filtrado: %1$s</string>
+    <string name="post_filtered_show">Mostrar mesmo assim</string>
+    <string name="post_reply">Responder, %1$s até agora</string>
+    <string name="post_boost">Partilhar, %1$s até agora</string>
+    <string name="post_favourite">Favorito, %1$s até agora</string>
+    <string name="post_bookmark">Guardar nos marcadores</string>
+    <string name="menu_more">Mais ações</string>
+    <string name="menu_share">Enviar para…</string>
+    <string name="menu_open_browser">Abrir no navegador</string>
+    <string name="menu_mute">Silenciar @%1$s</string>
+    <string name="menu_unmute">Deixar de silenciar @%1$s</string>
+    <string name="menu_block">Bloquear @%1$s</string>
+    <string name="menu_unblock">Desbloquear @%1$s</string>
+    <string name="menu_quote">Citar</string>
+    <string name="menu_quote_approval">Citar, se quem escreveu concordar</string>
+    <string name="menu_edit">Editar</string>
+    <string name="menu_delete">Eliminar</string>
+    <string name="menu_report">Denunciar…</string>
+    <string name="poll_vote">Votar</string>
+    <string name="post_quote_unavailable">Esta publicação citada não está disponível</string>
+    <string name="post_quote_pending">Quem escreveu ainda tem de aprovar esta citação</string>
+    <string name="post_quote_nested">Cita outra publicação</string>
+    <string name="visibility_unlisted">Não listada</string>
+    <string name="visibility_followers">Só para seguidores</string>
+    <string name="visibility_direct">Só para pessoas mencionadas</string>
+    <string name="author_open_profile">Perfil de %1$s</string>
+    <string name="author_bot">Conta automática</string>
+    <string name="media_show">Mostrar conteúdo sensível</string>
+    <string name="media_image">Imagem sem descrição</string>
+    <string name="media_gif">Animação sem descrição</string>
+    <string name="media_video">Vídeo sem descrição</string>
+    <string name="media_audio">Áudio sem descrição</string>
+    <string name="media_unknown">Anexo sem descrição</string>
+    <string name="media_gif_badge">GIF</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%1$s voto</item>
+        <item quantity="many">%1$s votos</item>
+        <item quantity="other">%1$s votos</item>
+    </plurals>
+    <string name="poll_closed">Terminada</string>
+    <string name="poll_ends">Termina %1$s</string>
+    <string name="poll_own_vote">O teu voto</string>
+    <string name="retry">Tentar novamente</string>
+    <string name="error_offline">Não foi possível contactar o servidor. Verifica a tua ligação.</string>
+    <string name="error_signed_out">O servidor já não aceita esta sessão. Inicia sessão novamente.</string>
+    <string name="error_not_found">Isto já não está disponível.</string>
+    <string name="error_rejected">O servidor não permitiu isto.</string>
+    <string name="error_rate_limited">Demasiados pedidos. Espera um momento e tenta novamente.</string>
+    <string name="error_unexpected">O servidor deu uma resposta que o Tromba não consegue usar. Tenta mais tarde.</string>
+</resources>

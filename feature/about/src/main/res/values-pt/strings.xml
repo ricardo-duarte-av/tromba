@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_title">Acerca do Tromba</string>
+    <string name="about_back">Voltar</string>
+    <string name="about_version">Versão %1$s</string>
+    <string name="about_privacy">Política de privacidade</string>
+    <string name="about_terms">Termos de utilização</string>
+    <string name="about_child_safety">Normas de segurança infantil</string>
+    <string name="about_source">Código-fonte</string>
+    <string name="about_source_detail">Software livre, com licença GPL 3.0</string>
+    <string name="about_licences">Licenças de código aberto</string>
+    <string name="about_licences_detail">As bibliotecas incluídas na app</string>
+    <string name="about_problem">Comunicar um problema com a app</string>
+    <string name="terms_title">Antes de publicares</string>
+    <string name="terms_intro">O que publicas é público ou partilhado com outras pessoas. Ao publicares com o Tromba, aceitas os seus termos de utilização e as regras do teu servidor.</string>
+    <string name="terms_rule_harm">Nada de assédio, ameaças, ódio ou incentivo à violência ou à automutilação.</string>
+    <string name="terms_rule_children">Nada que sexualize ou explore crianças, nunca.</string>
+    <string name="terms_rule_sexual">Nada de conteúdo sexual sem consentimento. Marca outros conteúdos sensíveis como sensíveis.</string>
+    <string name="terms_rule_illegal">Nada ilegal, nem spam ou burlas, nem fazer-se passar por outra pessoa.</string>
+    <string name="terms_moderation">Os moderadores do teu servidor podem remover publicações e suspender contas. Podes denunciar ou bloquear qualquer pessoa no menu das suas publicações e do seu perfil.</string>
+    <string name="terms_read">Ler os termos completos</string>
+    <string name="terms_accept">Aceito</string>
+    <string name="terms_decline">Agora não</string>
+</resources>

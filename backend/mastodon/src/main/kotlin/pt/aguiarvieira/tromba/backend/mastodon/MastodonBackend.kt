@@ -53,8 +53,10 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerHost
+import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter as PostFilter
@@ -235,10 +237,14 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
                 Report.Reason.Illegal -> "legal"
                 Report.Reason.Rules -> "violation"
                 Report.Reason.Other -> "other"
-            }
+            },
+            ruleIds = report.rules
         )
         post<String>("api/v1/reports") { jsonBody(body) }
     }
+
+    override suspend fun rules(): List<ServerRule> =
+        orEmpty { get<List<RuleDto>>("api/v1/instance/rules").map { ServerRule(it.id, it.text) } }
 
     override suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor?): Page<NotificationGroup> {
         val query: HttpRequestBuilder.() -> Unit = {
@@ -299,13 +305,31 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         val (found) = getWithResponse<SearchDto>("api/v2/search") {
             url.parameters["q"] = query
             url.parameters["resolve"] = resolve.toString()
+            url.parameters["limit"] = SEARCH_PAGE.toString()
         }
-        return SearchResults(
-            people = found.accounts.map(mapping::author),
-            hashtags = found.hashtags.map(mapping::hashtag),
-            posts = found.statuses.map(mapping::post)
-        )
+        return found.toResults()
     }
+
+    override suspend fun searchMore(query: String, kind: SearchKind, skip: Int): SearchResults {
+        val (found) = getWithResponse<SearchDto>("api/v2/search") {
+            url.parameters["q"] = query
+            url.parameters["type"] = when (kind) {
+                SearchKind.People -> "accounts"
+                SearchKind.Posts -> "statuses"
+            }
+            url.parameters["offset"] = skip.toString()
+            url.parameters["limit"] = SEARCH_PAGE.toString()
+        }
+        return found.toResults()
+    }
+
+    private fun SearchDto.toResults() = SearchResults(
+        people = accounts.map(mapping::author),
+        hashtags = hashtags.map(mapping::hashtag),
+        posts = statuses.map(mapping::post),
+        morePeople = accounts.size >= SEARCH_PAGE,
+        morePosts = statuses.size >= SEARCH_PAGE
+    )
 
     override suspend fun suggestedPeople(): List<Author> {
         val suggested = orEmpty { get<List<SuggestionDto>>("api/v2/suggestions").map { it.account } }
@@ -462,3 +486,5 @@ private fun HttpResponse.nextCursor(): Cursor? {
 
 private val LINK = Regex("""<([^>]+)>\s*;[^,<]*?rel="?([^",;]+)"?""")
 private val PAGING_PARAMETERS = listOf("max_id", "min_id", "since_id", "offset")
+
+private const val SEARCH_PAGE = 20

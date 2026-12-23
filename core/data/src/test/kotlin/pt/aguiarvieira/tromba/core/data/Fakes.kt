@@ -30,8 +30,10 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 
@@ -131,6 +133,10 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     }
 
     override suspend fun search(query: String, resolve: Boolean) = SearchResults(emptyList(), emptyList(), emptyList())
+
+    override suspend fun searchMore(query: String, kind: SearchKind, skip: Int) = search(query, resolve = false)
+
+    override suspend fun rules() = emptyList<ServerRule>()
 
     override suspend fun suggestedPeople() = listOf(author("rui"))
 

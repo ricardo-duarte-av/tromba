@@ -19,6 +19,7 @@
     <string name="report_spam">It\'s spam</string>
     <string name="report_illegal">It\'s illegal</string>
     <string name="report_rules">It breaks the server\'s rules</string>
+    <string name="report_which_rules">Which rules?</string>
     <string name="report_other">Something else</string>
     <string name="report_comment">Anything the moderators should know?</string>
     <string name="report_forward">Also tell the moderators of %1$s</string>

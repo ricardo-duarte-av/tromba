@@ -8,6 +8,7 @@ import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
+import coil3.video.VideoFrameDecoder
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.UserAgent
@@ -58,6 +59,8 @@ open class TrombaApplication :
         .components {
             add(KtorNetworkFetcherFactory(httpClient = { get<HttpClient>() }))
             add(AnimatedImageDecoder.Factory())
+            // For videos that are about to be posted.
+            add(VideoFrameDecoder.Factory())
         }
         .crossfade(true)
         .build()
