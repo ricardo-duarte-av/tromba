@@ -1,0 +1,148 @@
+package pt.aguiarvieira.tromba.backend.mastodon
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import java.io.IOException
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.backend.api.Credentials
+import pt.aguiarvieira.tromba.core.model.Attachment
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.ServerHost
+import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.Visibility
+
+class MastodonBackendTest {
+    private val requests = mutableListOf<HttpRequestData>()
+
+    private fun backend(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        MastodonBackendFactory(
+            HttpClient(
+                MockEngine { request ->
+                    requests += request
+                    handler(request)
+                }
+            )
+        ).create(Credentials(ServerHost.parse("home.test")!!, "short.test", "token"))
+
+    private fun MockRequestHandleScope.json(body: String, vararg headers: Pair<String, String>) = respond(
+        body,
+        headers = headersOf(
+            *(headers.toList() + (HttpHeaders.ContentType to "application/json"))
+                .map { it.first to listOf(it.second) }
+                .toTypedArray()
+        )
+    )
+
+    @Test
+    fun `maps a complete post`() = runTest {
+        val item = backend { json("[$FULL_STATUS]") }.timeline(TimelineSource.Home).items.single()
+        val post = item.post
+
+        assertNull(item.boostedBy)
+        assertEquals("ana@short.test", post.author.handle)
+        assertEquals(Visibility.Unlisted, post.visibility)
+        assertEquals("rui@away.test", post.mentions.single().handle)
+        assertEquals(1.5f, post.attachments.single().aspectRatio)
+        assertEquals(Attachment.Kind.Image, post.attachments.single().kind)
+        assertEquals(listOf(3, null), post.poll?.options?.map { it.votes })
+        assertEquals("quoted", (post.quote as Quote.Shown).post.id.value)
+        assertTrue(post.favourited)
+    }
+
+    @Test
+    fun `accepts the sparse posts other servers send`() = runTest {
+        val post = backend {
+            json(
+                """[{"id":"01ULID","created_at":"2026-01-01T00:00:00Z","account":{"id":"1","acct":"b@away.test"},
+                    "content":null,"emojis":null,"media_attachments":null,"sensitive":null,"visibility":"local",
+                    "quote":{"quoted_status_id":"9"},"unknown_field":{"a":1}}]"""
+            )
+        }.timeline(TimelineSource.Home).items.single().post
+
+        assertEquals("", post.contentHtml)
+        assertEquals(Visibility.Followers, post.visibility)
+        assertEquals(Quote.Reference(PostId("9")), post.quote)
+    }
+
+    @Test
+    fun `a boost keeps its own row id`() = runTest {
+        val item = backend {
+            json(
+                """[{"id":"boost","created_at":"2026-01-01T00:00:00Z","account":{"id":"2","acct":"rui@away.test"},
+                    "reblog":$FULL_STATUS}]"""
+            )
+        }.timeline(TimelineSource.Home).items.single()
+
+        assertEquals("boost", item.id.value)
+        assertEquals("full", item.post.id.value)
+        assertEquals("rui@away.test", item.boostedBy?.handle)
+    }
+
+    @Test
+    fun `next page reuses the cursor but never leaves the server`() = runTest {
+        val link = listOf(
+            """<https://evil.test/steal?max_id=abc%3D&foo=1>; rel="next"""",
+            """<https://home.test/x?min_id=1>; rel="prev""""
+        ).joinToString()
+        val backend = backend { json("[]", HttpHeaders.Link to link) }
+
+        val page = backend.timeline(TimelineSource.Local)
+        backend.timeline(TimelineSource.Local, page.next)
+
+        val url = requests.last().url
+        assertEquals("home.test", url.host)
+        assertEquals("abc=", url.parameters["max_id"])
+        assertEquals("true", url.parameters["local"])
+        assertNull(url.parameters["foo"])
+        assertNull(url.parameters["min_id"])
+    }
+
+    @Test
+    fun `no link header means no next page`() = runTest {
+        assertNull(backend { json("[]") }.timeline(TimelineSource.Home).next)
+    }
+
+    @Test
+    fun `translates failures`() {
+        fun failure(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+            assertThrows(BackendException::class.java) { runTest { backend(handler).ownProfile() } }
+
+        assertTrue(failure { respond("", HttpStatusCode.Unauthorized) } is BackendException.SignedOut)
+        assertTrue(failure { respond("", HttpStatusCode.TooManyRequests) } is BackendException.RateLimited)
+        assertTrue(failure { respond("", HttpStatusCode.BadGateway) } is BackendException.Unexpected)
+        assertTrue(failure { throw IOException("down") } is BackendException.Offline)
+        assertTrue(failure { json("{ not json") } is BackendException.Unexpected)
+        assertTrue(
+            failure {
+                respond("<html>", headers = headersOf(HttpHeaders.ContentType, "text/html"))
+            } is BackendException.Unexpected
+        )
+    }
+
+    private companion object {
+        const val FULL_STATUS = """{
+            "id":"full","created_at":"2026-01-02T03:04:05.678Z","url":"https://home.test/@ana/full",
+            "account":{"id":"1","acct":"ana","username":"ana","display_name":"Ana","avatar":"https://home.test/a.png"},
+            "content":"<p>Hello</p>","spoiler_text":"","visibility":"unlisted","favourited":true,
+            "mentions":[{"id":"2","acct":"rui@away.test","url":"https://away.test/@rui"}],
+            "media_attachments":[{"id":"m","type":"image","url":"https://home.test/m.png",
+                "meta":{"original":{"width":300,"height":200}}}],
+            "poll":{"id":"p","options":[{"title":"A","votes_count":3},{"title":"B","votes_count":null}]},
+            "quote":{"state":"accepted","quoted_status":{"id":"quoted","created_at":"2026-01-01T00:00:00Z",
+                "account":{"id":"3","acct":"eva"}}}}"""
+    }
+}

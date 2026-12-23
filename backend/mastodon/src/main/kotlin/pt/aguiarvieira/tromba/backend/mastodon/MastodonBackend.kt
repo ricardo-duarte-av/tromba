@@ -1,0 +1,132 @@
+package pt.aguiarvieira.tromba.backend.mastodon
+
+import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
+import io.ktor.http.appendPathSegments
+import io.ktor.http.formUrlEncode
+import io.ktor.http.parseQueryString
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.backend.api.BackendFactory
+import pt.aguiarvieira.tromba.backend.api.Capabilities
+import pt.aguiarvieira.tromba.backend.api.Credentials
+import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostThread
+import pt.aguiarvieira.tromba.core.model.Profile
+import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.ServerHost
+import pt.aguiarvieira.tromba.core.model.TimelineItem
+import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter
+
+/** Creates backends that share one HTTP engine. */
+public class MastodonBackendFactory(httpClient: HttpClient) : BackendFactory {
+    private val client = mastodonClient(httpClient)
+
+    override fun create(credentials: Credentials): FediverseBackend = MastodonBackend(client, credentials)
+}
+
+internal class MastodonBackend(private val client: HttpClient, private val credentials: Credentials) :
+    FediverseBackend {
+    private val mapping = Mapping(credentials.handleDomain)
+
+    override suspend fun capabilities(): Capabilities {
+        val instance = try {
+            get<InstanceDto>("api/v2/instance")
+        } catch (_: BackendException.NotFound) {
+            // Servers with only the older API have no way to turn feeds off.
+            InstanceDto()
+        }
+        val feeds = instance.configuration.timelinesAccess.liveFeeds
+        return Capabilities(localTimeline = feeds.local != DISABLED, federatedTimeline = feeds.remote != DISABLED)
+    }
+
+    override suspend fun ownProfile(): Profile = mapping.profile(get("api/v1/accounts/verify_credentials"))
+
+    override suspend fun profile(id: ProfileId): Profile = mapping.profile(get("api/v1/accounts/${id.value}"))
+
+    override suspend fun timeline(source: TimelineSource, cursor: Cursor?): Page<TimelineItem> {
+        val path = when (source) {
+            TimelineSource.Home -> "api/v1/timelines/home"
+            TimelineSource.Local, TimelineSource.Federated -> "api/v1/timelines/public"
+            is TimelineSource.ProfilePosts -> "api/v1/accounts/${source.id.value}/statuses"
+        }
+        val (statuses, response) = getWithResponse<List<StatusDto>>(path) {
+            url.parameters["limit"] = PAGE_SIZE
+            when (source) {
+                TimelineSource.Local -> url.parameters["local"] = "true"
+
+                is TimelineSource.ProfilePosts -> when (source.filter) {
+                    Filter.Posts -> url.parameters["exclude_replies"] = "true"
+                    Filter.PostsAndReplies -> Unit
+                    Filter.Media -> url.parameters["only_media"] = "true"
+                }
+
+                else -> Unit
+            }
+            cursor?.let { parseQueryString(it.value) }?.forEach { name, values ->
+                url.parameters[name] = values.last()
+            }
+        }
+        return Page(statuses.map(mapping::timelineItem), response.nextCursor())
+    }
+
+    override suspend fun thread(id: PostId): PostThread = coroutineScope {
+        val post = async { get<StatusDto>("api/v1/statuses/${id.value}") }
+        val context = async { get<ContextDto>("api/v1/statuses/${id.value}/context") }
+        PostThread(
+            ancestors = context.await().ancestors.map(mapping::post),
+            post = mapping.post(post.await()),
+            descendants = context.await().descendants.map(mapping::post)
+        )
+    }
+
+    private suspend inline fun <reified T> get(path: String): T = getWithResponse<T>(path).first
+
+    private suspend inline fun <reified T> getWithResponse(
+        path: String,
+        crossinline block: HttpRequestBuilder.() -> Unit = {}
+    ): Pair<T, HttpResponse> = client.fetch {
+        serverUrl(credentials.host, path)
+        bearerAuth(credentials.accessToken)
+        block()
+    }
+
+    private companion object {
+        const val PAGE_SIZE = "40"
+        const val DISABLED = "disabled"
+    }
+}
+
+internal fun HttpRequestBuilder.serverUrl(host: ServerHost, path: String) {
+    url.protocol = URLProtocol.HTTPS
+    url.host = host.value.substringBefore(':')
+    host.value.substringAfter(':', "").toIntOrNull()?.let { url.port = it }
+    url.appendPathSegments(path.split('/'))
+}
+
+/**
+ * Keeps only the query of the `next` link. Following the whole URL would let a misconfigured or hostile server send the
+ * access token to another host.
+ */
+private fun HttpResponse.nextCursor(): Cursor? {
+    val next = headers.getAll(HttpHeaders.Link).orEmpty()
+        .flatMap { LINK.findAll(it) }
+        .firstOrNull { "next" in it.groupValues[2].split(' ') }
+        ?: return null
+    val query = Url(next.groupValues[1]).parameters
+    val paging = PAGING_PARAMETERS.mapNotNull { name -> query[name]?.let { name to it } }
+    return if (paging.isEmpty()) null else Cursor(paging.formUrlEncode())
+}
+
+private val LINK = Regex("""<([^>]+)>\s*;[^,<]*?rel="?([^",;]+)"?""")
+private val PAGING_PARAMETERS = listOf("max_id", "min_id", "since_id", "offset")

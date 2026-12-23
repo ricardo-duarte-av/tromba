@@ -1,0 +1,105 @@
+package pt.aguiarvieira.tromba.core.data
+
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.TimelineSource
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PersistenceTest {
+    private val database = Room.inMemoryDatabaseBuilder<TrombaDatabase>(RuntimeEnvironment.getApplication())
+        .setDriver(AndroidSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()
+    private val scope = CoroutineScope(Dispatchers.Default + Job())
+    private val login = FakeLogin()
+    private val backends = mutableMapOf<String, FakeBackend>()
+    private val accounts = AccountRepository(
+        database.accounts(),
+        FakeSecretBox,
+        login,
+        { credentials -> backends.getOrPut(credentials.accessToken) { FakeBackend(credentials.accessToken) } },
+        scope
+    )
+    private val timelines = TimelineRepository(database.home())
+
+    @After
+    fun close() {
+        scope.cancel()
+        database.close()
+    }
+
+    private suspend fun signIn(name: String): Session {
+        accounts.beginLogin(ServerAddress.parse("home.test")!!, "app://oauth")
+        accounts.completeLogin(name)
+        return activeSession(name)
+    }
+
+    private suspend fun activeSession(name: String) = accounts.session.filterIsInstance<SessionState.Active>()
+        .first { it.session.account.displayName == name }.session
+
+    @Test
+    fun `signs in, switches and signs out`() = runBlocking {
+        val ana = signIn("ana")
+        signIn("rui")
+        assertEquals(listOf("ana@home.test", "rui@home.test"), accounts.accounts.first().map { it.handle })
+
+        accounts.switchTo(ana.account)
+        activeSession("ana")
+        accounts.signOut(ana.account)
+        val rui = activeSession("rui")
+        accounts.signOut(rui.account)
+        accounts.session.first { it == SessionState.SignedOut }
+        Unit
+    }
+
+    @Test
+    fun `a callback cannot be used twice`() {
+        runBlocking { signIn("ana") }
+        assertThrows(BackendException.LoginRejected::class.java) { runBlocking { accounts.completeLogin("ana") } }
+    }
+
+    @Test
+    fun `home survives a restart, stays per account and goes away with it`() = runBlocking {
+        val ana = signIn("ana")
+        backends.getValue("ana").pages += Page(listOf(item("2"), item("1")), Cursor("older"))
+        val home = timelines.timeline(ana, TimelineSource.Home)
+        assertNull(home.restore())
+        home.refresh()
+        home.savePosition(ReadPosition("item:1", 12))
+
+        val restarted = timelines.timeline(ana, TimelineSource.Home)
+        assertEquals(ReadPosition("item:1", 12), restarted.restore())
+        assertEquals(home.entries.value, restarted.entries.value)
+        assertEquals(item("1").post, timelines.posts(ana)[item("1").id])
+
+        val rui = signIn("rui")
+        timelines.timeline(rui, TimelineSource.Home).run {
+            restore()
+            assertNull(entries.value)
+        }
+
+        accounts.signOut(ana.account)
+        assertEquals(emptyList<String>(), database.home().entries(ana.account.key))
+    }
+}

@@ -1,0 +1,174 @@
+package pt.aguiarvieira.tromba.backend.mastodon
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Mastodon-compatible servers omit or null many fields that Mastodon always sends. Only fields without which an object
+// is meaningless are required; everything else has a default.
+
+@Serializable
+internal data class StatusDto(
+    val id: String,
+    val account: AccountDto,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("edited_at") val editedAt: String? = null,
+    val url: String? = null,
+    val uri: String? = null,
+    val content: String? = null,
+    @SerialName("spoiler_text") val spoilerText: String? = null,
+    val sensitive: Boolean = false,
+    val visibility: String? = null,
+    @SerialName("in_reply_to_id") val inReplyToId: String? = null,
+    val reblog: StatusDto? = null,
+    val emojis: List<EmojiDto> = emptyList(),
+    val mentions: List<MentionDto> = emptyList(),
+    @SerialName("media_attachments") val mediaAttachments: List<AttachmentDto> = emptyList(),
+    val poll: PollDto? = null,
+    val card: CardDto? = null,
+    val quote: QuoteDto? = null,
+    @SerialName("replies_count") val repliesCount: Int = 0,
+    @SerialName("reblogs_count") val reblogsCount: Int = 0,
+    @SerialName("favourites_count") val favouritesCount: Int = 0,
+    val reblogged: Boolean = false,
+    val favourited: Boolean = false,
+    val bookmarked: Boolean = false
+)
+
+@Serializable
+internal data class AccountDto(
+    val id: String,
+    val acct: String,
+    val username: String = "",
+    @SerialName("display_name") val displayName: String? = null,
+    val url: String? = null,
+    val avatar: String? = null,
+    val header: String? = null,
+    val note: String? = null,
+    val emojis: List<EmojiDto> = emptyList(),
+    val fields: List<FieldDto> = emptyList(),
+    val bot: Boolean = false,
+    val locked: Boolean = false,
+    @SerialName("statuses_count") val statusesCount: Int = 0,
+    @SerialName("followers_count") val followersCount: Int = 0,
+    @SerialName("following_count") val followingCount: Int = 0
+)
+
+@Serializable
+internal data class FieldDto(
+    val name: String = "",
+    val value: String = "",
+    @SerialName("verified_at") val verifiedAt: String? = null
+)
+
+@Serializable
+internal data class EmojiDto(
+    val shortcode: String,
+    val url: String,
+    @SerialName("static_url") val staticUrl: String? = null
+)
+
+@Serializable
+internal data class MentionDto(val id: String, val acct: String = "", val url: String = "")
+
+@Serializable
+internal data class AttachmentDto(
+    val id: String,
+    val type: String = "unknown",
+    val url: String? = null,
+    @SerialName("remote_url") val remoteUrl: String? = null,
+    @SerialName("preview_url") val previewUrl: String? = null,
+    val description: String? = null,
+    val blurhash: String? = null,
+    val meta: MetaDto? = null
+) {
+    @Serializable
+    data class MetaDto(val original: SizeDto? = null, val small: SizeDto? = null)
+
+    @Serializable
+    data class SizeDto(val width: Double? = null, val height: Double? = null)
+}
+
+@Serializable
+internal data class PollDto(
+    val id: String,
+    val options: List<OptionDto> = emptyList(),
+    @SerialName("votes_count") val votesCount: Int = 0,
+    @SerialName("voters_count") val votersCount: Int? = null,
+    val multiple: Boolean = false,
+    val expired: Boolean = false,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("own_votes") val ownVotes: List<Int> = emptyList()
+) {
+    @Serializable
+    data class OptionDto(val title: String, @SerialName("votes_count") val votesCount: Int? = null)
+}
+
+@Serializable
+internal data class CardDto(
+    val url: String,
+    val title: String = "",
+    val description: String = "",
+    @SerialName("provider_name") val providerName: String = "",
+    val image: String? = null,
+    val width: Int = 0,
+    val height: Int = 0
+)
+
+@Serializable
+internal data class QuoteDto(
+    val state: String? = null,
+    @SerialName("quoted_status") val quotedStatus: StatusDto? = null,
+    @SerialName("quoted_status_id") val quotedStatusId: String? = null
+)
+
+@Serializable
+internal data class ContextDto(
+    val ancestors: List<StatusDto> = emptyList(),
+    val descendants: List<StatusDto> = emptyList()
+)
+
+@Serializable
+internal data class InstanceDto(val domain: String? = null, val configuration: ConfigurationDto = ConfigurationDto()) {
+    @Serializable
+    data class ConfigurationDto(
+        @SerialName("timelines_access") val timelinesAccess: TimelinesAccessDto = TimelinesAccessDto()
+    )
+
+    @Serializable
+    data class TimelinesAccessDto(@SerialName("live_feeds") val liveFeeds: FeedAccessDto = FeedAccessDto())
+
+    @Serializable
+    data class FeedAccessDto(val local: String = "public", val remote: String = "public")
+}
+
+@Serializable
+internal data class WebFingerDto(val links: List<LinkDto> = emptyList()) {
+    @Serializable
+    data class LinkDto(val rel: String = "", val type: String = "", val href: String = "")
+}
+
+@Serializable
+internal data class NodeInfoIndexDto(val links: List<LinkDto> = emptyList()) {
+    @Serializable
+    data class LinkDto(val rel: String = "", val href: String = "")
+}
+
+@Serializable
+internal data class NodeInfoDto(val software: SoftwareDto) {
+    @Serializable
+    data class SoftwareDto(val name: String)
+}
+
+@Serializable
+internal data class AppDto(
+    @SerialName("client_id") val clientId: String,
+    @SerialName("client_secret") val clientSecret: String
+)
+
+@Serializable
+internal data class TokenDto(@SerialName("access_token") val accessToken: String)
+
+@Serializable
+internal data class OAuthMetadataDto(
+    @SerialName("code_challenge_methods_supported") val codeChallengeMethods: List<String> = emptyList()
+)

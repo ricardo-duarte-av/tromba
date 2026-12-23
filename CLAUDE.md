@@ -29,6 +29,9 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
 
 - One ViewModel per screen exposing an immutable `StateFlow`. Events flow up.
 - UI asks for server capabilities and never checks server names.
+- A handle's domain and the server's host can differ (`me@example.social` on `mastodon.example.social`). Take an
+  entered domain through `ServerDiscovery`, build local handles from `Credentials.handleDomain`, and never assume they
+  match. Some domains delegate only through WebFinger redirects.
 - Post IDs are opaque strings scoped to an account. Page with `Link` headers, not ID arithmetic.
 - Home timeline: Room is the source of truth, with a custom cursor loader rather than Paging 3.
 - Tokens are encrypted with an Android Keystore key and never backed up.

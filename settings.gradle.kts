@@ -20,5 +20,8 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "tromba"
 
 include(":app")
+include(":backend:api")
+include(":backend:mastodon")
+include(":core:data")
 include(":core:designsystem")
 include(":core:model")

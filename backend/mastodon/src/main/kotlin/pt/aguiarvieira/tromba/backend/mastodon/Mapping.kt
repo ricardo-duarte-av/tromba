@@ -1,0 +1,149 @@
+package pt.aguiarvieira.tromba.backend.mastodon
+
+import kotlin.time.Instant
+import pt.aguiarvieira.tromba.core.model.Attachment
+import pt.aguiarvieira.tromba.core.model.Author
+import pt.aguiarvieira.tromba.core.model.CustomEmoji
+import pt.aguiarvieira.tromba.core.model.LinkCard
+import pt.aguiarvieira.tromba.core.model.Mention
+import pt.aguiarvieira.tromba.core.model.Poll
+import pt.aguiarvieira.tromba.core.model.Post
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.Profile
+import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.TimelineItem
+import pt.aguiarvieira.tromba.core.model.Visibility
+
+/** Turns Mastodon entities into domain types. Local handles arrive without a domain, so it has to be supplied. */
+internal class Mapping(private val handleDomain: String) {
+    fun timelineItem(dto: StatusDto): TimelineItem = TimelineItem(
+        id = PostId(dto.id),
+        post = post(dto.reblog ?: dto),
+        boostedBy = dto.reblog?.let { author(dto.account) }
+    )
+
+    fun post(dto: StatusDto): Post = Post(
+        id = PostId(dto.id),
+        url = webUrl(dto.url) ?: webUrl(dto.uri),
+        author = author(dto.account),
+        createdAt = instant(dto.createdAt) ?: Instant.DISTANT_PAST,
+        editedAt = instant(dto.editedAt),
+        contentHtml = dto.content.orEmpty(),
+        contentWarning = dto.spoilerText.orEmpty(),
+        sensitive = dto.sensitive,
+        visibility = visibility(dto.visibility),
+        replyToId = dto.inReplyToId?.let(::PostId),
+        emojis = dto.emojis.map(::emoji),
+        mentions = dto.mentions.map { Mention(ProfileId(it.id), handle(it.acct), it.url) },
+        attachments = dto.mediaAttachments.mapNotNull(::attachment),
+        poll = dto.poll?.let(::poll),
+        card = dto.card?.let(::card),
+        quote = dto.quote?.let(::quote),
+        replies = dto.repliesCount,
+        boosts = dto.reblogsCount,
+        favourites = dto.favouritesCount,
+        boosted = dto.reblogged,
+        favourited = dto.favourited,
+        bookmarked = dto.bookmarked
+    )
+
+    fun author(dto: AccountDto): Author = Author(
+        id = ProfileId(dto.id),
+        handle = handle(dto.acct),
+        displayName = dto.displayName?.takeIf { it.isNotBlank() } ?: dto.username.ifEmpty { dto.acct },
+        avatarUrl = webUrl(dto.avatar),
+        emojis = dto.emojis.map(::emoji),
+        bot = dto.bot,
+        locked = dto.locked
+    )
+
+    fun profile(dto: AccountDto): Profile = Profile(
+        author = author(dto),
+        url = webUrl(dto.url),
+        // Servers send a placeholder image when there is no header; showing nothing looks better.
+        headerUrl = webUrl(dto.header)?.takeUnless { it.endsWith("/missing.png") },
+        noteHtml = dto.note.orEmpty(),
+        fields = dto.fields.map { Profile.Field(it.name, it.value, verified = it.verifiedAt != null) },
+        posts = dto.statusesCount,
+        followers = dto.followersCount,
+        following = dto.followingCount
+    )
+
+    private fun handle(acct: String): String = if ('@' in acct) acct else "$acct@$handleDomain"
+
+    private fun emoji(dto: EmojiDto) = CustomEmoji(dto.shortcode, dto.url, dto.staticUrl ?: dto.url)
+
+    private fun attachment(dto: AttachmentDto): Attachment? {
+        val url = webUrl(dto.url) ?: webUrl(dto.remoteUrl) ?: return null
+        val size = dto.meta?.original?.takeIf { it.isKnown } ?: dto.meta?.small?.takeIf { it.isKnown }
+        return Attachment(
+            id = dto.id,
+            kind = when (dto.type) {
+                "image" -> Attachment.Kind.Image
+                "gifv" -> Attachment.Kind.Gif
+                "video" -> Attachment.Kind.Video
+                "audio" -> Attachment.Kind.Audio
+                else -> Attachment.Kind.Unknown
+            },
+            url = url,
+            previewUrl = webUrl(dto.previewUrl),
+            description = dto.description?.takeIf { it.isNotBlank() },
+            aspectRatio = size?.let { (it.width!! / it.height!!).toFloat() },
+            blurhash = dto.blurhash
+        )
+    }
+
+    private val AttachmentDto.SizeDto.isKnown get() = (width ?: 0.0) > 0 && (height ?: 0.0) > 0
+
+    private fun poll(dto: PollDto) = Poll(
+        id = dto.id,
+        options = dto.options.map { Poll.Option(it.title, it.votesCount) },
+        votes = dto.votesCount,
+        voters = dto.votersCount,
+        multiple = dto.multiple,
+        expired = dto.expired,
+        expiresAt = instant(dto.expiresAt),
+        ownVotes = dto.ownVotes
+    )
+
+    private fun card(dto: CardDto): LinkCard? {
+        val url = webUrl(dto.url) ?: return null
+        return LinkCard(
+            url = url,
+            title = dto.title,
+            description = dto.description,
+            provider = dto.providerName,
+            imageUrl = webUrl(dto.image),
+            aspectRatio = if (dto.width > 0 && dto.height > 0) dto.width.toFloat() / dto.height else null
+        )
+    }
+
+    private fun quote(dto: QuoteDto): Quote = when {
+        // Servers without quote approval send no state at all.
+        dto.state != null && dto.state != "accepted" -> Quote.Unavailable
+
+        dto.quotedStatus != null -> Quote.Shown(post(dto.quotedStatus))
+
+        dto.quotedStatusId != null -> Quote.Reference(PostId(dto.quotedStatusId))
+
+        else -> Quote.Unavailable
+    }
+
+    private fun visibility(value: String?) = when (value) {
+        "public" -> Visibility.Public
+
+        "unlisted" -> Visibility.Unlisted
+
+        "direct" -> Visibility.Direct
+
+        // Includes values other servers invent, such as "local" and "mutuals_only". Assume the narrower audience.
+        else -> Visibility.Followers
+    }
+
+    private fun instant(value: String?): Instant? = value?.let(Instant::parseOrNull)
+
+    /** Drops anything but web links, so remote data can never make the app open another kind of URI. */
+    private fun webUrl(value: String?): String? =
+        value?.takeIf { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
+}

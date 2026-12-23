@@ -1,0 +1,91 @@
+package pt.aguiarvieira.tromba.backend.api
+
+import kotlinx.serialization.Serializable
+import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostThread
+import pt.aguiarvieira.tromba.core.model.Profile
+import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerHost
+import pt.aguiarvieira.tromba.core.model.TimelineItem
+import pt.aguiarvieira.tromba.core.model.TimelineSource
+
+/** One signed-in account on one server. Every call throws [BackendException] and nothing else, besides cancellation. */
+public interface FediverseBackend {
+    public suspend fun capabilities(): Capabilities
+
+    public suspend fun ownProfile(): Profile
+
+    public suspend fun profile(id: ProfileId): Profile
+
+    /** @param cursor null for the newest page, otherwise [Page.next] of an earlier one. */
+    public suspend fun timeline(source: TimelineSource, cursor: Cursor? = null): Page<TimelineItem>
+
+    public suspend fun thread(id: PostId): PostThread
+}
+
+/** What the server can do. UI must ask this instead of looking at server software or version. */
+@Serializable
+public data class Capabilities(val localTimeline: Boolean, val federatedTimeline: Boolean)
+
+/** Signs in through the server's own web page, so the app never sees a password. */
+public interface LoginProvider {
+    /**
+     * Prepares sign-in, following delegation from the entered domain to the host that runs the server. Open [PendingLogin.authorizeUrl] in a browser and keep the result until it calls back.
+     */
+    public suspend fun begin(address: ServerAddress, redirectUri: String): PendingLogin
+
+    public suspend fun complete(pending: PendingLogin, callbackUrl: String): Credentials
+
+    /** Makes the server forget the token. */
+    public suspend fun revoke(credentials: Credentials)
+}
+
+/** @property secrets private to the provider. Contains credentials: store encrypted, never log. */
+@Serializable
+public class PendingLogin(
+    public val host: ServerHost,
+    public val authorizeUrl: String,
+    public val secrets: Map<String, String>
+)
+
+/**
+ * Deliberately not a data class, so that logging one cannot print the token.
+ *
+ * @property handleDomain the part after the `@` in local handles. Often differs from [host].
+ * @property secrets private to the provider that issued them.
+ */
+@Serializable
+public class Credentials(
+    public val host: ServerHost,
+    public val handleDomain: String,
+    public val accessToken: String,
+    public val secrets: Map<String, String> = emptyMap()
+)
+
+public fun interface BackendFactory {
+    public fun create(credentials: Credentials): FediverseBackend
+}
+
+public sealed class BackendException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+    /** No usable connection to the server. */
+    public class Offline(cause: Throwable) : BackendException("Could not reach the server", cause)
+
+    /** The token was revoked or has expired: the account has to sign in again. */
+    public class SignedOut : BackendException("The server no longer accepts this sign-in")
+
+    public class NotFound : BackendException("Not found")
+
+    public class RateLimited : BackendException("Too many requests")
+
+    /** The person declined, or the answer did not belong to this sign-in. */
+    public class LoginRejected(reason: String) : BackendException(reason)
+
+    /** Nothing this app can talk to. [software] is null when no fediverse server was found at all. */
+    public class UnsupportedServer(public val software: String?) :
+        BackendException("Unsupported server software: $software")
+
+    public class Unexpected(message: String, cause: Throwable? = null) : BackendException(message, cause)
+}

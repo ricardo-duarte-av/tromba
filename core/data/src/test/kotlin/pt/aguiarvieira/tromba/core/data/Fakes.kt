@@ -1,0 +1,61 @@
+package pt.aguiarvieira.tromba.core.data
+
+import kotlin.time.Instant
+import pt.aguiarvieira.tromba.backend.api.Capabilities
+import pt.aguiarvieira.tromba.backend.api.Credentials
+import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.backend.api.LoginProvider
+import pt.aguiarvieira.tromba.backend.api.PendingLogin
+import pt.aguiarvieira.tromba.core.model.Author
+import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.Post
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostThread
+import pt.aguiarvieira.tromba.core.model.Profile
+import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.TimelineItem
+import pt.aguiarvieira.tromba.core.model.TimelineSource
+
+internal fun author(name: String) = Author(ProfileId(name), "$name@home.test", name, avatarUrl = null)
+
+internal fun item(id: String) = TimelineItem(
+    PostId(id),
+    Post(PostId(id), url = null, author = author("ana"), createdAt = Instant.fromEpochSeconds(0))
+)
+
+/** The callback URL is simply the name of the person signing in. */
+internal class FakeLogin : LoginProvider {
+    val revoked = mutableListOf<String>()
+
+    override suspend fun begin(address: ServerAddress, redirectUri: String) =
+        PendingLogin(address.domain, "https://${address.domain}/authorize", mapOf("secret" to "s"))
+
+    override suspend fun complete(pending: PendingLogin, callbackUrl: String) =
+        Credentials(pending.host, pending.host.value, accessToken = callbackUrl)
+
+    override suspend fun revoke(credentials: Credentials) {
+        revoked += credentials.accessToken
+    }
+}
+
+internal class FakeBackend(private val name: String) : FediverseBackend {
+    val pages = ArrayDeque<Page<TimelineItem>>()
+
+    override suspend fun capabilities() = Capabilities(localTimeline = true, federatedTimeline = false)
+
+    override suspend fun ownProfile() = Profile(author(name), null, null, "", emptyList(), 0, 0, 0)
+
+    override suspend fun profile(id: ProfileId): Profile = error("not used")
+
+    override suspend fun timeline(source: TimelineSource, cursor: Cursor?) = pages.removeFirst()
+
+    override suspend fun thread(id: PostId): PostThread = error("not used")
+}
+
+internal object FakeSecretBox : SecretBox {
+    override fun seal(plain: ByteArray) = plain.reversedArray()
+
+    override fun open(sealed: ByteArray) = sealed.reversedArray()
+}

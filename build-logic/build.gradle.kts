@@ -7,5 +7,6 @@ dependencies {
     implementation(libs.gradlePlugin.kotlin)
     implementation(libs.gradlePlugin.compose)
     implementation(libs.gradlePlugin.serialization)
+    implementation(libs.gradlePlugin.ksp)
     implementation(libs.gradlePlugin.ktlint)
 }
