@@ -20,4 +20,22 @@
         <item quantity="one">%1$d person in the past 2 days</item>
         <item quantity="other">%1$d people in the past 2 days</item>
     </plurals>
+    <string name="explore_lists">Lists</string>
+    <string name="lists_none">A list is a timeline of its own, for some of the people you follow.</string>
+    <string name="lists_new">New list</string>
+    <string name="lists_with">In your lists</string>
+    <string name="lists_with_none">You have no lists yet. Create one under Explore.</string>
+    <string name="lists_done">Done</string>
+    <string name="list_options">List options</string>
+    <string name="list_members">Members</string>
+    <string name="list_members_none">Nobody yet. Add people from the menu on their profile.</string>
+    <string name="list_remove">Remove %1$s</string>
+    <string name="list_edit">Change list</string>
+    <string name="list_name">Name</string>
+    <string name="list_exclusive">Keep these people out of the home timeline</string>
+    <string name="list_save">Save</string>
+    <string name="list_cancel">Cancel</string>
+    <string name="list_delete">Delete list</string>
+    <string name="list_delete_question">Delete this list? You keep following the people in it.</string>
+    <string name="list_delete_confirm">Delete</string>
 </resources>

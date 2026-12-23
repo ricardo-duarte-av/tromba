@@ -55,4 +55,5 @@ object TrombaIcons {
     val LinkOff = R.drawable.ic_link_off
     val Settings = R.drawable.ic_settings
     val Search = R.drawable.ic_search
+    val List = R.drawable.ic_list
 }

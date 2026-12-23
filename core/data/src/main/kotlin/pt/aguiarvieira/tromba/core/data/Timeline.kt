@@ -43,7 +43,7 @@ class Timeline internal constructor(
     fun filtersOn(post: Post): List<FilterMatch> = post.filtersIn(filterContext, reader)
 
     private val filterContext = when (source) {
-        TimelineSource.Home -> FilterContext.Home
+        TimelineSource.Home, is TimelineSource.Listed -> FilterContext.Home
         TimelineSource.Local, TimelineSource.Federated -> FilterContext.Public
         TimelineSource.Trending, is TimelineSource.Tagged -> FilterContext.Public
         is TimelineSource.ProfilePosts -> FilterContext.Profile
@@ -113,7 +113,7 @@ class Timeline internal constructor(
     private fun TimelineSource.includes(own: Post) = when (this) {
         TimelineSource.Home -> true
         TimelineSource.Local, TimelineSource.Federated -> own.visibility == Visibility.Public
-        TimelineSource.Trending, is TimelineSource.Tagged -> false
+        TimelineSource.Trending, is TimelineSource.Tagged, is TimelineSource.Listed -> false
         is TimelineSource.ProfilePosts -> id == own.author.id
     }
 

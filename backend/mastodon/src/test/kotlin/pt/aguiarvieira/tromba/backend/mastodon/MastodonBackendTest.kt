@@ -32,6 +32,7 @@ import pt.aguiarvieira.tromba.core.model.Hashtag
 import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationKind
+import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostSource
@@ -292,6 +293,18 @@ class MastodonBackendTest {
         assertEquals(emptyList<Hashtag>(), backend.trendingHashtags())
         assertEquals(Hashtag("Café", recentPeople = 7, following = true), backend.hashtag("Café"))
         assertEquals("/api/v1/tags/Caf%C3%A9", requests.last().url.encodedPath)
+    }
+
+    @Test
+    fun `changes a list and its members`() = runTest {
+        val backend = backend { json("""{"id":"7","title":"Friends","exclusive":true}""") }
+        fun lastBody() = (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+
+        assertEquals(PersonList("7", "Friends", exclusive = true), backend.saveList("7", "Friends", exclusive = true))
+        assertEquals(HttpMethod.Put, requests.last().method)
+        backend.setListed("7", ProfileId("2"), on = false)
+        assertEquals(HttpMethod.Delete, requests.last().method)
+        assertEquals("""{"account_ids":["2"]}""", lastBody())
     }
 
     @Test

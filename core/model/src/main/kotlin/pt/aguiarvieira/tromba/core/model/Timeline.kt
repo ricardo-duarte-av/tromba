@@ -23,6 +23,10 @@ public sealed interface TimelineSource {
     @Serializable
     public data class Tagged(val hashtag: String) : TimelineSource
 
+    /** @property list the ID of a [PersonList]. */
+    @Serializable
+    public data class Listed(val list: String) : TimelineSource
+
     @Serializable
     public data class ProfilePosts(val id: ProfileId, val filter: Filter = Filter.Posts) : TimelineSource {
         @Serializable

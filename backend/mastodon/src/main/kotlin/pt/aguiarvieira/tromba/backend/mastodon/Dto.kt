@@ -269,6 +269,15 @@ internal data class HashtagDto(
 }
 
 @Serializable
+internal data class ListDto(val id: String, val title: String = "", val exclusive: Boolean = false)
+
+@Serializable
+internal data class SaveListDto(val title: String, val exclusive: Boolean)
+
+@Serializable
+internal data class ListMembersDto(@SerialName("account_ids") val accountIds: List<String>)
+
+@Serializable
 internal data class SearchDto(
     val accounts: List<AccountDto> = emptyList(),
     val statuses: List<StatusDto> = emptyList(),

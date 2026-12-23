@@ -28,6 +28,7 @@ import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.Hashtag
 import pt.aguiarvieira.tromba.core.model.Post
+import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.filtersIn
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
@@ -54,10 +55,12 @@ internal class Loader<T>(private val scope: CoroutineScope, private val fetch: s
                 val data = fetch()
                 mutableState.value = Loaded(data)
             } catch (e: BackendException) {
-                mutableState.update { it.copy(error = e.userMessage) }
+                fail(e)
             }
         }
     }
+
+    fun fail(reason: BackendException) = mutableState.update { it.copy(error = reason.userMessage) }
 }
 
 @Immutable
@@ -88,6 +91,19 @@ internal class ExploreViewModel(private val session: Session, timelines: Timelin
     }
 
     val news: Loader<List<CardUi>> = Loader(viewModelScope) { session.backend.trendingLinks().map { it.toUi() } }
+
+    val lists = Loader(viewModelScope) { session.backend.lists() }
+
+    fun createList(title: String, exclusive: Boolean) {
+        viewModelScope.launch {
+            try {
+                session.backend.saveList(id = null, title, exclusive)
+                lists.load()
+            } catch (e: BackendException) {
+                lists.fail(e)
+            }
+        }
+    }
 
     private val mutableResults = MutableStateFlow(Loaded<SearchUi>())
     val results: StateFlow<Loaded<SearchUi>> = mutableResults.asStateFlow()
@@ -193,5 +209,7 @@ internal class HashtagViewModel(private val session: Session, private val name: 
 
 val exploreModule = module {
     viewModel { (session: Session) -> ExploreViewModel(session, get()) }
+    viewModel { (session: Session, id: String) -> ListViewModel(session, id, get()) }
+    viewModel { (session: Session, person: ProfileId) -> MembershipViewModel(session, person) }
     viewModel { (session: Session, name: String) -> HashtagViewModel(session, name, get()) }
 }

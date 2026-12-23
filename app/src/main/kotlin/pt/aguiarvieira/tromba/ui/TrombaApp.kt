@@ -80,6 +80,8 @@ import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
 import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
 import pt.aguiarvieira.tromba.feature.explore.ExploreScreen
 import pt.aguiarvieira.tromba.feature.explore.HashtagScreen
+import pt.aguiarvieira.tromba.feature.explore.ListScreen
+import pt.aguiarvieira.tromba.feature.explore.MembershipDialog
 import pt.aguiarvieira.tromba.feature.moderation.DeleteDialog
 import pt.aguiarvieira.tromba.feature.moderation.FilterScreen
 import pt.aguiarvieira.tromba.feature.moderation.FiltersScreen
@@ -264,6 +266,8 @@ private fun rememberEntries(
 ): List<NavEntry<Destination>> {
     var deleting by remember { mutableStateOf<PostId?>(null) }
     var hiding by remember { mutableStateOf<HideRequest?>(null) }
+    var listing by remember { mutableStateOf<ProfileId?>(null) }
+    listing?.let { MembershipDialog(session, it, onDismiss = { listing = null }) }
     val reader = session.account.profileId
     val listActions = remember(navigator, interactions) {
         NavigatingPostActions(navigator, interactions, reader, ask = {
@@ -312,7 +316,13 @@ private fun rememberEntries(
             }
             entry<Destination.Person>(metadata = ListDetailSceneStrategy.detailPane()) { person ->
                 WithSharedMedia(transitionScope) {
-                    ProfileScreen(session, person.id, actions, onBack = navigator::back)
+                    ProfileScreen(
+                        session,
+                        person.id,
+                        actions,
+                        onBack = navigator::back,
+                        onOpenLists = { listing = person.id }
+                    )
                 }
             }
             entry<Destination.Media> { media ->
@@ -328,8 +338,14 @@ private fun rememberEntries(
                         session,
                         listActions,
                         onOpenHashtag = { navigator.openFromRoot(Destination.Hashtag(it)) },
+                        onOpenList = { navigator.openFromRoot(Destination.PersonList(it.id, it.title)) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Explore)
                     )
+                }
+            }
+            entry<Destination.PersonList>(metadata = ListDetailSceneStrategy.detailPane()) { list ->
+                WithSharedMedia(transitionScope) {
+                    ListScreen(session, list.id, list.title, actions, onBack = navigator::back)
                 }
             }
             entry<Destination.Hashtag>(metadata = ListDetailSceneStrategy.detailPane()) { hashtag ->

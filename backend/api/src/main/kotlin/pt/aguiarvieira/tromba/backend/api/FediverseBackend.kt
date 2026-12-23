@@ -2,6 +2,7 @@ package pt.aguiarvieira.tromba.backend.api
 
 import java.io.InputStream
 import kotlinx.serialization.Serializable
+import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.Hashtag
@@ -9,6 +10,7 @@ import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -97,6 +99,20 @@ public interface FediverseBackend {
     public suspend fun hashtag(name: String): Hashtag
 
     public suspend fun followHashtag(name: String, on: Boolean)
+
+    public suspend fun lists(): List<PersonList>
+
+    public suspend fun listsWith(person: ProfileId): List<PersonList>
+
+    /** @param id null to add a list. */
+    public suspend fun saveList(id: String?, title: String, exclusive: Boolean): PersonList
+
+    public suspend fun deleteList(id: String)
+
+    public suspend fun listMembers(id: String): List<Author>
+
+    /** The reader has to follow [person]. */
+    public suspend fun setListed(id: String, person: ProfileId, on: Boolean)
 
     public suspend fun filters(): List<Filter>
 

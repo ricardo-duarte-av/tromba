@@ -290,6 +290,33 @@ class AppShellTest {
     }
 
     @Test
+    fun `creates, renames and deletes a list`() {
+        signIn()
+        rule.onNodeWithText("Explore").performClick()
+        waitForText("Lists")
+        rule.onNodeWithText("Lists").performClick()
+        waitForText("New list")
+        rule.onNodeWithText("New list").performClick()
+        waitForText("Save")
+        rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Friends")
+        rule.onNodeWithText("Save").performClick()
+        waitForText("Friends")
+        rule.onNodeWithText("Friends").performClick()
+
+        waitForDescription("List options")
+        rule.onNodeWithContentDescription("List options").performClick()
+        rule.onNodeWithText("Change list").performClick()
+        rule.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Family")
+        rule.onNodeWithText("Save").performClick()
+        waitForText("Family")
+        rule.onNodeWithContentDescription("List options").performClick()
+        rule.onNodeWithText("Delete list").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        waitForText("New list")
+        rule.onNodeWithText("Family").assertDoesNotExist()
+    }
+
+    @Test
     fun `shows notifications and accepts a follower`() {
         signIn()
         waitForDescription("2 new notifications")

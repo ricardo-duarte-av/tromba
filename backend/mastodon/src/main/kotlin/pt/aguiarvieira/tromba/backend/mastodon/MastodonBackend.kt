@@ -33,6 +33,7 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.backend.api.Upload
+import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.Hashtag
@@ -40,6 +41,7 @@ import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -101,6 +103,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             TimelineSource.Home -> "api/v1/timelines/home"
             TimelineSource.Local, TimelineSource.Federated -> "api/v1/timelines/public"
             TimelineSource.Trending -> "api/v1/trends/statuses"
+            is TimelineSource.Listed -> "api/v1/timelines/list/${source.list}"
             is TimelineSource.Tagged -> "api/v1/timelines/tag/${source.hashtag}"
             is TimelineSource.ProfilePosts -> "api/v1/accounts/${source.id.value}/statuses"
         }
@@ -322,6 +325,46 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
 
     override suspend fun followHashtag(name: String, on: Boolean) {
         post<String>("api/v1/tags/$name/${if (on) "follow" else "unfollow"}")
+    }
+
+    override suspend fun lists(): List<PersonList> = get<List<ListDto>>("api/v1/lists").map(mapping::list)
+
+    override suspend fun listsWith(person: ProfileId): List<PersonList> =
+        get<List<ListDto>>("api/v1/accounts/${person.value}/lists").map(mapping::list)
+
+    override suspend fun saveList(id: String?, title: String, exclusive: Boolean): PersonList {
+        val list = client.fetch<ListDto> {
+            method = if (id == null) HttpMethod.Post else HttpMethod.Put
+            serverUrl(credentials.host, if (id == null) "api/v1/lists" else "api/v1/lists/$id")
+            bearerAuth(credentials.accessToken)
+            jsonBody(SaveListDto(title, exclusive))
+        }
+        return mapping.list(list)
+    }
+
+    override suspend fun deleteList(id: String) {
+        client.fetch<String> {
+            method = HttpMethod.Delete
+            serverUrl(credentials.host, "api/v1/lists/$id")
+            bearerAuth(credentials.accessToken)
+        }
+    }
+
+    override suspend fun listMembers(id: String): List<Author> {
+        val (members) = getWithResponse<List<AccountDto>>("api/v1/lists/$id/accounts") {
+            // Everyone at once.
+            url.parameters["limit"] = "0"
+        }
+        return members.map(mapping::author)
+    }
+
+    override suspend fun setListed(id: String, person: ProfileId, on: Boolean) {
+        client.fetch<String> {
+            method = if (on) HttpMethod.Post else HttpMethod.Delete
+            serverUrl(credentials.host, "api/v1/lists/$id/accounts")
+            bearerAuth(credentials.accessToken)
+            jsonBody(ListMembersDto(listOf(person.value)))
+        }
     }
 
     override suspend fun filters(): List<Filter> = get<List<FilterDto>>("api/v2/filters").map(mapping::filter)

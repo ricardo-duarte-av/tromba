@@ -18,6 +18,7 @@ import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -135,6 +136,26 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     override suspend fun hashtag(name: String) = Hashtag(name)
 
     override suspend fun followHashtag(name: String, on: Boolean) = Unit
+
+    private var lists = emptyList<PersonList>()
+    private var listed = emptySet<ProfileId>()
+
+    override suspend fun lists() = lists
+
+    override suspend fun listsWith(person: ProfileId) = if (person in listed) lists else emptyList()
+
+    override suspend fun saveList(id: String?, title: String, exclusive: Boolean) =
+        PersonList(id ?: "1", title, exclusive).also { lists = listOf(it) }
+
+    override suspend fun deleteList(id: String) {
+        lists = emptyList()
+    }
+
+    override suspend fun listMembers(id: String) = listOf(author("rui")).filter { it.id in listed }
+
+    override suspend fun setListed(id: String, person: ProfileId, on: Boolean) {
+        listed = if (on) listed + person else listed - person
+    }
 
     override suspend fun filters(): List<Filter> = error("not used")
 

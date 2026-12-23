@@ -63,6 +63,7 @@ import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.feed.PostFeed
 import pt.aguiarvieira.tromba.core.model.Hashtag
+import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
 import pt.aguiarvieira.tromba.core.ui.Avatar
 import pt.aguiarvieira.tromba.core.ui.ErrorPane
@@ -76,12 +77,19 @@ import pt.aguiarvieira.tromba.core.ui.RichText
 private enum class Tab(@param:StringRes val label: Int) {
     Posts(R.string.explore_posts),
     Hashtags(R.string.explore_hashtags),
-    News(R.string.explore_news)
+    News(R.string.explore_news),
+    Lists(R.string.explore_lists)
 }
 
 /** Search, and what is popular on the reader's server. */
 @Composable
-fun ExploreScreen(session: Session, actions: PostActions, onOpenHashtag: (String) -> Unit, scrollToTop: Flow<Unit>) {
+fun ExploreScreen(
+    session: Session,
+    actions: PostActions,
+    onOpenHashtag: (String) -> Unit,
+    onOpenList: (PersonList) -> Unit,
+    scrollToTop: Flow<Unit>
+) {
     val viewModel = koinViewModel<ExploreViewModel>(key = "${session.account.key}/explore") { parametersOf(session) }
     var selected by rememberSaveable { mutableStateOf(Tab.Posts) }
     val query = rememberTextFieldState()
@@ -120,6 +128,8 @@ fun ExploreScreen(session: Session, actions: PostActions, onOpenHashtag: (String
                     Tab.Hashtags -> Hashtags(viewModel.hashtags, onOpenHashtag, padding, scrollToTop)
 
                     Tab.News -> News(viewModel, padding, scrollToTop)
+
+                    Tab.Lists -> Lists(viewModel.lists, viewModel::createList, onOpenList, padding, scrollToTop)
                 }
             }
         }
@@ -324,6 +334,19 @@ internal fun PersonRow(person: AuthorUi, index: Int, count: Int, onClick: () -> 
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
         leadingContent = { Avatar(person.avatarUrl, 40.dp) },
+        supportingContent = { Text("@${person.handle}", maxLines = 1) }
+    ) {
+        RichText(person.name, maxLines = 1)
+    }
+}
+
+/** For where tapping the person does nothing. */
+@Composable
+internal fun PersonRow(person: AuthorUi, index: Int, count: Int, action: @Composable () -> Unit) {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        leadingContent = { Avatar(person.avatarUrl, 40.dp) },
+        trailingContent = action,
         supportingContent = { Text("@${person.handle}", maxLines = 1) }
     ) {
         RichText(person.name, maxLines = 1)

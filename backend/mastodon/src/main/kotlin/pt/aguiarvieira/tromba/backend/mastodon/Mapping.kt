@@ -23,6 +23,7 @@ import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.NotificationKind
+import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -270,6 +271,8 @@ internal class Mapping(private val handleDomain: String) {
         recentPeople = dto.history.take(2).sumOf { it.accounts.toIntOrNull() ?: 0 },
         following = dto.following
     )
+
+    fun list(dto: ListDto) = PersonList(dto.id, dto.title, dto.exclusive)
 
     fun card(dto: CardDto): LinkCard? {
         val url = webUrl(dto.url) ?: return null
