@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FadeThroughNavigationTransitions
@@ -31,10 +29,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -74,7 +74,7 @@ import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.PostCard
 import pt.aguiarvieira.tromba.core.ui.RichText
 
-private enum class Tab(@param:StringRes val label: Int) {
+private enum class Section(@param:StringRes val label: Int) {
     Posts(R.string.explore_posts),
     Hashtags(R.string.explore_hashtags),
     News(R.string.explore_news),
@@ -91,7 +91,7 @@ fun ExploreScreen(
     scrollToTop: Flow<Unit>
 ) {
     val viewModel = koinViewModel<ExploreViewModel>(key = "${session.account.key}/explore") { parametersOf(session) }
-    var selected by rememberSaveable { mutableStateOf(Tab.Posts) }
+    var selected by rememberSaveable { mutableStateOf(Section.Posts) }
     val query = rememberTextFieldState()
     LaunchedEffect(viewModel, query) {
         snapshotFlow { query.text.toString().trim() }.collect { viewModel.search(it) }
@@ -107,7 +107,7 @@ fun ExploreScreen(
                     title = { SearchField(query, onSearch = { viewModel.search(it.trim(), resolve = true) }) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = container)
                 )
-                if (!searching) TabPicker(selected, onSelect = { selected = it })
+                if (!searching) SectionTabs(selected, onSelect = { selected = it })
             }
         }
     ) { padding ->
@@ -120,16 +120,16 @@ fun ExploreScreen(
                 when (tab) {
                     null -> Results(viewModel, actions, onOpenHashtag, padding, scrollToTop)
 
-                    Tab.Posts -> {
+                    Section.Posts -> {
                         val state by viewModel.posts.state.collectAsStateWithLifecycle()
                         PostFeed(state, viewModel.posts, actions, padding, scrollToTop = scrollToTop)
                     }
 
-                    Tab.Hashtags -> Hashtags(viewModel.hashtags, onOpenHashtag, padding, scrollToTop)
+                    Section.Hashtags -> Hashtags(viewModel.hashtags, onOpenHashtag, padding, scrollToTop)
 
-                    Tab.News -> News(viewModel, padding, scrollToTop)
+                    Section.News -> News(viewModel, padding, scrollToTop)
 
-                    Tab.Lists -> Lists(viewModel.lists, viewModel::createList, onOpenList, padding, scrollToTop)
+                    Section.Lists -> Lists(viewModel.lists, viewModel::createList, onOpenList, padding, scrollToTop)
                 }
             }
         }
@@ -169,14 +169,18 @@ private fun SearchField(query: TextFieldState, onSearch: (String) -> Unit) {
 }
 
 @Composable
-private fun TabPicker(selected: Tab, onSelect: (Tab) -> Unit) {
-    val labels = Tab.entries.map { stringResource(it.label) }
-    ButtonGroup(
-        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+private fun SectionTabs(selected: Section, onSelect: (Section) -> Unit) {
+    PrimaryScrollableTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        edgePadding = 8.dp
     ) {
-        Tab.entries.forEachIndexed { index, tab ->
-            toggleableItem(checked = tab == selected, label = labels[index], onCheckedChange = { onSelect(tab) })
+        Section.entries.forEach { section ->
+            Tab(
+                selected = section == selected,
+                onClick = { onSelect(section) },
+                text = { Text(stringResource(section.label), maxLines = 1) }
+            )
         }
     }
 }
