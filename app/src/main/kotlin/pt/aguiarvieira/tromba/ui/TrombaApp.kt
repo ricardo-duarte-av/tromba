@@ -309,17 +309,17 @@ private fun rememberEntries(
             entry<Destination.Home>(
                 metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoPostSelected() })
             ) {
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, it) {
                     TimelineScreen(session, listActions, navigator.reselected(TopLevelDestination.Home)) {
                         navigator.open(Destination.Compose())
                     }
                 }
             }
             entry<Destination.Post>(metadata = ListDetailSceneStrategy.detailPane()) { post ->
-                WithSharedMedia(transitionScope) { ThreadScreen(session, post.id, actions, navigator::back) }
+                WithSharedMedia(transitionScope, post) { ThreadScreen(session, post.id, actions, navigator::back) }
             }
             entry<Destination.Person>(metadata = ListDetailSceneStrategy.detailPane()) { person ->
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, person) {
                     ProfileScreen(
                         session,
                         person.id,
@@ -330,14 +330,14 @@ private fun rememberEntries(
                 }
             }
             entry<Destination.Media> { media ->
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, media) {
                     MediaScreen(session, media.post, media.index, media.sharedKey, navigator::back)
                 }
             }
             entry<Destination.Explore>(
                 metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoPostSelected() })
             ) {
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, it) {
                     ExploreScreen(
                         session,
                         listActions,
@@ -348,22 +348,22 @@ private fun rememberEntries(
                 }
             }
             entry<Destination.PersonList>(metadata = ListDetailSceneStrategy.detailPane()) { list ->
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, list) {
                     ListScreen(session, list.id, list.title, actions, onBack = navigator::back)
                 }
             }
             entry<Destination.Hashtag>(metadata = ListDetailSceneStrategy.detailPane()) { hashtag ->
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, hashtag) {
                     HashtagScreen(session, hashtag.name, actions, onBack = navigator::back)
                 }
             }
             entry<Destination.Notifications> {
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, it) {
                     NotificationsScreen(session, actions, navigator.reselected(TopLevelDestination.Notifications))
                 }
             }
             entry<Destination.Profile> {
-                WithSharedMedia(transitionScope) {
+                WithSharedMedia(transitionScope, it) {
                     ProfileScreen(
                         session,
                         session.account.profileId,
@@ -427,9 +427,9 @@ private fun rememberEntries(
 }
 
 @Composable
-private fun WithSharedMedia(scope: SharedTransitionScope, content: @Composable () -> Unit) {
+private fun WithSharedMedia(scope: SharedTransitionScope, screen: Destination, content: @Composable () -> Unit) {
     val visibility = LocalNavAnimatedContentScope.current
-    val shared = remember(scope, visibility) { SharedMediaScope(scope, visibility) }
+    val shared = remember(scope, visibility, screen) { SharedMediaScope(scope, visibility, "$screen") }
     CompositionLocalProvider(LocalSharedMediaScope provides shared, content = content)
 }
 

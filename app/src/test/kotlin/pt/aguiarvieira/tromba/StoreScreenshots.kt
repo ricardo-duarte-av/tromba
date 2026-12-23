@@ -1,15 +1,20 @@
 package pt.aguiarvieira.tromba
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
@@ -43,9 +48,9 @@ class StoreScreenshots {
         stopKoin()
     }
 
-    /** By its text, because a tap on the middle of the post would open the picture. */
-    private fun openFirstPost() =
-        rule.onNodeWithText(FIRST_POST, substring = true, useUnmergedTree = true).performClick()
+    /** By the start of its text, because the middle of the post is a picture and the text has a link. */
+    private fun openFirstPost() = rule.onNodeWithText(FIRST_POST, substring = true, useUnmergedTree = true)
+        .performTouchInput { click(Offset(10f, 10f)) }
 
     private fun save(name: String) {
         rule.waitForIdle()
@@ -95,7 +100,7 @@ class StoreScreenshots {
     }
 
     @Test
-    @Config(qualifiers = "w1280dp-h720dp-xhdpi")
+    @Config(qualifiers = TABLET)
     fun tablet() {
         rule.signIn(FIRST_POST)
         openFirstPost()
@@ -103,9 +108,19 @@ class StoreScreenshots {
         save("tablet-1-thread")
     }
 
+    @Test
+    @Config(qualifiers = TABLET)
+    fun `settles when both panes show the same picture`() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText(FIRST_POST, substring = true, useUnmergedTree = true).performFirstLinkClick()
+        val picture = hasContentDescription("A small red boat", substring = true)
+        rule.waitUntil(10_000) { rule.onAllNodes(picture, useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
+    }
+
     private companion object {
         const val FIRST_POST = "First light over the harbour"
     }
 }
 
+private const val TABLET = "w1280dp-h720dp-xhdpi"
 private const val PHONE = "w405dp-h720dp-480dpi"
