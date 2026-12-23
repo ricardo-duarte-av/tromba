@@ -34,7 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,10 +79,10 @@ private fun readLibraries(json: String): List<LibraryUi> = Libs.Builder().withJs
 @Composable
 fun LicencesScreen(@RawRes libraries: Int, onBack: () -> Unit) {
     val container = MaterialTheme.colorScheme.surfaceContainer
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val rows by produceState(emptyList<LibraryUi>(), libraries) {
         value = withContext(Dispatchers.Default) {
-            readLibraries(context.resources.openRawResource(libraries).bufferedReader().use { it.readText() })
+            readLibraries(resources.openRawResource(libraries).bufferedReader().use { it.readText() })
         }
     }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
