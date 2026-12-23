@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.3.0
+
 - Tromba now speaks Portuguese. You can also choose its language in Android's settings
 - Notifications, profiles and other lists no longer stretch across wide screens
 - When you report something, say which of your server's rules it breaks
