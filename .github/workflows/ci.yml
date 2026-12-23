@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -13,6 +14,7 @@ concurrency:
   # Keep every build of main; elsewhere only the newest push matters.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Every push: check + build. Push to main: also a build-N pre-release. Tag v*: also a full release.
 jobs:
   check:
     name: ktlint, lint, tests
@@ -89,3 +91,63 @@ jobs:
           name: tromba-release-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
+
+  prerelease:
+    name: Pre-release (main)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_owner == 'ricardo-duarte-av'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: build-${{ github.run_number }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tromba-*-apk
+          path: apks
+      - name: Publish
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          mv apks/tromba-debug-apk/*.apk "tromba-$TAG-debug.apk"
+          mv apks/tromba-release-apk/*.apk "tromba-$TAG-release.apk"
+          printf 'Automatic pre-release from `main` at %s.\n\n%s\n' "$GITHUB_SHA" "$MESSAGE" > notes.md
+          gh release create "$TAG" tromba-*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Build $GITHUB_RUN_NUMBER" --notes-file notes.md
+      # Only build-* pre-releases and their tags are ever deleted, never v* releases.
+      - name: Keep the newest 10 pre-releases
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
+
+  release:
+    name: Release (tag)
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository_owner == 'ricardo-duarte-av'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the notes list commits since the previous tag
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tromba-*-apk
+          path: apks
+      - name: Publish
+        run: |
+          mv apks/tromba-debug-apk/*.apk "tromba-$GITHUB_REF_NAME-debug.apk"
+          mv apks/tromba-release-apk/*.apk "tromba-$GITHUB_REF_NAME-release.apk"
+          scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" tromba-*.apk --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md

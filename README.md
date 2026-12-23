@@ -19,8 +19,12 @@ Material components in use.
 
 ## CI and signing
 
-Every push builds a debug and a release APK, available as artifacts on the workflow run. The release APK is unsigned
-until these repository secrets exist:
+Every push builds a debug and a release APK, available as artifacts on the workflow run. Once the checks pass:
+
+- a push to `main` publishes them as a `build-N` pre-release (the newest 10 are kept)
+- a `v*` tag, such as `v0.1.0`, publishes them as a full release; tag commits on `main` only
+
+The release APK is signed using these repository secrets, and stays unsigned without them:
 
 | Secret | Content |
 |---|---|
