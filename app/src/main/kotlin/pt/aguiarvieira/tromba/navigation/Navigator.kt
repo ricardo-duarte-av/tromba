@@ -11,6 +11,10 @@ import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 /**
  * One back stack per top-level destination, so switching tabs keeps each tab where it was. Back from the root of any
@@ -29,21 +33,40 @@ class Navigator(
 
     fun backStack(tab: TopLevelDestination): NavBackStack<Destination> = backStacks.getValue(tab)
 
-    /** Switches tab, or returns to the tab's root when it is already selected. */
+    val top: Destination get() = backStack(current).last()
+
+    private val reselections = MutableSharedFlow<TopLevelDestination>(extraBufferCapacity = 1)
+
+    /** Emits when the reader taps the selected [tab] while it already shows its root. */
+    fun reselected(tab: TopLevelDestination): Flow<Unit> = reselectedByTab.getValue(tab)
+
+    // Kept, so that screens get the same flow on every recomposition instead of collecting anew.
+    private val reselectedByTab =
+        TopLevelDestination.entries.associateWith { tab -> reselections.filter { it == tab }.map { } }
+
+    /** Switches tab. When it is already selected, returns to its root, or to the top of the root. */
     fun select(tab: TopLevelDestination) {
-        if (tab == current) {
-            val stack = backStack(tab)
-            while (stack.size > 1) stack.removeAt(stack.lastIndex)
-        } else {
-            current = tab
+        val stack = backStack(tab)
+        when {
+            tab != current -> current = tab
+            stack.size > 1 -> popToRoot(stack)
+            else -> reselections.tryEmit(tab)
         }
     }
 
-    fun openPost(id: String) {
+    fun open(destination: Destination) {
         val stack = backStack(current)
-        val post = Destination.Post(id)
-        // In list-detail layouts a second post replaces the open one instead of piling up behind it.
-        if (stack.last() is Destination.Post) stack[stack.lastIndex] = post else stack.add(post)
+        if (stack.last() != destination) stack.add(destination)
+    }
+
+    /** For list-detail layouts, where the list stays visible: replaces what is open instead of covering it. */
+    fun openFromRoot(destination: Destination) {
+        popToRoot(backStack(current))
+        open(destination)
+    }
+
+    private fun popToRoot(stack: NavBackStack<Destination>) {
+        while (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
     fun back() {

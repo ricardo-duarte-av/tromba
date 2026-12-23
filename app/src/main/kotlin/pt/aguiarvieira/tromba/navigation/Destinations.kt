@@ -6,6 +6,8 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.tromba.R
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.ProfileId
 
 /** Every screen the app can show. Sealed, so saving the back stack needs no reflection and survives R8. */
 @Serializable
@@ -23,7 +25,18 @@ sealed interface Destination : NavKey {
     data object Profile : Destination
 
     @Serializable
-    data class Post(val id: String) : Destination
+    data class Post(val id: PostId) : Destination
+
+    /** Someone's profile. The reader's own is [Profile]. */
+    @Serializable
+    data class Person(val id: ProfileId) : Destination
+
+    /** Covers the whole window. [sharedKey] belongs to the thumbnail that was tapped. */
+    @Serializable
+    data class Media(val post: PostId, val index: Int, val sharedKey: String) : Destination
+
+    @Serializable
+    data object AddAccount : Destination
 }
 
 /** Destinations in the navigation bar or rail, in display order. The first one is where the app starts. */

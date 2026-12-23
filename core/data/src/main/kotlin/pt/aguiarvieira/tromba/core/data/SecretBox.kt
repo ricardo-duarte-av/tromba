@@ -10,7 +10,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Encrypts small secrets at rest. */
-internal interface SecretBox {
+interface SecretBox {
     fun seal(plain: ByteArray): ByteArray
 
     /** @return null when the data cannot be decrypted, for example because the device was restored from a backup. */

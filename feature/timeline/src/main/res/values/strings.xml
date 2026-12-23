@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timeline_home">Home</string>
+    <string name="timeline_local">Local</string>
+    <string name="timeline_federated">Federated</string>
+</resources>

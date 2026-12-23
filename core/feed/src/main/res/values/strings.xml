@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty">Nothing here yet</string>
+    <string name="feed_load_missing">Load missing posts</string>
+    <string name="feed_load_older">Load older posts</string>
+    <string name="feed_new_posts">New posts</string>
+</resources>

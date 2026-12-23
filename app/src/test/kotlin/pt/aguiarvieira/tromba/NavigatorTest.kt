@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.navigation.Destination
 import pt.aguiarvieira.tromba.navigation.Navigator
 import pt.aguiarvieira.tromba.navigation.TopLevelDestination
@@ -15,6 +16,10 @@ class NavigatorTest {
             TopLevelDestination.entries.associateWith { NavBackStack(it.root) }
         )
 
+    private fun post(id: String) = Destination.Post(PostId(id))
+
+    private fun Navigator.openPost(id: String) = open(post(id))
+
     private fun home() = navigator.backStack(TopLevelDestination.Home).toList()
 
     @Test
@@ -23,7 +28,7 @@ class NavigatorTest {
         navigator.select(TopLevelDestination.Explore)
         assertEquals(listOf(TopLevelDestination.Home, TopLevelDestination.Explore), navigator.activeTabs)
         navigator.select(TopLevelDestination.Home)
-        assertEquals(listOf(Destination.Home, Destination.Post("1")), home())
+        assertEquals(listOf(Destination.Home, post("1")), home())
     }
 
     @Test
@@ -34,10 +39,13 @@ class NavigatorTest {
     }
 
     @Test
-    fun `opening a second post replaces the first`() {
+    fun `opening from a list replaces, opening from a detail stacks`() {
         navigator.openPost("1")
-        navigator.openPost("2")
-        assertEquals(listOf(Destination.Home, Destination.Post("2")), home())
+        navigator.openFromRoot(post("2"))
+        assertEquals(listOf(Destination.Home, post("2")), home())
+        navigator.openPost("3")
+        navigator.openPost("3")
+        assertEquals(listOf(Destination.Home, post("2"), post("3")), home())
     }
 
     @Test

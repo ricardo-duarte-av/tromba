@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_boosted_by">%1$s boosted</string>
+    <string name="post_edited">edited</string>
+    <string name="post_show_content">Show post</string>
+    <string name="post_hide_content">Hide post</string>
+    <string name="post_replies">Replies: %1$s</string>
+    <string name="post_boosts">Boosts: %1$s</string>
+    <string name="post_favourites">Favourites: %1$s</string>
+    <string name="post_quote_unavailable">This quoted post is not available</string>
+    <string name="post_quote_nested">Quotes another post</string>
+    <string name="visibility_unlisted">Unlisted</string>
+    <string name="visibility_followers">Followers only</string>
+    <string name="visibility_direct">Mentioned people only</string>
+    <string name="author_open_profile">Profile of %1$s</string>
+    <string name="author_bot">Automated account</string>
+    <string name="media_show">Show sensitive media</string>
+    <string name="media_image">Image without description</string>
+    <string name="media_gif">Animation without description</string>
+    <string name="media_video">Video without description</string>
+    <string name="media_audio">Audio without description</string>
+    <string name="media_unknown">Attachment without description</string>
+    <string name="media_gif_badge">GIF</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%1$s vote</item>
+        <item quantity="other">%1$s votes</item>
+    </plurals>
+    <string name="poll_closed">Closed</string>
+    <string name="poll_ends">Ends %1$s</string>
+    <string name="poll_own_vote">Your vote</string>
+    <string name="retry">Try again</string>
+    <string name="error_offline">Can\'t reach the server. Check your connection.</string>
+    <string name="error_signed_out">The server no longer accepts this sign-in. Sign in again.</string>
+    <string name="error_not_found">This isn\'t available any more.</string>
+    <string name="error_rate_limited">Too many requests. Wait a moment, then try again.</string>
+    <string name="error_unexpected">The server gave an answer Tromba can\'t use. Try again later.</string>
+</resources>

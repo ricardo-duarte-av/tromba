@@ -2,7 +2,19 @@
 
 A Material 3 Expressive client for Mastodon and compatible fediverse servers. Android 13 and up.
 
-**Status:** app shell only. It shows sample posts; there is no login or network access yet.
+**Status:** read-only. You can sign in with several accounts and read timelines, threads, profiles and media.
+Posting, favourites, notifications and search come next.
+
+## Servers
+
+| Server | Status |
+|---|---|
+| Mastodon | Supported, tested against 5.0 |
+| Other servers with the Mastodon API | Untested; sign-in may work |
+| Misskey | Not supported yet |
+
+Enter either your server or your full handle. Handles on a domain that delegates to another host work too, such as
+`@you@example.social` on `mastodon.example.social`.
 
 ## Build
 
@@ -41,4 +53,6 @@ The release APK is signed using these repository secrets, and stays unsigned wit
 4. **Google Play release**
 5. **Misskey:** native API support
 
-Icons are [Material Symbols](https://github.com/google/material-design-icons), Apache License 2.0.
+## Licence
+
+[GPL-3.0](LICENSE). Icons are [Material Symbols](https://github.com/google/material-design-icons), Apache License 2.0.

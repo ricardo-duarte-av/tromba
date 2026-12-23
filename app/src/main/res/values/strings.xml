@@ -5,9 +5,6 @@
     <string name="destination_explore">Explore</string>
     <string name="destination_notifications">Notifications</string>
     <string name="destination_profile">Profile</string>
-    <string name="home_subtitle">Sample posts</string>
-    <string name="post_title">Post</string>
     <string name="post_none_selected">Select a post</string>
-    <string name="navigate_back">Back</string>
     <string name="not_built_yet">Not built yet</string>
 </resources>

@@ -1,50 +1,136 @@
 package pt.aguiarvieira.tromba
 
+import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.core.net.toUri
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w411dp-h891dp-420dpi")
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-420dpi", application = TestApplication::class)
 class AppShellTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    @After
+    fun tearDown() = stopKoin()
+
+    private fun waitForText(text: String) =
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun signIn() {
+        waitForText("Welcome to Tromba")
+        rule.onNode(hasSetTextAction()).performTextInput("@ana@home.test")
+        rule.onNodeWithText("Continue").performClick()
+        val shadow = shadowOf(rule.activity)
+        rule.waitUntil(10_000) {
+            // Unlike looking for a node, reading the shadow does not let the main thread run.
+            rule.waitForIdle()
+            shadow.peekNextStartedActivity()?.dataString == "https://home.test/authorize"
+        }
+        val callback = Intent(Intent.ACTION_VIEW, "${rule.activity.packageName}://oauth?code=1".toUri())
+        rule.activityRule.scenario.onActivity { it.startActivityForNewIntent(callback) }
+        waitForText("Boosted by a friend")
+    }
+
+    private fun MainActivity.startActivityForNewIntent(intent: Intent) =
+        InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(this, intent)
+
     @Test
-    fun `opens a post, goes back, and keeps the post when switching tabs`() {
-        rule.onNodeWithText("Sample author 1").performClick()
-        rule.onNodeWithContentDescription("Back").assertIsDisplayed()
+    fun `rejects an address that cannot be a server`() {
+        waitForText("Welcome to Tromba")
+        rule.onNode(hasSetTextAction()).performTextInput("nonsense")
+        rule.onNodeWithText("Continue").performClick()
+        waitForText("Enter a server such as example.social, or a handle such as @you@example.social.")
+    }
+
+    @Test
+    fun `signs in and reads`() {
+        signIn()
+        rule.onNodeWithText("Ana boosted").assertIsDisplayed()
+        rule.onNodeWithContentDescription("A red boat", useUnmergedTree = true).assertExists()
+
+        rule.onNodeWithText("Boosted by a friend").performClick()
+        waitForText("A reply")
 
         rule.onNodeWithText("Explore").performClick()
-        rule.onNodeWithText("Not built yet").assertIsDisplayed()
-
-        rule.onNodeWithText("Home").performClick()
+        waitForText("Not built yet")
+        rule.onNodeWithText("Home", useUnmergedTree = true).performClick()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Sample author 1").assertIsDisplayed()
+        rule.onNodeWithText("Ana boosted").assertIsDisplayed()
     }
 
     @Test
-    fun `restores the open post after the activity is recreated`() {
-        rule.onNodeWithText("Sample author 1").performClick()
+    fun `opens a profile from the avatar and a picture from the grid`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("Profile of Rui")).onFirst().performClick()
+        waitForText("About rui")
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithContentDescription("A red boat", useUnmergedTree = true).performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasContentDescription("Close")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("A red boat").assertIsDisplayed()
+    }
+
+    @Test
+    fun `switches to the local timeline`() {
+        signIn()
+        rule.onNodeWithText("Local").performClick()
+        waitForText("Local news")
+    }
+
+    @Test
+    fun `shows the own profile and signs out`() {
+        signIn()
+        rule.onNodeWithText("Profile").performClick()
+        waitForText("About ana")
+        rule.onNodeWithText("3.4K followers").assertIsDisplayed()
+
+        rule.onNodeWithContentDescription("Accounts").performClick()
+        waitForText("Add account")
+        rule.onNodeWithContentDescription("Sign out").performClick()
+        waitForText("Sign out of @ana@home.test?")
+        rule.onNode(hasText("Sign out") and hasClickAction()).performClick()
+        waitForText("Welcome to Tromba")
+    }
+
+    @Test
+    fun `keeps the open post when the activity is recreated`() {
+        signIn()
+        rule.onNodeWithText("Boosted by a friend").performClick()
+        waitForText("A reply")
         rule.activityRule.scenario.recreate()
+        waitForText("A reply")
         rule.onNodeWithContentDescription("Back").assertIsDisplayed()
     }
 
     @Test
-    @Config(sdk = [36], qualifiers = "w1280dp-h800dp-xhdpi")
+    @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     fun `shows list and detail side by side on large windows`() {
+        signIn()
         rule.onNodeWithText("Select a post").assertIsDisplayed()
-        rule.onNodeWithText("Sample author 1").performClick()
-        rule.onNodeWithText("Post").assertIsDisplayed()
-        rule.onNodeWithText("Sample author 2").assertIsDisplayed()
+        rule.onNodeWithText("Boosted by a friend").performClick()
+        waitForText("A reply")
+        rule.onNodeWithText("Ana boosted").assertIsDisplayed()
     }
 }

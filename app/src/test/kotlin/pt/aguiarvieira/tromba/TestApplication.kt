@@ -1,0 +1,134 @@
+package pt.aguiarvieira.tromba
+
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import pt.aguiarvieira.tromba.backend.api.BackendFactory
+import pt.aguiarvieira.tromba.backend.api.Capabilities
+import pt.aguiarvieira.tromba.backend.api.Credentials
+import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.backend.api.LoginProvider
+import pt.aguiarvieira.tromba.backend.api.PendingLogin
+import pt.aguiarvieira.tromba.core.data.SecretBox
+import pt.aguiarvieira.tromba.core.model.Attachment
+import pt.aguiarvieira.tromba.core.model.Author
+import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.Poll
+import pt.aguiarvieira.tromba.core.model.Post
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostThread
+import pt.aguiarvieira.tromba.core.model.Profile
+import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.TimelineItem
+import pt.aguiarvieira.tromba.core.model.TimelineSource
+
+/** The app with an invented server instead of the network. Robolectric has no Android Keystore either. */
+class TestApplication : TrombaApplication() {
+    override val overrides: List<Module> = listOf(
+        module {
+            single<LoginProvider> { FakeLogin }
+            single<BackendFactory> { BackendFactory { FakeBackend } }
+            single<SecretBox> { PlainSecretBox }
+        }
+    )
+}
+
+private object PlainSecretBox : SecretBox {
+    override fun seal(plain: ByteArray) = plain
+
+    override fun open(sealed: ByteArray) = sealed
+}
+
+private object FakeLogin : LoginProvider {
+    override suspend fun begin(address: ServerAddress, redirectUri: String) =
+        PendingLogin(address.domain, "https://${address.domain}/authorize", emptyMap())
+
+    override suspend fun complete(pending: PendingLogin, callbackUrl: String) =
+        Credentials(pending.host, pending.host.value, "token")
+
+    override suspend fun revoke(credentials: Credentials) = Unit
+}
+
+private object FakeBackend : FediverseBackend {
+    private val ana = Author(ProfileId("ana"), "ana@home.test", "Ana", avatarUrl = null)
+    private val rui = Author(ProfileId("rui"), "rui@away.test", "Rui", avatarUrl = null, bot = true)
+
+    private fun post(id: String, author: Author, html: String) = Post(
+        id = PostId(id),
+        url = "https://home.test/$id",
+        author = author,
+        createdAt = Clock.System.now() - 5.minutes,
+        contentHtml = html,
+        replies = 2,
+        boosts = 1_234,
+        favourites = 7
+    )
+
+    private val posts = listOf(
+        TimelineItem(PostId("b"), post("1", rui, "<p>Boosted by a friend</p>"), boostedBy = ana),
+        TimelineItem(
+            PostId("2"),
+            post("2", ana, "<p>With a picture</p>").copy(
+                attachments = listOf(
+                    Attachment(
+                        "m",
+                        Attachment.Kind.Image,
+                        "https://home.test/m.png",
+                        null,
+                        "A red boat",
+                        1.6f,
+                        "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+                    )
+                )
+            )
+        ),
+        TimelineItem(PostId("3"), post("3", rui, "<p>The ending</p>").copy(contentWarning = "Spoiler")),
+        TimelineItem(
+            PostId("4"),
+            post("4", ana, "<p>Tea or coffee?</p>").copy(
+                poll = Poll(
+                    "p",
+                    listOf(Poll.Option("Tea", 3), Poll.Option("Coffee", 1)),
+                    votes = 4,
+                    voters = 4,
+                    multiple = false,
+                    expired = true,
+                    expiresAt = null,
+                    ownVotes = listOf(0)
+                ),
+                quote = Quote.Shown(post("5", rui, "<p>A quoted thought</p>"))
+            )
+        )
+    )
+
+    override suspend fun capabilities() = Capabilities(localTimeline = true, federatedTimeline = true)
+
+    override suspend fun ownProfile() = profile(ana.id)
+
+    override suspend fun profile(id: ProfileId) = Profile(
+        author = if (id == ana.id) ana else rui,
+        url = null,
+        headerUrl = null,
+        noteHtml = "<p>About ${id.value}</p>",
+        fields = listOf(Profile.Field("Site", "<a href=\"https://home.test\">home.test</a>", verified = true)),
+        posts = 12,
+        followers = 3_400,
+        following = 56
+    )
+
+    override suspend fun timeline(source: TimelineSource, cursor: Cursor?) = when (source) {
+        TimelineSource.Home -> Page(posts, next = null)
+        TimelineSource.Local -> Page(listOf(TimelineItem(PostId("l"), post("l", ana, "<p>Local news</p>"))), null)
+        else -> Page(posts.takeLast(1), next = null)
+    }
+
+    override suspend fun thread(id: PostId) = PostThread(
+        ancestors = emptyList(),
+        post = posts.map { it.post }.first { it.id == id },
+        descendants = listOf(post("reply", rui, "<p>A reply</p>"))
+    )
+}

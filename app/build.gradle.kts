@@ -25,6 +25,8 @@ android {
         applicationId = "pt.aguiarvieira.tromba"
         versionCode = gitVersionCode.get()
         versionName = gitVersionName.get()
+        // The app's own link scheme is its application ID: see LoginRedirect.
+        manifestPlaceholders["loginScheme"] = applicationId!!
     }
 
     signingConfigs {
@@ -41,6 +43,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            manifestPlaceholders["loginScheme"] = "pt.aguiarvieira.tromba.debug"
         }
         release {
             isMinifyEnabled = true
@@ -58,15 +61,31 @@ android {
 }
 
 dependencies {
+    implementation(projects.backend.mastodon)
+    implementation(projects.core.data)
     implementation(projects.core.designsystem)
     implementation(projects.core.model)
+    implementation(projects.core.ui)
+    implementation(projects.feature.auth)
+    implementation(projects.feature.post)
+    implementation(projects.feature.profile)
+    implementation(projects.feature.timeline)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.compose.material3.adaptive)
     implementation(libs.compose.material3.adaptive.navigation3)
     implementation(libs.compose.material3.navigationSuite)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
+    implementation(libs.coil.network.ktor)
+    implementation(libs.koin.android)
+    implementation(libs.koin.compose)
+    implementation(libs.ktor.client.okhttp)
 
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.junit)

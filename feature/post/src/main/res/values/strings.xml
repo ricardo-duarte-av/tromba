@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thread_title">Post</string>
+    <string name="thread_back">Back</string>
+    <string name="media_close">Close</string>
+    <string name="media_position">%1$d of %2$d</string>
+    <string name="media_open_browser">Open in browser</string>
+</resources>

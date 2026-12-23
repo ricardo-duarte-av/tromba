@@ -21,4 +21,19 @@ object TrombaIcons {
     val Image = R.drawable.ic_image
     val Palette = R.drawable.ic_palette
     val Repeat = R.drawable.ic_repeat
+    val Reply = R.drawable.ic_chat_bubble
+    val Lock = R.drawable.ic_lock
+    val Direct = R.drawable.ic_mail
+    val Hidden = R.drawable.ic_visibility_off
+    val Play = R.drawable.ic_play_arrow
+    val Audio = R.drawable.ic_volume_up
+    val Check = R.drawable.ic_check
+    val SignOut = R.drawable.ic_logout
+    val Up = R.drawable.ic_arrow_upward
+    val Offline = R.drawable.ic_cloud_off
+    val Link = R.drawable.ic_link
+    val Unlisted = R.drawable.ic_lock_open
+    val Accounts = R.drawable.ic_account_circle
+    val More = R.drawable.ic_more_vert
+    val Bot = R.drawable.ic_smart_toy
 }

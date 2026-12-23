@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Welcome to Tromba</string>
+    <string name="login_add_title">Add an account</string>
+    <string name="login_explanation">Enter your server or your full handle. You sign in on your server\'s own page, so Tromba never sees your password.</string>
+    <string name="login_field">Server or handle</string>
+    <string name="login_placeholder">example.social</string>
+    <string name="login_continue">Continue</string>
+    <string name="login_back">Back</string>
+    <string name="login_error_address">Enter a server such as example.social, or a handle such as @you@example.social.</string>
+    <string name="login_error_no_server">No Mastodon-compatible server found for this address.</string>
+    <string name="login_error_software">This server runs %1$s, which Tromba doesn\'t support yet.</string>
+    <string name="login_error_rejected">Sign-in was cancelled or refused. Try again.</string>
+</resources>

@@ -14,7 +14,10 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
 - `build-logic/`: convention plugins (`tromba.*`). SDK levels and lint policy live in `AndroidConventions.kt`.
 - `app`: entry point, navigation (`Navigator` holds one back stack per tab), debug-only component gallery.
 - `core/model`: pure Kotlin domain types. `core/designsystem`: theme and icons.
-- Planned: `core/ui`, `core/data`, `backend/api`, `backend/mastodon`, `backend/misskey`, `feature/*`, `benchmark`.
+- `core/data`: accounts, tokens and timelines (Room). `core/ui`: post rendering. `core/feed`: scrolling timelines.
+- `backend/api`: what the app needs from a server. `backend/mastodon`: the only implementation so far.
+- `feature/*`: screens, one module each. They depend on `core` and never on each other; `app` connects them.
+- Planned: `backend/misskey`, `benchmark`.
   Create a module when something first needs it.
 
 ## Design
