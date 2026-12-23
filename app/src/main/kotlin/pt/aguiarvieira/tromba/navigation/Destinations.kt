@@ -35,6 +35,10 @@ sealed interface Destination : NavKey {
     @Serializable
     data class Media(val post: PostId, val index: Int, val sharedKey: String) : Destination
 
+    /** @property replyTo null for a post of its own. */
+    @Serializable
+    data class Compose(val replyTo: PostId? = null) : Destination
+
     /** @property post null to report the person as a whole. */
     @Serializable
     data class Report(val person: ProfileId, val handle: String, val post: PostId?) : Destination

@@ -8,8 +8,10 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.LoginProvider
 import pt.aguiarvieira.tromba.backend.api.PendingLogin
+import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -69,6 +71,15 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
         calls += call
         if (verdict?.await() == false) throw BackendException.Rejected()
     }
+
+    override suspend fun upload(file: Upload): String = error("not used")
+
+    override suspend fun publish(post: NewPost, attemptKey: String): Post {
+        act("publish")
+        return item("new").post.copy(replyToId = post.replyTo)
+    }
+
+    override suspend fun delete(id: PostId) = act("delete ${id.value}")
 
     override suspend fun mark(id: PostId, mark: PostMark, on: Boolean) = act("$mark ${id.value} $on")
 

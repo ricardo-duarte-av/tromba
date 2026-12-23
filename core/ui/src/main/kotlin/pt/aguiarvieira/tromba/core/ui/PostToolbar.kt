@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
@@ -29,12 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.PostMark
@@ -49,7 +48,7 @@ internal fun PostToolbar(post: PostUi, actions: PostActions) {
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        Replies(post.replies)
+        ReplyButton(post.replies, onClick = { actions.reply(post.id) })
         MarkButton(
             icon = TrombaIcons.Repeat,
             activeIcon = TrombaIcons.Repeat,
@@ -80,24 +79,26 @@ internal fun PostToolbar(post: PostUi, actions: PostActions) {
             isReader = post.author.id == actions.reader,
             onMute = { actions.mute(post.author) },
             onBlock = { actions.block(post.author) },
-            onReport = { actions.report(post.author, post.id) }
+            onReport = { actions.report(post.author, post.id) },
+            onDelete = { actions.delete(post.id) }
         )
     }
 }
 
 @Composable
-private fun Replies(count: String) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val description = stringResource(R.string.post_replies, count)
-    Row(
-        Modifier.heightIn(min = 48.dp).clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            Icon(painterResource(TrombaIcons.Reply), contentDescription = null, Modifier.size(20.dp), tint = color)
+private fun ReplyButton(count: String, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick) {
+            Icon(painterResource(TrombaIcons.Reply), stringResource(R.string.post_reply, count), Modifier.size(20.dp))
         }
-        Text(count, style = MaterialTheme.typography.labelLarge, color = color)
+        Count(count, MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Silent for screen readers, because the button next to it says it already. */
+@Composable
+private fun Count(value: String, color: Color) {
+    Text(value, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, color = color)
 }
 
 @Composable
@@ -120,13 +121,7 @@ private fun MarkButton(
             Icon(painterResource(if (on) activeIcon else icon), description, Modifier.size(20.dp))
         }
         if (count != null) {
-            Text(
-                count,
-                // The button already says it.
-                Modifier.clearAndSetSemantics {},
-                style = MaterialTheme.typography.labelLarge,
-                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Count(count, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -135,6 +130,7 @@ private fun MarkButton(
  * The overflow menu of a post or a profile.
  *
  * @param relationship when known, offers to undo a mute or block.
+ * @param onDelete offered for what the reader wrote.
  */
 @Composable
 fun PersonMenu(
@@ -144,9 +140,10 @@ fun PersonMenu(
     onMute: () -> Unit,
     onBlock: () -> Unit,
     onReport: () -> Unit,
-    relationship: Relationship? = null
+    relationship: Relationship? = null,
+    onDelete: (() -> Unit)? = null
 ) {
-    if (url == null && isReader) return
+    if (url == null && isReader && onDelete == null) return
     var open by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -167,6 +164,9 @@ fun PersonMenu(
             if (url != null) {
                 Item(TrombaIcons.Share, stringResource(R.string.menu_share)) { context.share(url) }
                 Item(TrombaIcons.OpenInBrowser, stringResource(R.string.menu_open_browser)) { uriHandler.openUri(url) }
+            }
+            if (isReader && onDelete != null) {
+                Item(TrombaIcons.Delete, stringResource(R.string.menu_delete), onDelete)
             }
             if (!isReader) {
                 if (url != null) HorizontalDivider()

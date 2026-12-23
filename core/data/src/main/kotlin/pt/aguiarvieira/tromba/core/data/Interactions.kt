@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
@@ -29,6 +30,10 @@ sealed interface InteractionEvent {
     data class Changed(val change: RelationshipChange, val on: Boolean) : InteractionEvent
 
     data object Reported : InteractionEvent
+
+    data object Published : InteractionEvent
+
+    data object Deleted : InteractionEvent
 }
 
 /**
@@ -77,6 +82,26 @@ class Interactions internal constructor(
         if (change != RelationshipChange.Follow) mutableEvents.send(InteractionEvent.Changed(change, on))
     }
 
+    /** @param attemptKey see [FediverseBackend.publish]. @return whether the server took it. */
+    suspend fun publish(post: NewPost, attemptKey: String): Boolean {
+        var published = false
+        enqueue(attemptKey) {
+            val result = backend.publish(post, attemptKey)
+            published = true
+            posts.put(result)
+            post.replyTo?.let { original -> posts.change(original) { it.copy(replies = it.replies + 1) } }
+            posts.announce(AccountChange.Published(result))
+            mutableEvents.send(InteractionEvent.Published)
+        }.join()
+        return published
+    }
+
+    fun delete(id: PostId): Job = enqueue(id) {
+        backend.delete(id)
+        posts.announce(AccountChange.Deleted(id))
+        mutableEvents.send(InteractionEvent.Deleted)
+    }
+
     /** @return whether the server took it. */
     suspend fun report(report: Report): Boolean {
         var sent = false
@@ -105,6 +130,10 @@ class Interactions internal constructor(
 /** A change that every screen showing the same post or person has to follow. */
 sealed interface AccountChange {
     class OfPost(val id: PostId, val transform: (Post) -> Post) : AccountChange
+
+    data class Published(val post: Post) : AccountChange
+
+    data class Deleted(val id: PostId) : AccountChange
 
     data class OfRelationship(val person: ProfileId, val relationship: Relationship) : AccountChange
 }

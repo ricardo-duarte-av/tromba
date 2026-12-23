@@ -38,6 +38,10 @@ object TrombaIcons {
     val Bot = R.drawable.ic_smart_toy
     val Bookmark = R.drawable.ic_bookmark
     val BookmarkFilled = R.drawable.ic_bookmark_filled
+    val Poll = R.drawable.ic_ballot
+    val Warning = R.drawable.ic_warning
+    val Public = R.drawable.ic_public
+    val Delete = R.drawable.ic_delete
     val Report = R.drawable.ic_flag
     val Block = R.drawable.ic_block
     val Mute = R.drawable.ic_volume_off

@@ -10,10 +10,12 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.LoginProvider
 import pt.aguiarvieira.tromba.backend.api.PendingLogin
+import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.data.SecretBox
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -129,6 +131,13 @@ private object FakeBackend : FediverseBackend {
         TimelineSource.Local -> Page(listOf(TimelineItem(PostId("l"), post("l", ana, "<p>Local news</p>"))), null)
         else -> Page(posts.takeLast(1), next = null)
     }
+
+    override suspend fun upload(file: Upload) = "upload"
+
+    override suspend fun publish(post: NewPost, attemptKey: String) =
+        post("new", ana, "<p>${post.text}</p>").copy(replyToId = post.replyTo)
+
+    override suspend fun delete(id: PostId) = Unit
 
     override suspend fun mark(id: PostId, mark: PostMark, on: Boolean) = Unit
 

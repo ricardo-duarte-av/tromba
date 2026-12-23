@@ -54,6 +54,8 @@ interface PostActions {
     /** Who is signed in. */
     val reader: ProfileId
 
+    fun reply(post: PostId)
+
     fun mark(post: PostId, mark: PostMark, on: Boolean)
 
     fun vote(post: PostId, pollId: String, choices: List<Int>)
@@ -65,6 +67,9 @@ interface PostActions {
 
     /** @param post the post to report, or null for the person as a whole. */
     fun report(person: AuthorUi, post: PostId?)
+
+    /** Only for the reader's own posts. Asks first. */
+    fun delete(post: PostId)
 }
 
 /**

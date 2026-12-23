@@ -123,6 +123,47 @@ class AppShellTest {
     }
 
     @Test
+    fun `answers a post in its thread`() {
+        signIn()
+        rule.onNodeWithText("Boosted by a friend").performClick()
+        waitForText("A reply")
+        rule.onAllNodes(hasContentDescription("Reply, 2 so far")).onFirst().performClick()
+        waitForText("@rui@away.test ")
+        rule.onNode(hasSetTextAction()).performTextInput("Well said")
+        rule.onNodeWithText("Post").performClick()
+        waitForText("Posted")
+        waitForText("@rui@away.test Well said")
+    }
+
+    @Test
+    fun `asks before throwing a post away`() {
+        signIn()
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForText("What's going on?")
+        rule.onNodeWithText("Post").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("Hello")
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithText("Keep writing").performClick()
+        rule.onNodeWithText("Hello").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithText("Discard").performClick()
+        waitForText("Ana boosted")
+    }
+
+    @Test
+    fun `deletes an own post`() {
+        signIn()
+        rule.onNodeWithText("With a picture").performClick()
+        waitForText("A reply")
+        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        rule.onNodeWithText("Delete").performClick()
+        waitForText("Delete this post?")
+        rule.onNodeWithText("Delete").performClick()
+        waitForText("Ana boosted")
+        rule.onNodeWithText("With a picture").assertDoesNotExist()
+    }
+
+    @Test
     fun `reports a post`() {
         signIn()
         rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()

@@ -6,6 +6,9 @@
     <string name="block_question">Block @%1$s?</string>
     <string name="block_explanation">You won\'t see each other\'s posts and stop following each other. They may notice.</string>
     <string name="block_confirm">Block</string>
+    <string name="delete_question">Delete this post?</string>
+    <string name="delete_explanation">It disappears for everyone. This can\'t be undone.</string>
+    <string name="delete_confirm">Delete</string>
     <string name="cancel">Cancel</string>
     <string name="report_title">Report</string>
     <string name="report_back">Back</string>

@@ -65,6 +65,8 @@ import pt.aguiarvieira.tromba.core.ui.SharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.userMessage
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
+import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
+import pt.aguiarvieira.tromba.feature.moderation.DeleteDialog
 import pt.aguiarvieira.tromba.feature.moderation.HideDialog
 import pt.aguiarvieira.tromba.feature.moderation.ReportScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
@@ -110,7 +112,7 @@ private fun Login(viewModel: LoginViewModel, onBack: (() -> Unit)?) {
 private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigator = rememberNavigator()) {
     val suite = rememberNavigationSuiteScaffoldState()
     val fullScreen = when (navigator.top) {
-        is Destination.Media, is Destination.Report, Destination.AddAccount -> true
+        is Destination.Media, is Destination.Report, is Destination.Compose, Destination.AddAccount -> true
         else -> false
     }
     LaunchedEffect(fullScreen) { if (fullScreen) suite.hide() else suite.show() }
@@ -119,6 +121,8 @@ private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigat
         PostUriHandler(context) { navigator.open(Destination.Person(it)) }
     }
     val interactions = koinInject<TimelineRepository>().interactions(session)
+    val accounts = koinInject<AccountRepository>()
+    LaunchedEffect(session.account.key) { accounts.refresh(session) }
     val snackbars = remember { SnackbarHostState() }
     InteractionMessages(interactions, snackbars)
     NavigationSuiteScaffold(
@@ -177,13 +181,27 @@ private fun rememberEntries(
     navigator: Navigator,
     transitionScope: SharedTransitionScope
 ): List<NavEntry<Destination>> {
+    var deleting by remember { mutableStateOf<PostId?>(null) }
     var hiding by remember { mutableStateOf<HideRequest?>(null) }
     val reader = session.account.profileId
     val listActions = remember(navigator, interactions) {
-        NavigatingPostActions(navigator, interactions, reader, ask = { hiding = it }, fromRoot = true)
+        NavigatingPostActions(navigator, interactions, reader, ask = {
+            hiding = it
+        }, askDelete = { deleting = it }, fromRoot = true)
     }
     val actions = remember(navigator, interactions) {
-        NavigatingPostActions(navigator, interactions, reader, ask = { hiding = it }, fromRoot = false)
+        NavigatingPostActions(navigator, interactions, reader, ask = {
+            hiding = it
+        }, askDelete = { deleting = it }, fromRoot = false)
+    }
+    deleting?.let { post ->
+        DeleteDialog(
+            onConfirm = {
+                deleting = null
+                interactions.delete(post)
+            },
+            onDismiss = { deleting = null }
+        )
     }
     hiding?.let { request ->
         HideDialog(
@@ -203,7 +221,9 @@ private fun rememberEntries(
                 metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoPostSelected() })
             ) {
                 WithSharedMedia(transitionScope) {
-                    TimelineScreen(session, listActions, navigator.reselected(TopLevelDestination.Home))
+                    TimelineScreen(session, listActions, navigator.reselected(TopLevelDestination.Home)) {
+                        navigator.open(Destination.Compose())
+                    }
                 }
             }
             entry<Destination.Post>(metadata = ListDetailSceneStrategy.detailPane()) { post ->
@@ -231,6 +251,9 @@ private fun rememberEntries(
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )
                 }
+            }
+            entry<Destination.Compose> { compose ->
+                ComposerScreen(session, compose.replyTo, onClose = navigator::back)
             }
             entry<Destination.Report> { report ->
                 ReportScreen(session, report.person, report.handle, report.post, onClose = navigator::back)
@@ -268,6 +291,7 @@ private class NavigatingPostActions(
     private val interactions: Interactions,
     override val reader: ProfileId,
     private val ask: (HideRequest) -> Unit,
+    private val askDelete: (PostId) -> Unit,
     private val fromRoot: Boolean
 ) : PostActions {
     override fun openPost(id: PostId) = open(Destination.Post(id))
@@ -276,6 +300,10 @@ private class NavigatingPostActions(
 
     override fun openMedia(post: PostId, index: Int, sharedKey: String) =
         navigator.open(Destination.Media(post, index, sharedKey))
+
+    override fun reply(post: PostId) = navigator.open(Destination.Compose(replyTo = post))
+
+    override fun delete(post: PostId) = askDelete(post)
 
     override fun mark(post: PostId, mark: PostMark, on: Boolean) {
         interactions.mark(post, mark, on)
@@ -315,6 +343,10 @@ private val InteractionEvent.message
         is InteractionEvent.Failed -> reason.userMessage
 
         InteractionEvent.Reported -> R.string.message_reported
+
+        InteractionEvent.Published -> R.string.message_published
+
+        InteractionEvent.Deleted -> R.string.message_deleted
 
         is InteractionEvent.Changed -> when (change) {
             RelationshipChange.Follow -> if (on) R.string.message_followed else R.string.message_unfollowed

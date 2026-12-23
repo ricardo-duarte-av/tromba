@@ -2,9 +2,11 @@ package pt.aguiarvieira.tromba.core.feed
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,7 +58,7 @@ class FeedController(
     private var converted = emptyMap<TimelineEntry, PostUi>()
 
     init {
-        scope.launch { timeline.followChanges() }
+        scope.launch { timeline.followChanges(onPublished = ::refreshSoon) }
         scope.launch {
             val position = timeline.restore()
             // Only now, so that the first rows on screen already come with the right scroll position.
@@ -69,6 +71,14 @@ class FeedController(
         if (mutableState.value.refreshing) return
         mutableState.update { it.copy(refreshing = true) }
         scope.launch { load() }
+    }
+
+    /** Servers deliver a new post to timelines in the background, usually well within this time. */
+    private fun refreshSoon() {
+        scope.launch {
+            delay(DELIVERY_TIME)
+            refresh()
+        }
     }
 
     private suspend fun load() {
@@ -149,5 +159,9 @@ class FeedController(
         null
     } catch (e: BackendException) {
         e.userMessage
+    }
+
+    private companion object {
+        val DELIVERY_TIME = 1.seconds
     }
 }

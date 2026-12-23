@@ -1,12 +1,16 @@
 package pt.aguiarvieira.tromba.backend.api
 
+import java.io.InputStream
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
+import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostThread
+import pt.aguiarvieira.tromba.core.model.PostingRules
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
@@ -30,6 +34,14 @@ public interface FediverseBackend {
 
     public suspend fun thread(id: PostId): PostThread
 
+    /** Sends a file for a post to come, and waits until the server has processed it. @return its ID there. */
+    public suspend fun upload(file: Upload): String
+
+    /** @param attemptKey the same for every attempt at one post, so that trying again never posts it twice. */
+    public suspend fun publish(post: NewPost, attemptKey: String): Post
+
+    public suspend fun delete(id: PostId)
+
     public suspend fun mark(id: PostId, mark: PostMark, on: Boolean)
 
     /** @param choices indices into [Poll.options]. */
@@ -44,7 +56,20 @@ public interface FediverseBackend {
 
 /** What the server can do. UI must ask this instead of looking at server software or version. */
 @Serializable
-public data class Capabilities(val localTimeline: Boolean, val federatedTimeline: Boolean)
+public data class Capabilities(
+    val localTimeline: Boolean,
+    val federatedTimeline: Boolean,
+    val posting: PostingRules = PostingRules()
+)
+
+/** @property size in bytes, when known. @property onDone to call when the file is no longer needed. */
+public class Upload(
+    public val name: String,
+    public val mimeType: String,
+    public val size: Long?,
+    public val onDone: () -> Unit = {},
+    public val open: () -> InputStream
+)
 
 /** Signs in through the server's own web page, so the app never sees a password. */
 public interface LoginProvider {

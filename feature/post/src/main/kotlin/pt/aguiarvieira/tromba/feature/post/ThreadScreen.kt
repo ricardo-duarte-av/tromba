@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ fun ThreadScreen(session: Session, id: PostId, actions: PostActions, onBack: () 
         parametersOf(session, id)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.gone) { if (state.gone) onBack() }
     val colors = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colors.surfaceContainer,
@@ -129,9 +131,10 @@ private fun Status(error: Int?, onRetry: () -> Unit) {
     }
 }
 
-/** @property posts what is known so far, in reading order. */
+/** @property posts what is known so far, in reading order. @property gone the reader deleted the post. */
 internal data class ThreadState(
     val posts: List<PostUi> = emptyList(),
     val loading: Boolean = true,
-    val error: Int? = null
+    val error: Int? = null,
+    val gone: Boolean = false
 )

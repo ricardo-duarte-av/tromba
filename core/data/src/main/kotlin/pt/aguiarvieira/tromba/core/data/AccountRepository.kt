@@ -88,6 +88,25 @@ class AccountRepository internal constructor(
         dao.clearPending()
     }
 
+    /** Catches up with changes made elsewhere, such as a new avatar or other server settings. Fine to fail. */
+    suspend fun refresh(session: Session) {
+        val account = session.account
+        try {
+            val author = session.backend.ownProfile().author
+            val capabilities = session.backend.capabilities()
+            val fresh = account.copy(
+                displayName = author.displayName,
+                avatarUrl = author.avatarUrl,
+                capabilities = capabilities
+            )
+            if (fresh != account) {
+                dao.update(account.key, fresh.displayName, fresh.avatarUrl, json.encodeToString(capabilities))
+            }
+        } catch (_: BackendException) {
+            // What is known from last time still works.
+        }
+    }
+
     suspend fun switchTo(account: Account) = dao.activate(account.key)
 
     /** Removes the account and its cached posts at once, then asks the server to forget the token. */

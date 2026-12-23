@@ -10,6 +10,8 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FadeThroughNavigationTransitions
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +38,7 @@ import org.koin.dsl.module
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
+import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.feed.FeedController
 import pt.aguiarvieira.tromba.core.feed.PostFeed
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -63,13 +67,18 @@ private fun Capabilities.feeds() = buildList {
 
 /** The reader's home timeline, and the public ones their server offers. */
 @Composable
-fun TimelineScreen(session: Session, actions: PostActions, scrollToTop: Flow<Unit>) {
+fun TimelineScreen(session: Session, actions: PostActions, scrollToTop: Flow<Unit>, onCompose: () -> Unit) {
     val feeds = session.account.capabilities.feeds()
     var selected by rememberSaveable { mutableStateOf(Feed.Home) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        floatingActionButton = {
+            FloatingActionButton(onClick = onCompose) {
+                Icon(painterResource(TrombaIcons.Edit), stringResource(R.string.timeline_compose))
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {

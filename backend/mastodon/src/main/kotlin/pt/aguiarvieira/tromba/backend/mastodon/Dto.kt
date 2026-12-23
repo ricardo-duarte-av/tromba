@@ -104,6 +104,30 @@ internal data class PollDto(
     data class OptionDto(val title: String, @SerialName("votes_count") val votesCount: Int? = null)
 }
 
+/** @property url null while the server is still processing the file. */
+@Serializable
+internal data class MediaDto(val id: String, val url: String? = null)
+
+@Serializable
+internal data class DescriptionDto(val description: String)
+
+@Serializable
+internal data class NewStatusDto(
+    val status: String,
+    @SerialName("in_reply_to_id") val inReplyToId: String?,
+    @SerialName("spoiler_text") val spoilerText: String?,
+    val visibility: String,
+    val sensitive: Boolean,
+    @SerialName("media_ids") val mediaIds: List<String>,
+    val poll: PollDto?
+) {
+    @Serializable
+    data class PollDto(val options: List<String>, @SerialName("expires_in") val expiresIn: Long, val multiple: Boolean)
+}
+
+@Serializable
+internal data class PreferencesDto(@SerialName("posting:default:visibility") val visibility: String? = null)
+
 @Serializable
 internal data class VoteDto(val choices: List<Int>)
 
@@ -153,7 +177,26 @@ internal data class ContextDto(
 internal data class InstanceDto(val domain: String? = null, val configuration: ConfigurationDto = ConfigurationDto()) {
     @Serializable
     data class ConfigurationDto(
-        @SerialName("timelines_access") val timelinesAccess: TimelinesAccessDto = TimelinesAccessDto()
+        @SerialName("timelines_access") val timelinesAccess: TimelinesAccessDto = TimelinesAccessDto(),
+        val statuses: StatusesDto = StatusesDto(),
+        @SerialName("media_attachments") val media: MediaRulesDto = MediaRulesDto(),
+        val polls: PollRulesDto = PollRulesDto()
+    )
+
+    @Serializable
+    data class StatusesDto(
+        @SerialName("max_characters") val maxCharacters: Int? = null,
+        @SerialName("max_media_attachments") val maxMedia: Int? = null,
+        @SerialName("characters_reserved_per_url") val charactersPerUrl: Int? = null
+    )
+
+    @Serializable
+    data class MediaRulesDto(@SerialName("description_limit") val maxDescription: Int? = null)
+
+    @Serializable
+    data class PollRulesDto(
+        @SerialName("max_options") val maxOptions: Int? = null,
+        @SerialName("max_characters_per_option") val maxOptionLength: Int? = null
     )
 
     @Serializable

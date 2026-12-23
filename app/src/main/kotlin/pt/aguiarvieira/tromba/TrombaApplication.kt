@@ -22,6 +22,7 @@ import pt.aguiarvieira.tromba.backend.mastodon.MastodonLogin
 import pt.aguiarvieira.tromba.core.data.dataModule
 import pt.aguiarvieira.tromba.feature.auth.LoginRedirect
 import pt.aguiarvieira.tromba.feature.auth.authModule
+import pt.aguiarvieira.tromba.feature.composer.composerModule
 import pt.aguiarvieira.tromba.feature.moderation.moderationModule
 import pt.aguiarvieira.tromba.feature.post.postModule
 import pt.aguiarvieira.tromba.feature.profile.profileModule
@@ -38,7 +39,8 @@ open class TrombaApplication :
         startKoin {
             androidContext(this@TrombaApplication)
             modules(
-                listOf(appModule, dataModule, authModule, timelineModule, postModule, profileModule, moderationModule) +
+                listOf(appModule, dataModule, authModule, timelineModule, postModule) +
+                    listOf(composerModule, profileModule, moderationModule) +
                     overrides
             )
         }

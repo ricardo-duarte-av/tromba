@@ -3,4 +3,5 @@
     <string name="timeline_home">Home</string>
     <string name="timeline_local">Local</string>
     <string name="timeline_federated">Federated</string>
+    <string name="timeline_compose">New post</string>
 </resources>

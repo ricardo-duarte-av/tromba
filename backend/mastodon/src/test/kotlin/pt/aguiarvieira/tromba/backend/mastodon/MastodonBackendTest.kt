@@ -7,6 +7,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
@@ -19,7 +20,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.Credentials
+import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Attachment
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
@@ -28,6 +31,7 @@ import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.UploadedMedia
 import pt.aguiarvieira.tromba.core.model.Visibility
 
 class MastodonBackendTest {
@@ -151,6 +155,58 @@ class MastodonBackendTest {
             """{"account_id":"7","status_ids":["1"],"comment":"why","forward":true,"category":"legal"}""",
             lastBody()
         )
+    }
+
+    @Test
+    fun `publishes with processed media and descriptions`() = runTest {
+        var checks = 0
+        val backend = backend {
+            val path = it.url.encodedPath
+            when {
+                path.endsWith("/v2/media") -> json("""{"id":"m","url":null}""")
+
+                it.method == HttpMethod.Get -> json(
+                    if (++checks < 3) """{"id":"m"}""" else """{"id":"m","url":"https://home.test/m.mp4"}"""
+                )
+
+                path.endsWith("/statuses") -> json(FULL_STATUS)
+
+                else -> json("{}")
+            }
+        }
+        val id = backend.upload(Upload("a \"b\".mp4", "video/mp4", size = 3) { "abc".byteInputStream() })
+        assertEquals("m", id)
+        assertEquals(3, checks)
+
+        requests.clear()
+        val post = NewPost(
+            "Hi",
+            visibility = Visibility.Followers,
+            replyTo = PostId("9"),
+            media = listOf(UploadedMedia(id, "A boat"), UploadedMedia("n", ""))
+        )
+        assertEquals("full", backend.publish(post, "key").id.value)
+        assertEquals(listOf("PUT", "POST"), requests.map { it.method.value })
+        assertEquals("key", requests.last().headers["Idempotency-Key"])
+        assertEquals(
+            """{"status":"Hi","in_reply_to_id":"9","visibility":"private","sensitive":false,"media_ids":["m","n"]}""",
+            (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+        )
+    }
+
+    @Test
+    fun `reads what the server accepts`() = runTest {
+        val rules = backend {
+            if ("preferences" in it.url.encodedPath) {
+                json("""{"posting:default:visibility":"unlisted"}""")
+            } else {
+                json("""{"configuration":{"statuses":{"max_characters":5000},"polls":{"max_options":10}}}""")
+            }
+        }.capabilities().posting
+        assertEquals(5_000, rules.maxCharacters)
+        assertEquals(10, rules.maxPollOptions)
+        assertEquals(4, rules.maxMedia)
+        assertEquals(Visibility.Unlisted, rules.defaultVisibility)
     }
 
     @Test

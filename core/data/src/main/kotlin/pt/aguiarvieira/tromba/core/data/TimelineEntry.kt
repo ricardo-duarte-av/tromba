@@ -74,6 +74,10 @@ internal fun List<TimelineEntry>.withChange(change: AccountChange, hidesPeople: 
         when (change) {
             is AccountChange.OfPost -> entry.item.post.id == change.id
 
+            is AccountChange.Deleted -> entry.item.post.id == change.id
+
+            is AccountChange.Published -> false
+
             is AccountChange.OfRelationship ->
                 hidesPeople && change.relationship.hidden &&
                     (entry.item.post.author.id == change.person || entry.item.boostedBy?.id == change.person)
@@ -88,7 +92,7 @@ internal fun List<TimelineEntry>.withChange(change: AccountChange, hidesPeople: 
             }
         }
 
-        is AccountChange.OfRelationship -> filterNot(::affects)
+        else -> filterNot(::affects)
     }
 }
 

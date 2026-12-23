@@ -72,6 +72,12 @@ internal interface AccountDao {
     @Query("SELECT COALESCE(MAX(lastActive), 0) FROM account")
     suspend fun newestActivation(): Long
 
+    @Query(
+        "UPDATE account SET displayName = :displayName, avatarUrl = :avatarUrl, capabilities = :capabilities " +
+            "WHERE `key` = :key"
+    )
+    suspend fun update(key: String, displayName: String, avatarUrl: String?, capabilities: String)
+
     @Query("DELETE FROM account WHERE `key` = :key")
     suspend fun delete(key: String)
 

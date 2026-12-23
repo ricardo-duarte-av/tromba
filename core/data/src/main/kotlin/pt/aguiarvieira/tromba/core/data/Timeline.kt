@@ -10,7 +10,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.Visibility
 
 /** Where the reader was: the first visible entry, and how far it was scrolled. */
 data class ReadPosition(val entryKey: String, val offset: Int)
@@ -53,11 +55,16 @@ class Timeline internal constructor(
         update(state.value.orEmpty().withGapFilled(gap, page))
     }
 
-    /** Keeps the entries in step with what the reader does, on this screen or another. Never returns. */
-    suspend fun followChanges() {
+    /**
+     * Keeps the entries in step with what the reader does, on this screen or another. Never returns.
+     *
+     * @param onPublished called after the reader wrote something that belongs in this timeline.
+     */
+    suspend fun followChanges(onPublished: () -> Unit = {}) {
         // Someone's profile still shows their posts after muting them.
         val hidesPeople = source !is TimelineSource.ProfilePosts
         posts.changes.collect { change ->
+            if (change is AccountChange.Published && source.includes(change.post)) onPublished()
             val before = state.value ?: return@collect
             val after = before.withChange(change, hidesPeople)
             if (after !== before) {
@@ -84,6 +91,12 @@ class Timeline internal constructor(
 
     private fun remember(entries: List<TimelineEntry>) {
         entries.forEach { if (it is TimelineEntry.Item) posts.put(it.item.post) }
+    }
+
+    private fun TimelineSource.includes(own: Post) = when (this) {
+        TimelineSource.Home -> true
+        TimelineSource.Local, TimelineSource.Federated -> own.visibility == Visibility.Public
+        is TimelineSource.ProfilePosts -> id == own.author.id
     }
 
     private companion object {

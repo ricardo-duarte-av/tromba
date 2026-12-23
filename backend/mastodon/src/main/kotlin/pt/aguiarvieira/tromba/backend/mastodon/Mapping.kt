@@ -6,9 +6,11 @@ import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.CustomEmoji
 import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.Mention
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostingRules
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
@@ -69,6 +71,34 @@ internal class Mapping(private val handleDomain: String) {
         posts = dto.statusesCount,
         followers = dto.followersCount,
         following = dto.followingCount
+    )
+
+    fun postingRules(configuration: InstanceDto.ConfigurationDto, defaultVisibility: String?): PostingRules {
+        val defaults = PostingRules()
+        return PostingRules(
+            maxCharacters = configuration.statuses.maxCharacters ?: defaults.maxCharacters,
+            charactersPerLink = configuration.statuses.charactersPerUrl ?: defaults.charactersPerLink,
+            maxMedia = configuration.statuses.maxMedia ?: defaults.maxMedia,
+            maxDescription = configuration.media.maxDescription ?: defaults.maxDescription,
+            maxPollOptions = configuration.polls.maxOptions ?: defaults.maxPollOptions,
+            maxPollOptionLength = configuration.polls.maxOptionLength ?: defaults.maxPollOptionLength,
+            defaultVisibility = defaultVisibility?.let(::visibility) ?: defaults.defaultVisibility
+        )
+    }
+
+    fun newPost(post: NewPost) = NewStatusDto(
+        status = post.text,
+        inReplyToId = post.replyTo?.value,
+        spoilerText = post.contentWarning.ifEmpty { null },
+        visibility = when (post.visibility) {
+            Visibility.Public -> "public"
+            Visibility.Unlisted -> "unlisted"
+            Visibility.Followers -> "private"
+            Visibility.Direct -> "direct"
+        },
+        sensitive = post.sensitive || post.contentWarning.isNotEmpty(),
+        mediaIds = post.media.map { it.id },
+        poll = post.poll?.let { NewStatusDto.PollDto(it.options, it.duration.inWholeSeconds, it.multiple) }
     )
 
     fun relationship(dto: RelationshipDto): Relationship =

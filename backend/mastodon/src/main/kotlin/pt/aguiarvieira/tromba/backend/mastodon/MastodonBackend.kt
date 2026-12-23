@@ -1,11 +1,17 @@
 package pt.aguiarvieira.tromba.backend.mastodon
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.forms.ChannelProvider
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.header
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.URLProtocol
@@ -14,16 +20,23 @@ import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.formUrlEncode
 import io.ktor.http.parseQueryString
+import io.ktor.http.quote
+import io.ktor.utils.io.jvm.javaio.toByteReadChannel
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.BackendFactory
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
+import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostThread
@@ -56,7 +69,18 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             InstanceDto()
         }
         val feeds = instance.configuration.timelinesAccess.liveFeeds
-        return Capabilities(localTimeline = feeds.local != DISABLED, federatedTimeline = feeds.remote != DISABLED)
+        return Capabilities(
+            localTimeline = feeds.local != DISABLED,
+            federatedTimeline = feeds.remote != DISABLED,
+            posting = mapping.postingRules(instance.configuration, defaultVisibility())
+        )
+    }
+
+    private suspend fun defaultVisibility(): String? = try {
+        get<PreferencesDto>("api/v1/preferences").visibility
+    } catch (_: BackendException) {
+        // Not every server has preferences, and posting works without them.
+        null
     }
 
     override suspend fun ownProfile(): Profile = mapping.profile(get("api/v1/accounts/verify_credentials"))
@@ -97,6 +121,51 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             post = mapping.post(post.await()),
             descendants = context.await().descendants.map(mapping::post)
         )
+    }
+
+    override suspend fun upload(file: Upload): String {
+        var media = post<MediaDto>("api/v2/media") {
+            timeout { requestTimeoutMillis = UPLOAD_TIMEOUT }
+            val headers = Headers.build {
+                append(HttpHeaders.ContentType, file.mimeType)
+                append(HttpHeaders.ContentDisposition, "filename=${file.name.quote()}")
+            }
+            val content = ChannelProvider(file.size) { file.open().toByteReadChannel() }
+            setBody(MultiPartFormDataContent(formData { append("file", content, headers) }))
+        }
+        // Video and audio are processed in the background. Until that is done they have no URL and cannot be posted.
+        repeat(PROCESSING_ATTEMPTS) {
+            if (media.url != null) return media.id
+            delay(PROCESSING_INTERVAL)
+            media = get<MediaDto>("api/v1/media/${media.id}")
+        }
+        throw BackendException.Unexpected("The server did not finish processing the file")
+    }
+
+    override suspend fun publish(post: NewPost, attemptKey: String): Post {
+        post.media.filter { it.description.isNotEmpty() }.forEach { media ->
+            client.fetch<String> {
+                method = HttpMethod.Put
+                serverUrl(credentials.host, "api/v1/media/${media.id}")
+                bearerAuth(credentials.accessToken)
+                jsonBody(DescriptionDto(media.description))
+            }
+        }
+        val body = mapping.newPost(post)
+        return mapping.post(
+            post<StatusDto>("api/v1/statuses") {
+                header("Idempotency-Key", attemptKey)
+                jsonBody(body)
+            }
+        )
+    }
+
+    override suspend fun delete(id: PostId) {
+        client.fetch<String> {
+            method = HttpMethod.Delete
+            serverUrl(credentials.host, "api/v1/statuses/${id.value}")
+            bearerAuth(credentials.accessToken)
+        }
     }
 
     override suspend fun mark(id: PostId, mark: PostMark, on: Boolean) {
@@ -173,6 +242,9 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
     private companion object {
         const val PAGE_SIZE = "40"
         const val DISABLED = "disabled"
+        const val UPLOAD_TIMEOUT = 600_000L
+        const val PROCESSING_ATTEMPTS = 300
+        val PROCESSING_INTERVAL = 1.seconds
     }
 }
 

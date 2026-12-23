@@ -58,8 +58,21 @@ internal class ThreadViewModel(private val session: Session, private val id: Pos
         }
     }
 
-    private fun follow(change: AccountChange) = posts.update { posts ->
+    private fun follow(change: AccountChange) {
+        if (change is AccountChange.Deleted && change.id == id) mutableState.update { it.copy(gone = true) }
+        posts.update { it.after(change) }
+    }
+
+    private fun List<Post>.after(change: AccountChange): List<Post> = let { posts ->
         when (change) {
+            is AccountChange.Published -> {
+                val parent = change.post.replyToId
+                val last = posts.indexOfLast { parent != null && (it.id == parent || it.replyToId == parent) }
+                if (last < 0) posts else posts.take(last + 1) + change.post + posts.drop(last + 1)
+            }
+
+            is AccountChange.Deleted -> posts.filterNot { it.id == change.id }
+
             is AccountChange.OfPost -> posts.map { if (it.id == change.id) change.transform(it) else it }
 
             // The post this screen is about stays, or there would be nothing left to look at.

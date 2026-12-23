@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
@@ -67,6 +68,15 @@ class InteractionsTest {
         last.join()
         assertEquals(listOf("Favourite 1 true", "Favourite 1 false"), backend.calls)
         assertEquals(emptyList<String>(), timeline.favourited())
+    }
+
+    @Test
+    fun `a reply is counted and a deleted post disappears`() = timelineTest { timeline, interactions ->
+        assertTrue(interactions.publish(NewPost("hi", replyTo = PostId("1")), "key"))
+        assertEquals(1, posts[PostId("1")]!!.replies)
+
+        interactions.delete(PostId("1")).join()
+        assertEquals(listOf("item:2"), timeline.entries.value?.map { it.key })
     }
 
     @Test
