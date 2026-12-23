@@ -19,6 +19,7 @@ import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.ReadPosition
 import pt.aguiarvieira.tromba.core.data.Timeline
 import pt.aguiarvieira.tromba.core.data.TimelineEntry
+import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.toUi
 import pt.aguiarvieira.tromba.core.ui.userMessage
@@ -126,15 +127,16 @@ class FeedController(
         // Most entries survive a refresh. Converting only new ones keeps refreshing cheap, however long the list is.
         val previous = converted
         val current = HashMap<TimelineEntry, PostUi>(entries.size)
-        val rows = entries.mapIndexed { index, entry ->
+        val visible = entries.filterNot { it is TimelineEntry.Item && it.isHidden }
+        val rows = visible.mapIndexed { index, entry ->
             when (entry) {
-                is TimelineEntry.Gap -> FeedRow.Gap(entry, last = index == entries.lastIndex)
+                is TimelineEntry.Gap -> FeedRow.Gap(entry, last = index == visible.lastIndex)
 
                 is TimelineEntry.Item -> {
-                    val post = previous[entry] ?: entry.item.toUi()
+                    val post = previous[entry] ?: entry.item.toUi(timeline::filtersOn)
                     current[entry] = post
-                    val starts = entries.getOrNull(index - 1) !is TimelineEntry.Item
-                    val ends = entries.getOrNull(index + 1) !is TimelineEntry.Item
+                    val starts = visible.getOrNull(index - 1) !is TimelineEntry.Item
+                    val ends = visible.getOrNull(index + 1) !is TimelineEntry.Item
                     FeedRow.Post(
                         key = entry.key,
                         post = post,
@@ -153,6 +155,9 @@ class FeedController(
         converted = current
         return rows
     }
+
+    private val TimelineEntry.Item.isHidden
+        get() = timeline.filtersOn(item.post).any { it.action == FilterAction.Hide }
 
     private suspend fun attempt(block: suspend () -> Unit): Int? = try {
         block()

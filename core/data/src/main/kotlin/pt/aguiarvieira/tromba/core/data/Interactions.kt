@@ -33,6 +33,8 @@ sealed interface InteractionEvent {
 
     data object Published : InteractionEvent
 
+    data object Edited : InteractionEvent
+
     data object Deleted : InteractionEvent
 }
 
@@ -41,11 +43,14 @@ sealed interface InteractionEvent {
  *
  * Changes show at once on every screen and are taken back if the server refuses. They outlive the screen they started
  * on, so leaving it cancels nothing.
+ *
+ * @param forgetDraft called with the draft of a post that is out.
  */
 class Interactions internal constructor(
     internal val backend: FediverseBackend,
     private val posts: PostCache,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val forgetDraft: (String) -> Unit = {}
 ) {
     private val queues = ConcurrentHashMap<Any, Mutex>()
     private val newest = ConcurrentHashMap<Any, Any>()
@@ -82,18 +87,32 @@ class Interactions internal constructor(
         if (change != RelationshipChange.Follow) mutableEvents.send(InteractionEvent.Changed(change, on))
     }
 
-    /** @param attemptKey see [FediverseBackend.publish]. @return whether the server took it. */
-    suspend fun publish(post: NewPost, attemptKey: String): Boolean {
+    /** @param draft identifies this post through every attempt, see [FediverseBackend.publish]. @return success. */
+    suspend fun publish(post: NewPost, draft: String): Boolean {
         var published = false
-        enqueue(attemptKey) {
-            val result = backend.publish(post, attemptKey)
+        enqueue(draft) {
+            val result = backend.publish(post, draft)
             published = true
+            forgetDraft(draft)
             posts.put(result)
             post.replyTo?.let { original -> posts.change(original) { it.copy(replies = it.replies + 1) } }
             posts.announce(AccountChange.Published(result))
             mutableEvents.send(InteractionEvent.Published)
         }.join()
         return published
+    }
+
+    /** @return whether the server took it. */
+    suspend fun edit(id: PostId, post: NewPost, draft: String): Boolean {
+        var edited = false
+        enqueue(id) {
+            val result = backend.edit(id, post)
+            edited = true
+            forgetDraft(draft)
+            posts.change(id) { result }
+            mutableEvents.send(InteractionEvent.Edited)
+        }.join()
+        return edited
     }
 
     fun delete(id: PostId): Job = enqueue(id) {

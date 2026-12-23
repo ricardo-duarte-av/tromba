@@ -39,6 +39,7 @@ import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.PostSource
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
@@ -157,6 +158,21 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
                 header("Idempotency-Key", attemptKey)
                 jsonBody(body)
             }
+        )
+    }
+
+    override suspend fun source(id: PostId): PostSource =
+        get<StatusSourceDto>("api/v1/statuses/${id.value}/source").run { PostSource(text, spoilerText) }
+
+    override suspend fun edit(id: PostId, post: NewPost): Post {
+        val body = mapping.edit(post)
+        return mapping.post(
+            client.fetch<StatusDto> {
+                method = HttpMethod.Put
+                serverUrl(credentials.host, "api/v1/statuses/${id.value}")
+                bearerAuth(credentials.accessToken)
+                jsonBody(body)
+            }.first
         )
     }
 

@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLengthTrim
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -68,67 +67,89 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import java.util.UUID
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
-import pt.aguiarvieira.tromba.core.model.NewPost
-import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.Visibility
+import pt.aguiarvieira.tromba.core.model.WritingTask
 import pt.aguiarvieira.tromba.core.ui.Avatar
 import pt.aguiarvieira.tromba.core.ui.ErrorPane
 import pt.aguiarvieira.tromba.core.ui.LoadingPane
 import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.RichText
 
-/** @param replyTo null for a post of its own. */
+/**
+ * @param draft a saved draft to go on with. It knows its own task, so [task] only counts without one.
+ * @param onOpenDraft called with the ID of a draft to open instead of this screen.
+ */
 @Composable
-fun ComposerScreen(session: Session, replyTo: PostId?, onClose: () -> Unit) {
-    val viewModel = koinViewModel<ComposerViewModel>(key = "${session.account.key}/compose/${replyTo?.value}") {
-        parametersOf(ComposerRequest(session, replyTo))
+fun ComposerScreen(
+    session: Session,
+    task: WritingTask,
+    draft: String?,
+    onOpenDraft: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    // Saved, so that this screen finds its draft again when Android ended the app meanwhile.
+    val draftId = rememberSaveable { draft ?: UUID.randomUUID().toString() }
+    val viewModel = koinViewModel<ComposerViewModel>(key = "${session.account.key}/compose/$draftId") {
+        parametersOf(ComposerRequest(session, task, draftId))
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.sent) { if (state.sent) onClose() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveDraft() }
+    val editor = state.editor
     val error = state.error
     when {
-        state.loading -> LoadingPane()
-        error != null -> ErrorPane(error, viewModel::loadTarget)
-        else -> Editor(session, state, viewModel, onClose)
+        editor != null -> Editor(session, state, editor, viewModel, onOpenDraft, onClose)
+
+        error != null -> Scaffold(
+            topBar = { TopAppBar(title = {}, navigationIcon = { CloseButton(onClose) }) }
+        ) { ErrorPane(error, viewModel::load, Modifier.padding(it)) }
+
+        else -> LoadingPane()
     }
 }
 
 @Composable
-private fun Editor(session: Session, state: ComposerState, viewModel: ComposerViewModel, onClose: () -> Unit) {
+private fun CloseButton(onClick: () -> Unit) {
+    IconButton(onClick) { Icon(painterResource(TrombaIcons.Close), stringResource(R.string.compose_close)) }
+}
+
+@Composable
+private fun Editor(
+    session: Session,
+    state: ComposerState,
+    editor: EditorState,
+    viewModel: ComposerViewModel,
+    onOpenDraft: (String) -> Unit,
+    onClose: () -> Unit
+) {
     val rules = session.account.capabilities.posting
-    val target = state.target
-    val initialText = remember { target?.let { replyMentions(it.original, session.account.handle) }.orEmpty() }
-    val initialWarning = target?.original?.contentWarning.orEmpty()
-    val text = rememberTextFieldState(initialText)
-    val warning = rememberTextFieldState(initialWarning)
-    var warned by rememberSaveable { mutableStateOf(initialWarning.isNotBlank()) }
-    var sensitive by rememberSaveable { mutableStateOf(false) }
-    var poll by rememberSaveable(stateSaver = PollDraft.Saver) { mutableStateOf<PollDraft?>(null) }
-    var visibility by rememberSaveable {
-        // A reply never reaches more people than what it answers.
-        mutableStateOf(maxOf(rules.defaultVisibility, target?.original?.visibility ?: Visibility.Public))
+    val editing = state.task is WritingTask.Edit
+    val text = editor.text.text
+    val warning = editor.warningText
+    val remaining = remember(text, warning) {
+        rules.maxCharacters - countCharacters(text.toString(), rules.charactersPerLink) -
+            countCharacters(warning, rules.charactersPerLink)
     }
-
-    val warningText = if (warned) warning.text.toString() else ""
-    val remaining = remember(text.text, warningText) {
-        rules.maxCharacters - countCharacters(text.text.toString(), rules.charactersPerLink) -
-            countCharacters(warningText, rules.charactersPerLink)
-    }
-    val changed = text.text.toString() != initialText || state.media.isNotEmpty() || poll != null
+    val changed = viewModel.isChanged(state)
+    val poll = editor.poll
     val ready = !state.sending && remaining >= 0 &&
-        (text.text.isNotBlank() || (state.media.isNotEmpty() && poll == null)) &&
+        (text.isNotBlank() || (state.media.isNotEmpty() && poll == null)) &&
         state.media.all { it.id != null } &&
-        poll.let { it == null || it.toPoll() != null }
+        (poll == null || poll.toPoll() != null) &&
+        !(editing && viewModel.isBlank(state))
 
-    var discarding by rememberSaveable { mutableStateOf(false) }
-    val close = { if (changed && !state.sending) discarding = true else onClose() }
-    BackHandler(enabled = changed && !state.sent) { close() }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val close = { if (changed && !state.sending) leaving = true else onClose() }
+    BackHandler(enabled = changed && !state.sending && !state.sent) { leaving = true }
     val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(rules.maxMedia.coerceAtLeast(2))) {
         viewModel.attach(it)
     }
@@ -136,45 +157,26 @@ private fun Editor(session: Session, state: ComposerState, viewModel: ComposerVi
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(stringResource(if (target == null) R.string.compose_title else R.string.compose_reply_title))
-                },
-                navigationIcon = {
-                    IconButton(onClick = close) {
-                        Icon(painterResource(TrombaIcons.Close), stringResource(R.string.compose_close))
-                    }
-                },
+                title = { Text(stringResource(state.task.title)) },
+                navigationIcon = { CloseButton(close) },
                 actions = {
+                    if (state.task == WritingTask.New) DraftsButton(viewModel, onOpenDraft)
                     Button(
-                        onClick = {
-                            viewModel.send(
-                                NewPost(
-                                    text = text.text.toString().trim(),
-                                    contentWarning = warningText.trim(),
-                                    visibility = visibility,
-                                    sensitive = sensitive && state.media.isNotEmpty(),
-                                    poll = poll?.toPoll()
-                                )
-                            )
-                        },
+                        onClick = viewModel::send,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.padding(horizontal = 8.dp),
                         enabled = ready
-                    ) { Text(stringResource(R.string.compose_send)) }
+                    ) { Text(stringResource(if (editing) R.string.compose_save else R.string.compose_send)) }
                 }
             )
         },
         bottomBar = {
             Tools(
-                canAttach = poll == null && state.media.size < rules.maxMedia,
+                editor = editor,
+                canAttach = poll == null && editor.keptPoll == null && state.media.size < rules.maxMedia,
                 onAttach = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo)) },
-                canPoll = state.media.isEmpty(),
-                hasPoll = poll != null,
-                onPoll = { poll = if (it) PollDraft() else null },
-                warned = warned,
-                onWarn = { warned = it },
-                visibility = visibility,
-                onVisibility = { visibility = it },
+                canPoll = state.media.isEmpty() && editor.keptPoll == null,
+                visibilities = allowedVisibilities(state.task, state.target?.visibility),
                 remaining = remaining
             )
         }
@@ -188,10 +190,12 @@ private fun Editor(session: Session, state: ComposerState, viewModel: ComposerVi
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (state.sending) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-                target?.let { Target(it.shown) }
-                if (warned) {
+                // An answer goes below what it answers, and a quoted post below the words about it.
+                val isReply = state.task is WritingTask.Reply
+                if (isReply) state.target?.let { Target(it) }
+                if (editor.warned) {
                     OutlinedTextField(
-                        state = warning,
+                        state = editor.warning,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.compose_warning)) }
                     )
@@ -199,7 +203,7 @@ private fun Editor(session: Session, state: ComposerState, viewModel: ComposerVi
                 val focus = remember { FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 TextField(
-                    state = text,
+                    state = editor.text,
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                     enabled = !state.sending,
                     textStyle = MaterialTheme.typography.bodyLarge,
@@ -215,28 +219,75 @@ private fun Editor(session: Session, state: ComposerState, viewModel: ComposerVi
                     )
                 )
                 poll?.let { PollEditor(it, rules) }
+                if (editor.keptPoll != null) {
+                    Text(
+                        stringResource(R.string.compose_poll_kept),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 state.media.forEach { Attachment(it, rules.maxDescription, viewModel::upload, viewModel::remove) }
                 if (state.media.isNotEmpty()) {
-                    SwitchRow(stringResource(R.string.compose_sensitive), sensitive) { sensitive = it }
+                    SwitchRow(stringResource(R.string.compose_sensitive), editor.sensitive) { editor.sensitive = it }
                 }
+                if (!isReply) state.target?.let { Target(it) }
             }
         }
     }
-    if (discarding) {
+    if (leaving) {
         AlertDialog(
-            onDismissRequest = { discarding = false },
-            title = { Text(stringResource(R.string.discard_question)) },
+            onDismissRequest = { leaving = false },
+            title = { Text(stringResource(R.string.leave_question)) },
+            text = { Text(stringResource(R.string.leave_explanation)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        discarding = false
+                        leaving = false
+                        viewModel.saveDraft()
                         onClose()
                     }
-                ) { Text(stringResource(R.string.discard_confirm)) }
+                ) { Text(stringResource(R.string.leave_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.discard_keep)) }
+                TextButton(
+                    onClick = {
+                        leaving = false
+                        viewModel.discard()
+                        onClose()
+                    }
+                ) { Text(stringResource(R.string.leave_discard)) }
             }
+        )
+    }
+}
+
+@get:StringRes
+private val WritingTask.title
+    get() = when (this) {
+        WritingTask.New -> R.string.compose_title
+        is WritingTask.Reply -> R.string.compose_reply_title
+        is WritingTask.Quote -> R.string.compose_quote_title
+        is WritingTask.Edit -> R.string.compose_edit_title
+    }
+
+@Composable
+private fun DraftsButton(viewModel: ComposerViewModel, onOpen: (String) -> Unit) {
+    val drafts by viewModel.otherDrafts.collectAsStateWithLifecycle(emptyList())
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (drafts.isEmpty()) return
+    IconButton(onClick = { open = true }) {
+        Icon(painterResource(TrombaIcons.Drafts), stringResource(R.string.drafts_title))
+    }
+    if (open) {
+        DraftSheet(
+            drafts,
+            onOpen = {
+                open = false
+                viewModel.saveDraft()
+                onOpen(it)
+            },
+            onDelete = viewModel::deleteDraft,
+            onDismiss = { open = false }
         )
     }
 }
@@ -303,15 +354,11 @@ private fun Attachment(media: AttachedMedia, maxDescription: Int, onRetry: (Uri)
 
 @Composable
 private fun Tools(
+    editor: EditorState,
     canAttach: Boolean,
     onAttach: () -> Unit,
     canPoll: Boolean,
-    hasPoll: Boolean,
-    onPoll: (Boolean) -> Unit,
-    warned: Boolean,
-    onWarn: (Boolean) -> Unit,
-    visibility: Visibility,
-    onVisibility: (Visibility) -> Unit,
+    visibilities: List<Visibility>,
     remaining: Int
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -322,26 +369,24 @@ private fun Tools(
             IconButton(onClick = onAttach, enabled = canAttach) {
                 Icon(painterResource(TrombaIcons.Image), stringResource(R.string.compose_add_media))
             }
-            IconToggleButton(hasPoll, onCheckedChange = onPoll, enabled = canPoll) {
+            IconToggleButton(
+                checked = editor.poll != null,
+                onCheckedChange = { editor.poll = if (it) PollDraft() else null },
+                enabled = canPoll
+            ) {
                 Icon(painterResource(TrombaIcons.Poll), stringResource(R.string.compose_poll))
             }
-            IconToggleButton(warned, onCheckedChange = onWarn) {
+            IconToggleButton(editor.warned, onCheckedChange = { editor.warned = it }) {
                 Icon(painterResource(TrombaIcons.Warning), stringResource(R.string.compose_warning))
             }
-            VisibilityPicker(visibility, onVisibility)
+            VisibilityPicker(editor.visibility, visibilities) { editor.visibility = it }
             Spacer(Modifier.weight(1f))
             val description = stringResource(R.string.compose_remaining, remaining)
             Text(
                 remaining.toString(),
                 Modifier.padding(end = 8.dp).semantics { contentDescription = description },
                 style = MaterialTheme.typography.labelLarge,
-                color = if (remaining <
-                    0
-                ) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
+                color = MaterialTheme.colorScheme.run { if (remaining < 0) error else onSurfaceVariant }
             )
         }
     }
@@ -365,17 +410,17 @@ private val Visibility.label
     }
 
 @Composable
-private fun VisibilityPicker(visibility: Visibility, onChange: (Visibility) -> Unit) {
+private fun VisibilityPicker(visibility: Visibility, allowed: List<Visibility>, onChange: (Visibility) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true }, enabled = allowed.size > 1) {
             Icon(
                 painterResource(visibility.icon),
                 stringResource(R.string.compose_visibility, stringResource(visibility.label))
             )
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            Visibility.entries.forEach {
+            allowed.forEach {
                 DropdownMenuItem(
                     text = { Text(stringResource(it.label)) },
                     onClick = {

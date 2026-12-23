@@ -10,9 +10,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.core.model.FilterContext
+import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.Post
+import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.Visibility
+import pt.aguiarvieira.tromba.core.model.filtersIn
 
 /** Where the reader was: the first visible entry, and how far it was scrolled. */
 data class ReadPosition(val entryKey: String, val offset: Int)
@@ -25,6 +29,7 @@ data class ReadPosition(val entryKey: String, val offset: Int)
 class Timeline internal constructor(
     private val backend: FediverseBackend,
     private val source: TimelineSource,
+    private val reader: ProfileId,
     private val posts: PostCache,
     private val cache: TimelineCache?
 ) {
@@ -33,6 +38,15 @@ class Timeline internal constructor(
     private val state = MutableStateFlow<List<TimelineEntry>?>(null)
 
     val entries: StateFlow<List<TimelineEntry>?> = state.asStateFlow()
+
+    /** The reader's filters that apply to [post] in this timeline. */
+    fun filtersOn(post: Post): List<FilterMatch> = post.filtersIn(filterContext, reader)
+
+    private val filterContext = when (source) {
+        TimelineSource.Home -> FilterContext.Home
+        TimelineSource.Local, TimelineSource.Federated -> FilterContext.Public
+        is TimelineSource.ProfilePosts -> FilterContext.Profile
+    }
 
     /** Shows what was cached last time, if anything, and returns where the reader was. */
     suspend fun restore(): ReadPosition? = mutex.withLock {

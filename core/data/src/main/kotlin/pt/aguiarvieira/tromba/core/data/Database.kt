@@ -1,9 +1,11 @@
 package pt.aguiarvieira.tromba.core.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
+import androidx.room3.Index
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
@@ -57,6 +59,21 @@ internal class HomeEntryRow(val accountKey: String, val position: Int, val entry
     ]
 )
 internal class ReadPositionRow(@PrimaryKey val accountKey: String, val entryKey: String, val offset: Int)
+
+/** @property content a [Draft] as JSON. @property savedAt in milliseconds since 1970. */
+@Entity(
+    tableName = "draft",
+    indices = [Index("accountKey")],
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountRow::class,
+            parentColumns = ["key"],
+            childColumns = ["accountKey"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+internal class DraftRow(@PrimaryKey val id: String, val accountKey: String, val content: String, val savedAt: Long)
 
 @Dao
 internal interface AccountDao {
@@ -115,12 +132,44 @@ internal interface HomeDao {
     suspend fun savePosition(position: ReadPositionRow)
 }
 
+@Dao
+internal interface DraftDao {
+    @Query("SELECT * FROM draft WHERE accountKey = :accountKey ORDER BY savedAt DESC")
+    fun all(accountKey: String): Flow<List<DraftRow>>
+
+    @Query("SELECT content FROM draft WHERE id = :id")
+    suspend fun content(id: String): String?
+
+    /** Of every account. */
+    @Query("SELECT content FROM draft")
+    suspend fun contents(): List<String>
+
+    /** Does nothing when the account was signed out in the meantime. */
+    @Query(
+        "INSERT OR REPLACE INTO draft (id, accountKey, content, savedAt) " +
+            "SELECT :id, `key`, :content, :savedAt FROM account WHERE `key` = :accountKey"
+    )
+    suspend fun save(id: String, accountKey: String, content: String, savedAt: Long)
+
+    @Query("DELETE FROM draft WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
 @Database(
-    entities = [AccountRow::class, PendingLoginRow::class, HomeEntryRow::class, ReadPositionRow::class],
-    version = 1
+    entities = [
+        AccountRow::class,
+        PendingLoginRow::class,
+        HomeEntryRow::class,
+        ReadPositionRow::class,
+        DraftRow::class
+    ],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 internal abstract class TrombaDatabase : RoomDatabase() {
     abstract fun accounts(): AccountDao
 
     abstract fun home(): HomeDao
+
+    abstract fun drafts(): DraftDao
 }

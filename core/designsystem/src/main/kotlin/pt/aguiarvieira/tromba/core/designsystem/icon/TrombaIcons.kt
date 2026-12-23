@@ -47,4 +47,7 @@ object TrombaIcons {
     val Mute = R.drawable.ic_volume_off
     val Share = R.drawable.ic_share
     val OpenInBrowser = R.drawable.ic_open_in_new
+    val Quote = R.drawable.ic_format_quote
+    val Drafts = R.drawable.ic_draft
+    val Filter = R.drawable.ic_filter_alt
 }

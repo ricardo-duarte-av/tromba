@@ -9,6 +9,7 @@ import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.PostSource
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.PostingRules
 import pt.aguiarvieira.tromba.core.model.Profile
@@ -39,6 +40,14 @@ public interface FediverseBackend {
 
     /** @param attemptKey the same for every attempt at one post, so that trying again never posts it twice. */
     public suspend fun publish(post: NewPost, attemptKey: String): Post
+
+    public suspend fun source(id: PostId): PostSource
+
+    /**
+     * Replaces everything in a post but its visibility and what it answers or quotes. A poll left out is deleted, and one
+     * with other options loses its votes.
+     */
+    public suspend fun edit(id: PostId, post: NewPost): Post
 
     public suspend fun delete(id: PostId)
 

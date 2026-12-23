@@ -27,5 +27,6 @@ val dataModule = module {
             scope = get()
         )
     }
-    single { TimelineRepository(get<TrombaDatabase>().home(), get()) }
+    single { DraftRepository(get<TrombaDatabase>().drafts(), get()) }
+    single { TimelineRepository(get<TrombaDatabase>().home(), get(), get()) }
 }

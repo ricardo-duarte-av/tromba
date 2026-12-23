@@ -4,6 +4,8 @@
     <string name="post_edited">edited</string>
     <string name="post_show_content">Show post</string>
     <string name="post_hide_content">Hide post</string>
+    <string name="post_filtered">Filtered: %1$s</string>
+    <string name="post_filtered_show">Show anyway</string>
     <string name="post_reply">Reply, %1$s so far</string>
     <string name="post_boost">Boost, %1$s so far</string>
     <string name="post_favourite">Favourite, %1$s so far</string>
@@ -15,10 +17,14 @@
     <string name="menu_unmute">Unmute @%1$s</string>
     <string name="menu_block">Block @%1$s</string>
     <string name="menu_unblock">Unblock @%1$s</string>
+    <string name="menu_quote">Quote</string>
+    <string name="menu_quote_approval">Quote, if the author agrees</string>
+    <string name="menu_edit">Edit</string>
     <string name="menu_delete">Delete</string>
     <string name="menu_report">Report…</string>
     <string name="poll_vote">Vote</string>
     <string name="post_quote_unavailable">This quoted post is not available</string>
+    <string name="post_quote_pending">The author still has to approve this quote</string>
     <string name="post_quote_nested">Quotes another post</string>
     <string name="visibility_unlisted">Unlisted</string>
     <string name="visibility_followers">Followers only</string>

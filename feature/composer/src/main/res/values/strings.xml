@@ -2,8 +2,12 @@
 <resources>
     <string name="compose_title">New post</string>
     <string name="compose_reply_title">Reply</string>
+    <string name="compose_quote_title">Quote</string>
+    <string name="compose_edit_title">Edit post</string>
     <string name="compose_close">Close</string>
     <string name="compose_send">Post</string>
+    <string name="compose_save">Save</string>
+    <string name="compose_poll_kept">The poll and its votes stay as they are.</string>
     <string name="compose_text">What\'s going on?</string>
     <string name="compose_warning">Content warning</string>
     <string name="compose_add_media">Add pictures or video</string>
@@ -31,7 +35,11 @@
     <string name="poll_1_day">1 day</string>
     <string name="poll_3_days">3 days</string>
     <string name="poll_7_days">7 days</string>
-    <string name="discard_question">Discard this post?</string>
-    <string name="discard_confirm">Discard</string>
-    <string name="discard_keep">Keep writing</string>
+    <string name="leave_question">Keep this for later?</string>
+    <string name="leave_explanation">You can find it under Drafts when you write a new post.</string>
+    <string name="leave_save">Save draft</string>
+    <string name="leave_discard">Discard</string>
+    <string name="drafts_title">Drafts</string>
+    <string name="drafts_delete">Delete draft</string>
+    <string name="drafts_no_text">No text</string>
 </resources>

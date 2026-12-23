@@ -4,8 +4,12 @@ import kotlin.time.Instant
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.CustomEmoji
+import pt.aguiarvieira.tromba.core.model.FilterAction
+import pt.aguiarvieira.tromba.core.model.FilterContext
+import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.Mention
+import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -14,6 +18,7 @@ import pt.aguiarvieira.tromba.core.model.PostingRules
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.Visibility
@@ -48,7 +53,23 @@ internal class Mapping(private val handleDomain: String) {
         favourites = dto.favouritesCount,
         boosted = dto.reblogged,
         favourited = dto.favourited,
-        bookmarked = dto.bookmarked
+        bookmarked = dto.bookmarked,
+        quoting = when (dto.quoteApproval?.currentUser) {
+            "automatic" -> QuotePermission.Yes
+            "manual" -> QuotePermission.AfterApproval
+            else -> QuotePermission.No
+        },
+        filters = dto.filtered.map { filterMatch(it.filter) }
+    )
+
+    private fun filterMatch(dto: FilterDto) = FilterMatch(
+        title = dto.title,
+        action = when (dto.action) {
+            "hide" -> FilterAction.Hide
+            "blur" -> FilterAction.Blur
+            else -> FilterAction.Warn
+        },
+        contexts = dto.context.mapNotNullTo(mutableSetOf()) { CONTEXTS[it] }
     )
 
     fun author(dto: AccountDto): Author = Author(
@@ -89,6 +110,7 @@ internal class Mapping(private val handleDomain: String) {
     fun newPost(post: NewPost) = NewStatusDto(
         status = post.text,
         inReplyToId = post.replyTo?.value,
+        quotedStatusId = post.quote?.value,
         spoilerText = post.contentWarning.ifEmpty { null },
         visibility = when (post.visibility) {
             Visibility.Public -> "public"
@@ -98,8 +120,20 @@ internal class Mapping(private val handleDomain: String) {
         },
         sensitive = post.sensitive || post.contentWarning.isNotEmpty(),
         mediaIds = post.media.map { it.id },
-        poll = post.poll?.let { NewStatusDto.PollDto(it.options, it.duration.inWholeSeconds, it.multiple) }
+        poll = post.poll?.let(::newPoll)
     )
+
+    fun edit(post: NewPost) = EditStatusDto(
+        status = post.text,
+        spoilerText = post.contentWarning,
+        sensitive = post.sensitive || post.contentWarning.isNotEmpty(),
+        mediaIds = post.media.map { it.id },
+        mediaAttributes = post.media.map { EditStatusDto.MediaAttributesDto(it.id, it.description) },
+        poll = post.poll?.let(::newPoll)
+    )
+
+    private fun newPoll(poll: NewPoll) =
+        NewPollDto(poll.options, poll.duration.inWholeSeconds, poll.multiple, poll.hideTotals)
 
     fun relationship(dto: RelationshipDto): Relationship =
         Relationship(dto.following, dto.requested, dto.followedBy, dto.muting, dto.blocking)
@@ -155,6 +189,8 @@ internal class Mapping(private val handleDomain: String) {
     }
 
     private fun quote(dto: QuoteDto): Quote = when {
+        dto.state == "pending" -> Quote.Pending
+
         // Servers without quote approval send no state at all.
         dto.state != null && dto.state != "accepted" -> Quote.Unavailable
 
@@ -181,4 +217,14 @@ internal class Mapping(private val handleDomain: String) {
     /** Drops anything but web links, so remote data can never make the app open another kind of URI. */
     private fun webUrl(value: String?): String? =
         value?.takeIf { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
+
+    private companion object {
+        val CONTEXTS = mapOf(
+            "home" to FilterContext.Home,
+            "notifications" to FilterContext.Notifications,
+            "public" to FilterContext.Public,
+            "thread" to FilterContext.Thread,
+            "account" to FilterContext.Profile
+        )
+    }
 }

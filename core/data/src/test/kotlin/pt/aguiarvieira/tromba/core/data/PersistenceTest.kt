@@ -2,6 +2,7 @@ package pt.aguiarvieira.tromba.core.data
 
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,8 +22,11 @@ import org.robolectric.annotation.Config
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.Visibility
+import pt.aguiarvieira.tromba.core.model.WritingTask
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -41,7 +45,8 @@ class PersistenceTest {
         { credentials -> backends.getOrPut(credentials.accessToken) { FakeBackend(credentials.accessToken) } },
         scope
     )
-    private val timelines = TimelineRepository(database.home(), scope)
+    private val drafts = DraftRepository(database.drafts(), scope)
+    private val timelines = TimelineRepository(database.home(), drafts, scope)
 
     @After
     fun close() {
@@ -101,5 +106,33 @@ class PersistenceTest {
 
         accounts.signOut(ana.account)
         assertEquals(emptyList<String>(), database.home().entries(ana.account.key))
+    }
+
+    @Test
+    fun `drafts come back complete, stay per account and go away with it`() = runBlocking {
+        val ana = signIn("ana")
+        val draft = Draft(
+            WritingTask.Reply(PostId("1")),
+            text = "Hello",
+            visibility = Visibility.Followers,
+            contentWarning = "",
+            poll = Draft.Poll(listOf("a", ""), multiple = true, 3.days),
+            media = listOf(Draft.Media("content://a", "A boat"), Draft.Media("https://home.test/b", "", "b"))
+        )
+        drafts.save(ana, "1", draft)
+        drafts.save(ana, "2", draft.copy(text = "Bye"))
+        assertEquals(draft, drafts.find("1"))
+        assertEquals(setOf("1", "2"), drafts.all(ana).first().map { it.id }.toSet())
+        assertEquals(setOf("content://a", "https://home.test/b"), drafts.mediaInUse())
+        drafts.delete("2").join()
+        assertNull(drafts.find("2"))
+
+        val rui = signIn("rui")
+        assertEquals(emptyList<SavedDraft>(), drafts.all(rui).first())
+        accounts.signOut(ana.account)
+        assertNull(drafts.find("1"))
+        // Leaving the composer can be slower than signing out.
+        drafts.save(ana, "3", draft).join()
+        assertNull(drafts.find("3"))
     }
 }

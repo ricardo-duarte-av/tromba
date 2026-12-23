@@ -35,8 +35,15 @@ public data class Post(
     val favourites: Int = 0,
     val boosted: Boolean = false,
     val favourited: Boolean = false,
-    val bookmarked: Boolean = false
+    val bookmarked: Boolean = false,
+    /** Whether the reader may quote it. */
+    val quoting: QuotePermission = QuotePermission.No,
+    /** The reader's own filters that match it, wherever they apply. See [filtersIn]. */
+    val filters: List<FilterMatch> = emptyList()
 )
+
+@Serializable
+public enum class QuotePermission { No, AfterApproval, Yes }
 
 @Serializable
 public enum class Visibility { Public, Unlisted, Followers, Direct }
@@ -111,7 +118,11 @@ public sealed interface Quote {
     @Serializable
     public data class Reference(val id: PostId) : Quote
 
-    /** Deleted, rejected, awaiting approval, or by someone the reader blocked or muted. */
+    /** The reader's own quote, until the author of the quoted post approves it. */
+    @Serializable
+    public data object Pending : Quote
+
+    /** Deleted, rejected, or by someone the reader blocked or muted. */
     @Serializable
     public data object Unavailable : Quote
 }

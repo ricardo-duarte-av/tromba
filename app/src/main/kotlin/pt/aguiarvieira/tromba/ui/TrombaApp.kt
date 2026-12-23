@@ -57,6 +57,7 @@ import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.WritingTask
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
 import pt.aguiarvieira.tromba.core.ui.LocalSharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.PostActions
@@ -253,7 +254,16 @@ private fun rememberEntries(
                 }
             }
             entry<Destination.Compose> { compose ->
-                ComposerScreen(session, compose.replyTo, onClose = navigator::back)
+                ComposerScreen(
+                    session,
+                    compose.task,
+                    compose.draft,
+                    onOpenDraft = {
+                        navigator.back()
+                        navigator.open(Destination.Compose(draft = it))
+                    },
+                    onClose = navigator::back
+                )
             }
             entry<Destination.Report> { report ->
                 ReportScreen(session, report.person, report.handle, report.post, onClose = navigator::back)
@@ -301,7 +311,13 @@ private class NavigatingPostActions(
     override fun openMedia(post: PostId, index: Int, sharedKey: String) =
         navigator.open(Destination.Media(post, index, sharedKey))
 
-    override fun reply(post: PostId) = navigator.open(Destination.Compose(replyTo = post))
+    override fun reply(post: PostId) = write(WritingTask.Reply(post))
+
+    override fun quote(post: PostId) = write(WritingTask.Quote(post))
+
+    override fun edit(post: PostId) = write(WritingTask.Edit(post))
+
+    private fun write(task: WritingTask) = navigator.open(Destination.Compose(task))
 
     override fun delete(post: PostId) = askDelete(post)
 
@@ -345,6 +361,8 @@ private val InteractionEvent.message
         InteractionEvent.Reported -> R.string.message_reported
 
         InteractionEvent.Published -> R.string.message_published
+
+        InteractionEvent.Edited -> R.string.message_edited
 
         InteractionEvent.Deleted -> R.string.message_deleted
 

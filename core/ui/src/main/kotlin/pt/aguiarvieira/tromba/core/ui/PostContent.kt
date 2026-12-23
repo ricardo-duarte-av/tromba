@@ -194,6 +194,8 @@ internal fun QuotedPost(quote: QuoteUi, rowKey: String, actions: PostActions, mo
 
         QuoteUi.Nested -> QuoteNotice(stringResource(R.string.post_quote_nested), modifier)
 
+        QuoteUi.Pending -> QuoteNotice(stringResource(R.string.post_quote_pending), modifier)
+
         QuoteUi.Unavailable -> QuoteNotice(stringResource(R.string.post_quote_unavailable), modifier)
     }
 }

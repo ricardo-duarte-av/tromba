@@ -17,6 +17,7 @@ import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.PostSource
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
@@ -77,6 +78,13 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     override suspend fun publish(post: NewPost, attemptKey: String): Post {
         act("publish")
         return item("new").post.copy(replyToId = post.replyTo)
+    }
+
+    override suspend fun source(id: PostId): PostSource = error("not used")
+
+    override suspend fun edit(id: PostId, post: NewPost): Post {
+        act("edit ${id.value}")
+        return item(id.value).post.copy(contentHtml = post.text)
     }
 
     override suspend fun delete(id: PostId) = act("delete ${id.value}")

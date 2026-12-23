@@ -29,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
@@ -43,6 +42,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import pt.aguiarvieira.tromba.core.data.Draft
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.PostingRules
@@ -58,10 +58,12 @@ internal enum class PollDuration(@param:StringRes val label: Int, val duration: 
 
 /** A poll being written. */
 @Stable
-internal class PollDraft(options: List<String> = listOf("", "")) {
-    val options = options.map { TextFieldState(it) }.toMutableStateList()
-    var multiple by mutableStateOf(false)
-    var duration by mutableStateOf(PollDuration.Day)
+internal class PollDraft(
+    content: Draft.Poll = Draft.Poll(listOf("", ""), multiple = false, PollDuration.Day.duration)
+) {
+    val options = content.options.map { TextFieldState(it) }.toMutableStateList()
+    var multiple by mutableStateOf(content.multiple)
+    var duration by mutableStateOf(PollDuration.entries.find { it.duration == content.duration } ?: PollDuration.Day)
 
     /** @return null while it cannot be sent. */
     fun toPoll(): NewPoll? {
@@ -73,24 +75,7 @@ internal class PollDraft(options: List<String> = listOf("", "")) {
         }
     }
 
-    companion object {
-        /** Keeps the poll when the app is killed in the background. */
-        val Saver = listSaver<PollDraft?, Any>(
-            save = { poll ->
-                if (poll == null) {
-                    emptyList()
-                } else {
-                    listOf(poll.multiple, poll.duration.name) + poll.options.map { it.text.toString() }
-                }
-            },
-            restore = { saved ->
-                PollDraft(saved.drop(2).map { it as String }).apply {
-                    multiple = saved[0] as Boolean
-                    duration = PollDuration.valueOf(saved[1] as String)
-                }
-            }
-        )
-    }
+    fun toDraft() = Draft.Poll(options.map { it.text.toString() }, multiple, duration.duration)
 }
 
 @Composable

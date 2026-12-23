@@ -28,14 +28,15 @@ import pt.aguiarvieira.tromba.core.model.TimelineSource
 class InteractionsTest {
     private val backend = FakeBackend("ana")
     private val posts = PostCache()
+    private val forgotten = mutableListOf<String>()
 
     private fun timelineTest(block: suspend TestScope.(Timeline, Interactions) -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
             backend.pages += Page(listOf(item("2"), item("1")), next = null)
-            val timeline = Timeline(backend, TimelineSource.Local, posts, cache = null)
+            val timeline = Timeline(backend, TimelineSource.Local, ProfileId("me"), posts, cache = null)
             backgroundScope.launch { timeline.followChanges() }
             timeline.refresh()
-            block(timeline, Interactions(backend, posts, backgroundScope))
+            block(timeline, Interactions(backend, posts, backgroundScope) { forgotten += it })
         }
 
     private fun Timeline.favourited() = entries.value.orEmpty()
@@ -80,9 +81,24 @@ class InteractionsTest {
     }
 
     @Test
+    fun `an edit shows everywhere, and its draft goes only once it is accepted`() = timelineTest { timeline, actions ->
+        fun texts() = timeline.entries.value.orEmpty().map { (it as TimelineEntry.Item).item.post.contentHtml }
+
+        backend.verdict = CompletableDeferred(false)
+        assertFalse(actions.edit(PostId("1"), NewPost("new"), "draft"))
+        assertEquals(listOf("", ""), texts())
+        assertEquals(emptyList<String>(), forgotten)
+
+        backend.verdict = null
+        assertTrue(actions.edit(PostId("1"), NewPost("new"), "draft"))
+        assertEquals(listOf("", "new"), texts())
+        assertEquals(listOf("draft"), forgotten)
+    }
+
+    @Test
     fun `muting hides someone from timelines but not from their profile`() = timelineTest { timeline, interactions ->
         backend.pages += Page(listOf(item("1")), next = null)
-        val profile = Timeline(backend, TimelineSource.ProfilePosts(ProfileId("ana")), posts, cache = null)
+        val profile = Timeline(backend, TimelineSource.ProfilePosts(ProfileId("ana")), ProfileId("me"), posts, null)
         backgroundScope.launch { profile.followChanges() }
         profile.refresh()
 

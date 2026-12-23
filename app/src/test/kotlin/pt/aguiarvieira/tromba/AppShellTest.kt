@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.net.toUri
 import androidx.test.platform.app.InstrumentationRegistry
@@ -139,18 +140,71 @@ class AppShellTest {
     }
 
     @Test
-    fun `asks before throwing a post away`() {
+    fun `keeps a draft, goes on with it and throws it away`() {
         signIn()
         rule.onNodeWithContentDescription("New post").performClick()
         waitForText("What's going on?")
         rule.onNodeWithText("Post").assertIsNotEnabled()
         rule.onNode(hasSetTextAction()).performTextInput("Hello")
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.onNodeWithText("Keep writing").performClick()
-        rule.onNodeWithText("Hello").assertIsDisplayed()
+        rule.onNodeWithText("Save draft").performClick()
+        waitForText("Ana boosted")
+
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForDescription("Drafts")
+        rule.onNodeWithContentDescription("Drafts").performClick()
+        waitForText("Hello")
+        rule.onNodeWithText("Hello").performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasSetTextAction() and hasText("Hello")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasSetTextAction()).performTextInput("!")
         rule.onNodeWithContentDescription("Close").performClick()
         rule.onNodeWithText("Discard").performClick()
         waitForText("Ana boosted")
+
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForText("What's going on?")
+        rule.onNodeWithContentDescription("Drafts").assertDoesNotExist()
+    }
+
+    @Test
+    fun `edits an own post`() {
+        signIn()
+        // Near the edge, because the middle of the post is its picture.
+        rule.onNodeWithText("With a picture").performTouchInput { click(Offset(centerX, 8f)) }
+        waitForText("A reply")
+        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        rule.onNodeWithText("Edit").performClick()
+        waitForText("Edit post")
+        rule.onNodeWithText("Save").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction() and hasText("With a picture")).performTextReplacement("With a boat")
+        rule.onNodeWithText("Save").performClick()
+        waitForText("Changes saved")
+        waitForText("With a boat")
+    }
+
+    @Test
+    fun `quotes a post`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        rule.onNodeWithText("Quote").performClick()
+        waitForText("What's going on?")
+        rule.onNodeWithText("Boosted by a friend").assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).performTextInput("Look at this")
+        rule.onNodeWithText("Post").performClick()
+        waitForText("Posted")
+    }
+
+    @Test
+    fun `collapses or leaves out what a filter matches`() {
+        signIn()
+        rule.onNodeWithText("Federated").performClick()
+        waitForText("Filtered: Sports")
+        rule.onNodeWithText("Ball games").assertDoesNotExist()
+        rule.onNodeWithText("Never shown").assertDoesNotExist()
+        rule.onNodeWithText("Show anyway").performClick()
+        rule.onNodeWithText("Ball games").assertIsDisplayed()
     }
 
     @Test

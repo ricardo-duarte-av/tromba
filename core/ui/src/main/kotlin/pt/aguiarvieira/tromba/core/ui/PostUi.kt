@@ -5,14 +5,19 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
+import pt.aguiarvieira.tromba.core.model.FilterAction
+import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.Visibility
 
@@ -40,7 +45,12 @@ data class PostUi(
     val bookmarked: Boolean,
     val canBoost: Boolean,
     /** Its web page, for sharing. */
-    val url: String?
+    val url: String?,
+    val quoting: QuotePermission,
+    /** Whether its author may change it now. */
+    val canEdit: Boolean,
+    /** Names of the filters that collapse it, or null to show it. */
+    val filteredBy: String?
 )
 
 @Immutable
@@ -95,13 +105,21 @@ sealed interface QuoteUi {
 
     data object Nested : QuoteUi
 
+    data object Pending : QuoteUi
+
     data object Unavailable : QuoteUi
 }
 
-fun TimelineItem.toUi(): PostUi = post.toUi(boostedBy)
+fun TimelineItem.toUi(filtersOn: (Post) -> List<FilterMatch>): PostUi = post.toUi(boostedBy, filtersOn)
 
-fun Post.toUi(boostedBy: Author? = null, nested: Boolean = false): PostUi {
+/** @param filtersOn which filters apply to a post where it is shown. Also asked about the post it quotes. */
+fun Post.toUi(
+    boostedBy: Author? = null,
+    filtersOn: (Post) -> List<FilterMatch> = { emptyList() },
+    nested: Boolean = false
+): PostUi {
     val quote = quote
+    val filters = filtersOn(this)
     return PostUi(
         id = id,
         author = author.toUi(),
@@ -112,7 +130,7 @@ fun Post.toUi(boostedBy: Author? = null, nested: Boolean = false): PostUi {
         contentWarning = contentWarning.takeIf { it.isNotBlank() }?.let { plainRichText(it, emojis) },
         body = htmlRichText(contentHtml, emojis, mentions, hideQuoteLink = quote != null),
         media = attachments.map { it.toUi() },
-        mediaHidden = sensitive,
+        mediaHidden = sensitive || filters.any { it.action == FilterAction.Blur },
         poll = poll?.toUi(this),
         // A card would only repeat what the media or the quote already shows.
         card = card?.takeIf { attachments.isEmpty() && quote == null }?.let {
@@ -128,8 +146,19 @@ fun Post.toUi(boostedBy: Author? = null, nested: Boolean = false): PostUi {
         },
         quote = when (quote) {
             null -> null
-            is Quote.Shown -> if (nested) QuoteUi.Nested else QuoteUi.Shown(quote.post.toUi(nested = true))
+
+            is Quote.Shown -> if (nested) {
+                QuoteUi.Nested
+            } else {
+                QuoteUi.Shown(
+                    quote.post.toUi(null, filtersOn, nested = true)
+                )
+            }
+
             is Quote.Reference -> QuoteUi.Nested
+
+            Quote.Pending -> QuoteUi.Pending
+
             Quote.Unavailable -> QuoteUi.Unavailable
         },
         replies = compactNumber(replies),
@@ -139,9 +168,17 @@ fun Post.toUi(boostedBy: Author? = null, nested: Boolean = false): PostUi {
         favourited = favourited,
         bookmarked = bookmarked,
         canBoost = visibility == Visibility.Public || visibility == Visibility.Unlisted,
-        url = url
+        url = url,
+        quoting = quoting,
+        canEdit = poll?.canBeKept ?: true,
+        filteredBy = filters.filter { it.action != FilterAction.Blur }.map { it.title }.distinct()
+            .takeIf { it.isNotEmpty() }?.joinToString()
     )
 }
+
+/** An edit sends the poll again with the time it has left. Servers want some minutes, and an ended one would reopen. */
+private val Poll.canBeKept: Boolean
+    get() = !expired && expiresAt.let { it != null && it - Clock.System.now() > MIN_POLL_TIME }
 
 fun Author.toUi() = AuthorUi(id, plainRichText(displayName, emojis), handle, avatarUrl, bot, locked)
 
@@ -185,3 +222,4 @@ fun compactNumber(value: Int): String =
 private fun host(url: String) = url.substringAfter("://").substringBefore('/').removePrefix("www.")
 
 private const val DEFAULT_ASPECT_RATIO = 16f / 9f
+private val MIN_POLL_TIME = 6.minutes

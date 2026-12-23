@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Relationship
 
 /** What the reader can do with a post. Wraps instead of squeezing when text is large. */
@@ -73,15 +74,32 @@ internal fun PostToolbar(post: PostUi, actions: PostActions) {
             on = post.bookmarked,
             onChange = { actions.mark(post.id, PostMark.Bookmark, it) }
         )
-        PersonMenu(
-            person = post.author,
-            url = post.url,
-            isReader = post.author.id == actions.reader,
-            onMute = { actions.mute(post.author) },
-            onBlock = { actions.block(post.author) },
-            onReport = { actions.report(post.author, post.id) },
-            onDelete = { actions.delete(post.id) }
-        )
+        PostMenu(post, actions)
+    }
+}
+
+@Composable
+private fun PostMenu(post: PostUi, actions: PostActions) = PersonMenu(
+    person = post.author,
+    url = post.url,
+    isReader = post.author.id == actions.reader,
+    onMute = { actions.mute(post.author) },
+    onBlock = { actions.block(post.author) },
+    onReport = { actions.report(post.author, post.id) }
+) { item ->
+    when (post.quoting) {
+        QuotePermission.Yes -> item(TrombaIcons.Quote, stringResource(R.string.menu_quote)) { actions.quote(post.id) }
+
+        QuotePermission.AfterApproval ->
+            item(TrombaIcons.Quote, stringResource(R.string.menu_quote_approval)) { actions.quote(post.id) }
+
+        QuotePermission.No -> Unit
+    }
+    if (post.author.id == actions.reader) {
+        if (post.canEdit) {
+            item(TrombaIcons.Edit, stringResource(R.string.menu_edit)) { actions.edit(post.id) }
+        }
+        item(TrombaIcons.Delete, stringResource(R.string.menu_delete)) { actions.delete(post.id) }
     }
 }
 
@@ -130,7 +148,7 @@ private fun MarkButton(
  * The overflow menu of a post or a profile.
  *
  * @param relationship when known, offers to undo a mute or block.
- * @param onDelete offered for what the reader wrote.
+ * @param extras further items, each with an icon, a label and what it does.
  */
 @Composable
 fun PersonMenu(
@@ -141,9 +159,9 @@ fun PersonMenu(
     onBlock: () -> Unit,
     onReport: () -> Unit,
     relationship: Relationship? = null,
-    onDelete: (() -> Unit)? = null
+    extras: (@Composable (item: @Composable (Int, String, () -> Unit) -> Unit) -> Unit)? = null
 ) {
-    if (url == null && isReader && onDelete == null) return
+    if (url == null && isReader && extras == null) return
     var open by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -152,29 +170,28 @@ fun PersonMenu(
             Icon(painterResource(TrombaIcons.More), stringResource(R.string.menu_more))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            @Composable
-            fun Item(icon: Int, label: String, onClick: () -> Unit) = DropdownMenuItem(
-                text = { Text(label) },
-                onClick = {
-                    open = false
-                    onClick()
-                },
-                leadingIcon = { Icon(painterResource(icon), contentDescription = null) }
-            )
-            if (url != null) {
-                Item(TrombaIcons.Share, stringResource(R.string.menu_share)) { context.share(url) }
-                Item(TrombaIcons.OpenInBrowser, stringResource(R.string.menu_open_browser)) { uriHandler.openUri(url) }
+            val item = @Composable { icon: Int, label: String, onClick: () -> Unit ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        open = false
+                        onClick()
+                    },
+                    leadingIcon = { Icon(painterResource(icon), contentDescription = null) }
+                )
             }
-            if (isReader && onDelete != null) {
-                Item(TrombaIcons.Delete, stringResource(R.string.menu_delete), onDelete)
+            extras?.invoke(item)
+            if (url != null) {
+                item(TrombaIcons.Share, stringResource(R.string.menu_share)) { context.share(url) }
+                item(TrombaIcons.OpenInBrowser, stringResource(R.string.menu_open_browser)) { uriHandler.openUri(url) }
             }
             if (!isReader) {
                 if (url != null) HorizontalDivider()
                 val mute = if (relationship?.muting == true) R.string.menu_unmute else R.string.menu_mute
                 val block = if (relationship?.blocking == true) R.string.menu_unblock else R.string.menu_block
-                Item(TrombaIcons.Mute, stringResource(mute, person.handle), onMute)
-                Item(TrombaIcons.Block, stringResource(block, person.handle), onBlock)
-                Item(TrombaIcons.Report, stringResource(R.string.menu_report), onReport)
+                item(TrombaIcons.Mute, stringResource(mute, person.handle), onMute)
+                item(TrombaIcons.Block, stringResource(block, person.handle), onBlock)
+                item(TrombaIcons.Report, stringResource(R.string.menu_report), onReport)
             }
         }
     }

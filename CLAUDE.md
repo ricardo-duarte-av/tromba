@@ -9,6 +9,8 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
 - Installable release build: `./gradlew assembleRelease -Ptromba.debugSignRelease`
 - Compose stability reports: `./gradlew assembleRelease -Ptromba.composeReports`
 
+CI builds every push to `main` and publishes the APKs as a `build-N` pre-release.
+
 ## Structure
 
 - `build-logic/`: convention plugins (`tromba.*`). SDK levels and lint policy live in `AndroidConventions.kt`.
@@ -37,6 +39,10 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
   match. Some domains delegate only through WebFinger redirects.
 - Post IDs are opaque strings scoped to an account. Page with `Link` headers, not ID arithmetic.
 - Home timeline: Room is the source of truth, with a custom cursor loader rather than Paging 3.
+- What the reader does goes through `Interactions`: it shows at once and is undone if the server refuses. Screens with
+  their own copies of posts follow `PostCache.changes`.
+- The composer writes to a `Draft`, saved whenever the screen stops and deleted once the server has the post.
+- After a database change, commit the new schema file from CI's `database-schemas` artifact and extend `MigrationTest`.
 - Tokens are encrypted with an Android Keystore key and never backed up.
 
 ## Performance

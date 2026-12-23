@@ -29,7 +29,7 @@ fun ProvideNow(content: @Composable () -> Unit) {
 /** For example "5 min. ago" or "in 2 days", in the reader's language. */
 @Composable
 @ReadOnlyComposable
-internal fun Instant.relative(): String = DateUtils.getRelativeTimeSpanString(
+fun Instant.relative(): String = DateUtils.getRelativeTimeSpanString(
     toEpochMilliseconds(),
     LocalNow.current.toEpochMilliseconds(),
     DateUtils.MINUTE_IN_MILLIS,

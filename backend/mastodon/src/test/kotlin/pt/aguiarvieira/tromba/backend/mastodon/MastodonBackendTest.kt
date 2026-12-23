@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,11 +23,17 @@ import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Attachment
+import pt.aguiarvieira.tromba.core.model.FilterAction
+import pt.aguiarvieira.tromba.core.model.FilterContext
+import pt.aguiarvieira.tromba.core.model.FilterMatch
+import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.PostSource
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerHost
@@ -191,6 +198,59 @@ class MastodonBackendTest {
         assertEquals(
             """{"status":"Hi","in_reply_to_id":"9","visibility":"private","sensitive":false,"media_ids":["m","n"]}""",
             (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+        )
+    }
+
+    @Test
+    fun `an edit sends everything back, because Mastodon removes what is missing`() = runTest {
+        val backend = backend {
+            json(
+                if (it.url.encodedPath.endsWith(
+                        "/source"
+                    )
+                ) {
+                    """{"id":"1","text":"Hi","spoiler_text":"cw"}"""
+                } else {
+                    FULL_STATUS
+                }
+            )
+        }
+        assertEquals(PostSource("Hi", "cw"), backend.source(PostId("1")))
+
+        val poll = NewPoll(listOf("A", "B"), multiple = false, 10.minutes, hideTotals = true)
+        backend.edit(PostId("1"), NewPost("Ho", media = listOf(UploadedMedia("m", "")), poll = poll))
+        assertEquals("PUT /api/v1/statuses/1", requests.last().run { "${method.value} ${url.encodedPath}" })
+        assertEquals(
+            """{"status":"Ho","spoiler_text":"","sensitive":false,"media_ids":["m"],""" +
+                """"media_attributes":[{"id":"m","description":""}],""" +
+                """"poll":{"options":["A","B"],"expires_in":600,"multiple":false,"hide_totals":true}}""",
+            (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+        )
+    }
+
+    @Test
+    fun `understands quote permissions and filters`() = runTest {
+        fun status(extra: String) =
+            """{"id":"1","created_at":"2026-01-01T00:00:00Z","account":{"id":"1","acct":"b"},$extra}"""
+        val posts = backend {
+            json(
+                "[" + listOf(
+                    status(""""quote_approval":{"automatic":[],"manual":["public"],"current_user":"manual"}"""),
+                    status(""""quote_approval":{"current_user":"unknown"},"quote":{"state":"pending"}"""),
+                    status(
+                        """"filtered":[{"filter":{"id":"3","title":"Sports","context":["home","account","new"],
+                            "filter_action":"hide"},"keyword_matches":["ball"]}]"""
+                    )
+                ).joinToString() + "]"
+            )
+        }.timeline(TimelineSource.Home).items.map { it.post }
+
+        assertEquals(QuotePermission.AfterApproval, posts[0].quoting)
+        assertEquals(QuotePermission.No, posts[1].quoting)
+        assertEquals(Quote.Pending, posts[1].quote)
+        assertEquals(
+            listOf(FilterMatch("Sports", FilterAction.Hide, setOf(FilterContext.Home, FilterContext.Profile))),
+            posts[2].filters
         )
     }
 

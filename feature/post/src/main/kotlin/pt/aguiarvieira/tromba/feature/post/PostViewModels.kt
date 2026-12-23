@@ -17,8 +17,12 @@ import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.AccountChange
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
+import pt.aguiarvieira.tromba.core.model.FilterAction
+import pt.aguiarvieira.tromba.core.model.FilterContext
+import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.filtersIn
 import pt.aguiarvieira.tromba.core.ui.MediaUi
 import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.toUi
@@ -36,7 +40,10 @@ internal class ThreadViewModel(private val session: Session, private val id: Pos
             var converted = emptyMap<Post, PostUi>()
             posts.map { posts ->
                 // After a favourite only one post differs, so the others are reused.
-                posts.associateWith { converted[it] ?: it.toUi() }.also { converted = it }.values.toList()
+                posts.filterNot { post -> filtersOn(post).any { it.action == FilterAction.Hide } }
+                    .associateWith { converted[it] ?: it.toUi(filtersOn = ::filtersOn) }
+                    .also { converted = it }
+                    .values.toList()
             }.flowOn(Dispatchers.Default).collect { rows -> mutableState.update { it.copy(posts = rows) } }
         }
         viewModelScope.launch { cache.changes.collect(::follow) }
@@ -57,6 +64,10 @@ internal class ThreadViewModel(private val session: Session, private val id: Pos
             }
         }
     }
+
+    /** The reader chose to open the post this screen is about, so it always shows. */
+    private fun filtersOn(post: Post): List<FilterMatch> =
+        if (post.id == id) emptyList() else post.filtersIn(FilterContext.Thread, session.account.profileId)
 
     private fun follow(change: AccountChange) {
         if (change is AccountChange.Deleted && change.id == id) mutableState.update { it.copy(gone = true) }

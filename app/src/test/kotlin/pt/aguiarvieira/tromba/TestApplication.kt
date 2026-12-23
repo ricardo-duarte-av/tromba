@@ -15,16 +15,21 @@ import pt.aguiarvieira.tromba.core.data.SecretBox
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.FilterAction
+import pt.aguiarvieira.tromba.core.model.FilterContext
+import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.PostSource
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
@@ -75,7 +80,11 @@ private object FakeBackend : FediverseBackend {
     )
 
     private val posts = listOf(
-        TimelineItem(PostId("b"), post("1", rui, "<p>Boosted by a friend</p>"), boostedBy = ana),
+        TimelineItem(
+            PostId("b"),
+            post("1", rui, "<p>Boosted by a friend</p>").copy(quoting = QuotePermission.Yes),
+            ana
+        ),
         TimelineItem(
             PostId("2"),
             post("2", ana, "<p>With a picture</p>").copy(
@@ -128,14 +137,36 @@ private object FakeBackend : FediverseBackend {
 
     override suspend fun timeline(source: TimelineSource, cursor: Cursor?) = when (source) {
         TimelineSource.Home -> Page(posts, next = null)
+
         TimelineSource.Local -> Page(listOf(TimelineItem(PostId("l"), post("l", ana, "<p>Local news</p>"))), null)
+
+        TimelineSource.Federated -> Page(
+            listOf(
+                filtered("f1", "<p>Ball games</p>", FilterAction.Warn),
+                filtered("f2", "<p>Never shown</p>", FilterAction.Hide)
+            ),
+            next = null
+        )
+
         else -> Page(posts.takeLast(1), next = null)
     }
 
+    private fun filtered(id: String, html: String, action: FilterAction) = TimelineItem(
+        PostId(id),
+        post(id, rui, html).copy(filters = listOf(FilterMatch("Sports", action, setOf(FilterContext.Public))))
+    )
+
     override suspend fun upload(file: Upload) = "upload"
 
-    override suspend fun publish(post: NewPost, attemptKey: String) =
-        post("new", ana, "<p>${post.text}</p>").copy(replyToId = post.replyTo)
+    override suspend fun publish(post: NewPost, attemptKey: String) = post("new", ana, "<p>${post.text}</p>").copy(
+        replyToId = post.replyTo,
+        quote = post.quote?.let { id -> Quote.Shown(posts.first { it.post.id == id }.post) }
+    )
+
+    override suspend fun source(id: PostId) = PostSource("With a picture", contentWarning = "")
+
+    override suspend fun edit(id: PostId, post: NewPost) =
+        posts.first { it.post.id == id }.post.copy(contentHtml = "<p>${post.text}</p>")
 
     override suspend fun delete(id: PostId) = Unit
 

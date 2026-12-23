@@ -14,6 +14,7 @@
     <string name="message_blocked">Blocked</string>
     <string name="message_unblocked">Unblocked</string>
     <string name="message_published">Posted</string>
+    <string name="message_edited">Changes saved</string>
     <string name="message_deleted">Deleted</string>
     <string name="message_reported">Report sent. Thank you.</string>
 </resources>

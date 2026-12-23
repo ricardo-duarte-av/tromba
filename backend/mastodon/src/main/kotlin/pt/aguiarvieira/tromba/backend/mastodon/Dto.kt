@@ -31,8 +31,26 @@ internal data class StatusDto(
     @SerialName("favourites_count") val favouritesCount: Int = 0,
     val reblogged: Boolean = false,
     val favourited: Boolean = false,
-    val bookmarked: Boolean = false
+    val bookmarked: Boolean = false,
+    @SerialName("quote_approval") val quoteApproval: QuoteApprovalDto? = null,
+    val filtered: List<FilterResultDto> = emptyList()
 )
+
+@Serializable
+internal data class QuoteApprovalDto(@SerialName("current_user") val currentUser: String? = null)
+
+@Serializable
+internal data class FilterResultDto(val filter: FilterDto = FilterDto())
+
+@Serializable
+internal data class FilterDto(
+    val title: String = "",
+    val context: List<String> = emptyList(),
+    @SerialName("filter_action") val action: String? = null
+)
+
+@Serializable
+internal data class StatusSourceDto(val text: String = "", @SerialName("spoiler_text") val spoilerText: String = "")
 
 @Serializable
 internal data class AccountDto(
@@ -115,14 +133,34 @@ internal data class DescriptionDto(val description: String)
 internal data class NewStatusDto(
     val status: String,
     @SerialName("in_reply_to_id") val inReplyToId: String?,
+    @SerialName("quoted_status_id") val quotedStatusId: String?,
     @SerialName("spoiler_text") val spoilerText: String?,
     val visibility: String,
     val sensitive: Boolean,
     @SerialName("media_ids") val mediaIds: List<String>,
-    val poll: PollDto?
+    val poll: NewPollDto?
+)
+
+@Serializable
+internal data class NewPollDto(
+    val options: List<String>,
+    @SerialName("expires_in") val expiresIn: Long,
+    val multiple: Boolean,
+    @SerialName("hide_totals") val hideTotals: Boolean
+)
+
+/** No defaults: Mastodon removes whatever an edit leaves out. */
+@Serializable
+internal data class EditStatusDto(
+    val status: String,
+    @SerialName("spoiler_text") val spoilerText: String,
+    val sensitive: Boolean,
+    @SerialName("media_ids") val mediaIds: List<String>,
+    @SerialName("media_attributes") val mediaAttributes: List<MediaAttributesDto>,
+    val poll: NewPollDto?
 ) {
     @Serializable
-    data class PollDto(val options: List<String>, @SerialName("expires_in") val expiresIn: Long, val multiple: Boolean)
+    data class MediaAttributesDto(val id: String, val description: String)
 }
 
 @Serializable

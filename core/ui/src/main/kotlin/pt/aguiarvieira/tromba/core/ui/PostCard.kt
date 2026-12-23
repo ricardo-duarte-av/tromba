@@ -16,6 +16,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -55,6 +56,11 @@ interface PostActions {
     val reader: ProfileId
 
     fun reply(post: PostId)
+
+    fun quote(post: PostId)
+
+    /** Only for the reader's own posts. */
+    fun edit(post: PostId)
 
     fun mark(post: PostId, mark: PostMark, on: Boolean)
 
@@ -112,6 +118,13 @@ internal fun PostBody(
     compact: Boolean = false,
     focused: Boolean = false
 ) {
+    if (post.filteredBy != null) {
+        var revealed by rememberSaveable { mutableStateOf(false) }
+        if (!revealed) {
+            FilterNotice(post.filteredBy, onReveal = { revealed = true }, modifier)
+            return
+        }
+    }
     var expanded by rememberSaveable { mutableStateOf(post.contentWarning == null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AuthorRow(post, compact, onAvatarClick = { actions.openProfile(post.author.id) })
@@ -155,6 +168,25 @@ internal fun PostBody(
             }
         }
         if (!compact) PostToolbar(post, actions)
+    }
+}
+
+@Composable
+private fun FilterNotice(filters: String, onReveal: () -> Unit, modifier: Modifier) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(painterResource(TrombaIcons.Filter), contentDescription = null, Modifier.size(20.dp), tint = color)
+        Text(
+            stringResource(R.string.post_filtered, filters),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = color
+        )
+        TextButton(onClick = onReveal) { Text(stringResource(R.string.post_filtered_show)) }
     }
 }
 

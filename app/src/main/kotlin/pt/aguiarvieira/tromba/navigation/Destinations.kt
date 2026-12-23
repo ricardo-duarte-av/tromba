@@ -8,6 +8,7 @@ import pt.aguiarvieira.tromba.R
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.WritingTask
 
 /** Every screen the app can show. Sealed, so saving the back stack needs no reflection and survives R8. */
 @Serializable
@@ -35,9 +36,9 @@ sealed interface Destination : NavKey {
     @Serializable
     data class Media(val post: PostId, val index: Int, val sharedKey: String) : Destination
 
-    /** @property replyTo null for a post of its own. */
+    /** @property draft a saved draft to go on with, whatever its task was. */
     @Serializable
-    data class Compose(val replyTo: PostId? = null) : Destination
+    data class Compose(val task: WritingTask = WritingTask.New, val draft: String? = null) : Destination
 
     /** @property post null to report the person as a whole. */
     @Serializable
