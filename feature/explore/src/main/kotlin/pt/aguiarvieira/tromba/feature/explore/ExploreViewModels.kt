@@ -90,6 +90,10 @@ internal class ExploreViewModel(private val session: Session, timelines: Timelin
         }
     }
 
+    val people: Loader<List<AuthorUi>> = Loader(viewModelScope) {
+        session.backend.suggestedPeople().filter { it.id != session.account.profileId }.map { it.toUi() }
+    }
+
     val news: Loader<List<CardUi>> = Loader(viewModelScope) { session.backend.trendingLinks().map { it.toUi() } }
 
     val lists = Loader(viewModelScope) { session.backend.lists() }

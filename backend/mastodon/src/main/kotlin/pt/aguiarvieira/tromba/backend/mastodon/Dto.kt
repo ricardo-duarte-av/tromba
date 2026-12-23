@@ -281,6 +281,9 @@ internal data class SaveListDto(val title: String, val exclusive: Boolean)
 internal data class ListMembersDto(@SerialName("account_ids") val accountIds: List<String>)
 
 @Serializable
+internal data class SuggestionDto(val account: AccountDto)
+
+@Serializable
 internal data class SearchDto(
     val accounts: List<AccountDto> = emptyList(),
     val statuses: List<StatusDto> = emptyList(),

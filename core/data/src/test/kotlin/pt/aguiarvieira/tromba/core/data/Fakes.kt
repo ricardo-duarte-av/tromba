@@ -132,6 +132,8 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
 
     override suspend fun search(query: String, resolve: Boolean) = SearchResults(emptyList(), emptyList(), emptyList())
 
+    override suspend fun suggestedPeople() = listOf(author("rui"))
+
     override suspend fun trendingHashtags() = listOf(Hashtag("caturday", recentPeople = 12))
 
     override suspend fun trendingLinks() = emptyList<LinkCard>()

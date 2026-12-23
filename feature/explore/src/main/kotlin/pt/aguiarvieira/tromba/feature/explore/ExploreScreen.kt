@@ -76,6 +76,7 @@ import pt.aguiarvieira.tromba.core.ui.RichText
 
 private enum class Section(@param:StringRes val label: Int) {
     Posts(R.string.explore_posts),
+    People(R.string.explore_people),
     Hashtags(R.string.explore_hashtags),
     News(R.string.explore_news),
     Lists(R.string.explore_lists)
@@ -91,7 +92,10 @@ fun ExploreScreen(
     scrollToTop: Flow<Unit>
 ) {
     val viewModel = koinViewModel<ExploreViewModel>(key = "${session.account.key}/explore") { parametersOf(session) }
-    var selected by rememberSaveable { mutableStateOf(Section.Posts) }
+    var chosen by rememberSaveable { mutableStateOf<Section?>(null) }
+    val trending by viewModel.posts.state.collectAsStateWithLifecycle()
+    // Many small servers have no trends. An empty page would be a poor start.
+    val selected = chosen ?: if (trending.rows?.isEmpty() == true) Section.People else Section.Posts
     val query = rememberTextFieldState()
     LaunchedEffect(viewModel, query) {
         snapshotFlow { query.text.toString().trim() }.collect { viewModel.search(it) }
@@ -107,7 +111,7 @@ fun ExploreScreen(
                     title = { SearchField(query, onSearch = { viewModel.search(it.trim(), resolve = true) }) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = container)
                 )
-                if (!searching) SectionTabs(selected, onSelect = { selected = it })
+                if (!searching) SectionTabs(selected, onSelect = { chosen = it })
             }
         }
     ) { padding ->
@@ -120,10 +124,10 @@ fun ExploreScreen(
                 when (tab) {
                     null -> Results(viewModel, actions, onOpenHashtag, padding, scrollToTop)
 
-                    Section.Posts -> {
-                        val state by viewModel.posts.state.collectAsStateWithLifecycle()
-                        PostFeed(state, viewModel.posts, actions, padding, scrollToTop = scrollToTop)
-                    }
+                    Section.Posts ->
+                        PostFeed(trending, viewModel.posts, actions, padding, scrollToTop = scrollToTop)
+
+                    Section.People -> People(viewModel.people, actions, padding, scrollToTop)
 
                     Section.Hashtags -> Hashtags(viewModel.hashtags, onOpenHashtag, padding, scrollToTop)
 
@@ -173,7 +177,9 @@ private fun SectionTabs(selected: Section, onSelect: (Section) -> Unit) {
     PrimaryScrollableTabRow(
         selectedTabIndex = selected.ordinal,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        edgePadding = 8.dp
+        edgePadding = 8.dp,
+        // Narrower than the default, so that all of them fit on a phone.
+        minTabWidth = 64.dp
     ) {
         Section.entries.forEach { section ->
             Tab(
@@ -243,6 +249,28 @@ private fun Hashtags(
             hashtags(followed, "followed", onOpenHashtag)
             section(R.string.explore_trending, trending.isNotEmpty())
             hashtags(trending, "trending", onOpenHashtag)
+        }
+    }
+}
+
+@Composable
+private fun People(
+    loader: Loader<List<AuthorUi>>,
+    actions: PostActions,
+    padding: PaddingValues,
+    scrollToTop: Flow<Unit>
+) {
+    LaunchedEffect(loader) { loader.load() }
+    val state by loader.state.collectAsStateWithLifecycle()
+    LoadedPane(state, loader::load, padding) { people ->
+        if (people.isEmpty()) {
+            MessagePane(R.string.explore_no_people, Modifier.padding(padding))
+            return@LoadedPane
+        }
+        SegmentedColumn(padding, scrollToTop) {
+            itemsIndexed(people, key = { _, it -> it.id.value }, contentType = { _, _ -> "person" }) { index, person ->
+                PersonRow(person, index, people.size, onClick = { actions.openProfile(person.id) })
+            }
         }
     }
 }

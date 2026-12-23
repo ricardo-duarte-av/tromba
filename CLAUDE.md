@@ -9,6 +9,9 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
 - Installable release build: `./gradlew assembleRelease -Ptromba.debugSignRelease`
 - Compose stability reports: `./gradlew assembleRelease -Ptromba.composeReports`
 
+Tags `v*` also go to Play's internal track, never further: see `docs/play/console.md`. When what the app stores or sends
+changes, update `docs/privacy.md` too.
+
 CI builds every push to `main` and publishes the APKs as a `build-N` pre-release.
 
 ## Structure

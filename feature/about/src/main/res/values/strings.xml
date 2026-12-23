@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_title">About Tromba</string>
+    <string name="about_back">Back</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms of use</string>
+    <string name="about_child_safety">Child safety standards</string>
+    <string name="about_source">Source code</string>
+    <string name="about_source_detail">Free software under the GPL 3.0</string>
+    <string name="about_problem">Report a problem with the app</string>
+    <string name="terms_title">Before you post</string>
+    <string name="terms_intro">What you post is public or shared with others. By posting with Tromba, you agree to its terms of use and to the rules of your server.</string>
+    <string name="terms_rule_harm">No harassment, threats, hate, or encouraging violence or self-harm.</string>
+    <string name="terms_rule_children">Nothing that sexualises or exploits children, ever.</string>
+    <string name="terms_rule_sexual">No sexual content without consent. Mark other sensitive media as sensitive.</string>
+    <string name="terms_rule_illegal">Nothing illegal, no spam or scams, and no pretending to be someone else.</string>
+    <string name="terms_moderation">Your server\'s moderators can remove posts and suspend accounts. You can report or block anyone from the menu on their posts and profile.</string>
+    <string name="terms_read">Read the full terms</string>
+    <string name="terms_accept">I agree</string>
+    <string name="terms_decline">Not now</string>
+</resources>

@@ -75,6 +75,9 @@ import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.ProvideNow
 import pt.aguiarvieira.tromba.core.ui.SharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.userMessage
+import pt.aguiarvieira.tromba.feature.about.AboutScreen
+import pt.aguiarvieira.tromba.feature.about.Terms
+import pt.aguiarvieira.tromba.feature.about.TermsScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
 import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
@@ -366,11 +369,19 @@ private fun rememberEntries(
                         actions,
                         onAddAccount = { navigator.open(Destination.AddAccount) },
                         onOpenFilters = { navigator.open(Destination.Filters) },
+                        onOpenAbout = { navigator.open(Destination.About) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )
                 }
             }
+            entry<Destination.About> { AboutScreen(onBack = navigator::back) }
             entry<Destination.Compose> { compose ->
+                val terms = koinInject<Terms>()
+                val accepted by terms.accepted.collectAsStateWithLifecycle()
+                if (!accepted) {
+                    TermsScreen(onAccept = terms::accept, onDecline = navigator::back)
+                    return@entry
+                }
                 ComposerScreen(
                     session,
                     compose.task,

@@ -14,7 +14,8 @@ concurrency:
   # Keep every build of main; elsewhere only the newest push matters.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# Every push: check + build. Push to main: also a build-N pre-release. Tag v*: also a full release.
+# Every push: check + build. Push to main: also a build-N pre-release. Tag v*: also a full release, and Play's internal
+# track. See docs/play/console.md.
 jobs:
   check:
     name: ${{ matrix.name }}
@@ -77,7 +78,8 @@ jobs:
           TROMBA_KEYSTORE_PASSWORD: ${{ secrets.TROMBA_KEYSTORE_PASSWORD }}
           TROMBA_KEY_ALIAS: ${{ secrets.TROMBA_KEY_ALIAS }}
           TROMBA_KEY_PASSWORD: ${{ secrets.TROMBA_KEY_PASSWORD }}
-        run: ./gradlew assembleDebug assembleRelease
+          BUNDLE: ${{ github.ref_type == 'tag' && 'bundleRelease' || '' }}
+        run: ./gradlew assembleDebug assembleRelease $BUNDLE
 
       - name: Delete keystore
         if: always()
@@ -92,6 +94,12 @@ jobs:
         with:
           name: tromba-release-apk
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: tromba-release-aab
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -164,3 +172,42 @@ jobs:
           scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
           gh release create "$GITHUB_REF_NAME" tromba-*.apk --verify-tag \
             --title "$GITHUB_REF_NAME" --notes-file notes.md
+
+  play:
+    name: Google Play (internal track)
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository_owner == 'ricardo-duarte-av'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: play # only v* tags can use it
+    steps:
+      - name: Look for the service account
+        id: account
+        env:
+          ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$ACCOUNT" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No Play service account yet, so nothing was uploaded to Google Play."
+          fi
+      # The version code counts commits, so a tag beside main could take a code that main needs later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that the tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tromba-release-{aab,mapping}
+          path: release
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        if: steps.account.outputs.found == 'true'
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: pt.aguiarvieira.tromba
+          releaseFiles: release/tromba-release-aab/*.aab
+          mappingFile: release/tromba-release-mapping/mapping.txt
+          tracks: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}

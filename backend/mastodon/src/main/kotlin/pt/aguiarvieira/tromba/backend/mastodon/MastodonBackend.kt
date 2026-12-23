@@ -307,6 +307,13 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         )
     }
 
+    override suspend fun suggestedPeople(): List<Author> {
+        val suggested = orEmpty { get<List<SuggestionDto>>("api/v2/suggestions").map { it.account } }
+        // Small servers often have none, but do have a directory.
+        val people = suggested.ifEmpty { orEmpty { get<List<AccountDto>>("api/v1/directory") } }
+        return people.map(mapping::author)
+    }
+
     override suspend fun trendingHashtags(): List<Hashtag> =
         orEmpty { get<List<HashtagDto>>("api/v1/trends/tags").map(mapping::hashtag) }
 

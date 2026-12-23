@@ -6,6 +6,7 @@
     <string name="explore_hashtags">Hashtags</string>
     <string name="explore_news">News</string>
     <string name="explore_people">People</string>
+    <string name="explore_no_people">Nobody to suggest right now</string>
     <string name="explore_no_news">No news is trending right now</string>
     <string name="explore_no_hashtags">No hashtags are trending right now</string>
     <string name="explore_followed">Followed by you</string>

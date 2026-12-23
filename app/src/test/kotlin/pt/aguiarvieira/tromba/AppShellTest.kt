@@ -28,12 +28,14 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.feature.about.Terms
 import pt.aguiarvieira.tromba.feature.notifications.NotificationTarget
 
 @RunWith(RobolectricTestRunner::class)
@@ -53,7 +55,8 @@ class AppShellTest {
         rule.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun signIn() {
+    private fun signIn(acceptTerms: Boolean = true) {
+        if (acceptTerms) GlobalContext.get().get<Terms>().accept()
         waitForText("Welcome to Tromba")
         rule.onNode(hasSetTextAction()).performTextInput("@ana@home.test")
         rule.onNodeWithText("Continue").performClick()
@@ -290,11 +293,26 @@ class AppShellTest {
     }
 
     @Test
+    fun `asks to accept the terms before the first post`() {
+        signIn(acceptTerms = false)
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForText("Before you post")
+        rule.onNodeWithText("Not now").performScrollTo().performClick()
+        waitForText("Boosted by a friend")
+
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForText("I agree")
+        rule.onNodeWithText("I agree").performScrollTo().performClick()
+        waitForText("Post")
+        rule.onNodeWithText("Before you post").assertDoesNotExist()
+    }
+
+    @Test
     fun `creates, renames and deletes a list`() {
         signIn()
         rule.onNodeWithText("Explore").performClick()
         waitForText("Lists")
-        rule.onNodeWithText("Lists").performClick()
+        rule.onNodeWithText("Lists").performScrollTo().performClick()
         waitForText("New list")
         rule.onNodeWithText("New list").performClick()
         waitForText("Save")

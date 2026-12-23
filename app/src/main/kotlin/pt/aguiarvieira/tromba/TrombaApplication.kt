@@ -21,6 +21,7 @@ import pt.aguiarvieira.tromba.backend.api.LoginProvider
 import pt.aguiarvieira.tromba.backend.mastodon.MastodonBackendFactory
 import pt.aguiarvieira.tromba.backend.mastodon.MastodonLogin
 import pt.aguiarvieira.tromba.core.data.dataModule
+import pt.aguiarvieira.tromba.feature.about.aboutModule
 import pt.aguiarvieira.tromba.feature.auth.LoginRedirect
 import pt.aguiarvieira.tromba.feature.auth.authModule
 import pt.aguiarvieira.tromba.feature.composer.composerModule
@@ -47,7 +48,7 @@ open class TrombaApplication :
             modules(
                 listOf(appModule, dataModule, authModule, timelineModule, postModule) +
                     listOf(composerModule, profileModule, moderationModule) +
-                    listOf(notificationsModule, exploreModule) +
+                    listOf(notificationsModule, exploreModule, aboutModule) +
                     overrides
             )
         }

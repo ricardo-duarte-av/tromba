@@ -234,6 +234,8 @@ private class FakeBackend : FediverseBackend {
         posts = listOf(post("found", rui, "<p>Found $query</p>"))
     )
 
+    override suspend fun suggestedPeople() = listOf(rui)
+
     override suspend fun trendingHashtags() = listOf(Hashtag("caturday", recentPeople = 12))
 
     override suspend fun trendingLinks() = emptyList<LinkCard>()

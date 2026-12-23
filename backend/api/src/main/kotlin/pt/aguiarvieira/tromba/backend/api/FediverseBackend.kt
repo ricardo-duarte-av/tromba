@@ -93,6 +93,9 @@ public interface FediverseBackend {
     /** @param resolve also asks other servers, for a full handle or the address of a post. */
     public suspend fun search(query: String, resolve: Boolean): SearchResults
 
+    /** People the reader may want to follow. */
+    public suspend fun suggestedPeople(): List<Author>
+
     /** Empty when the server has no trends, as are [trendingLinks] and [followedHashtags]. */
     public suspend fun trendingHashtags(): List<Hashtag>
 
