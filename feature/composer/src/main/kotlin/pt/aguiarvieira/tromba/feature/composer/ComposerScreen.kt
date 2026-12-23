@@ -403,10 +403,10 @@ private val Visibility.icon
 @get:StringRes
 private val Visibility.label
     get() = when (this) {
-        Visibility.Public -> R.string.visibility_public
-        Visibility.Unlisted -> R.string.visibility_unlisted
-        Visibility.Followers -> R.string.visibility_followers
-        Visibility.Direct -> R.string.visibility_direct
+        Visibility.Public -> R.string.compose_visibility_public
+        Visibility.Unlisted -> R.string.compose_visibility_unlisted
+        Visibility.Followers -> R.string.compose_visibility_followers
+        Visibility.Direct -> R.string.compose_visibility_direct
     }
 
 @Composable

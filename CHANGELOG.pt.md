@@ -9,4 +9,5 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 - Ao denunciares algo, indica que regras do teu servidor foram violadas
 - Carrega mais pessoas e publicações quando pesquisas
 - Correções para texto muito grande
+- As publicações não listadas têm a descrição certa, tanto na publicação como ao escrever
 - Vê uma pré-visualização dos vídeos que vais publicar

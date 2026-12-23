@@ -15,10 +15,10 @@
     <string name="compose_visibility">Visível para: %1$s</string>
     <string name="compose_remaining">Caracteres restantes: %1$d</string>
     <string name="compose_sensitive">Esconder multimédia atrás de um aviso</string>
-    <string name="visibility_public">Toda a gente</string>
-    <string name="visibility_unlisted">Toda a gente, mas fora das cronologias públicas</string>
-    <string name="visibility_followers">Só seguidores</string>
-    <string name="visibility_direct">Só pessoas mencionadas</string>
+    <string name="compose_visibility_public">Toda a gente</string>
+    <string name="compose_visibility_unlisted">Toda a gente, mas fora das cronologias públicas</string>
+    <string name="compose_visibility_followers">Só seguidores</string>
+    <string name="compose_visibility_direct">Só pessoas mencionadas</string>
     <string name="media_description">Descreve para quem não consegue ver</string>
     <string name="media_remove">Remover</string>
     <string name="media_uploading">A carregar</string>

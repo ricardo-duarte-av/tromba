@@ -15,10 +15,10 @@
     <string name="compose_visibility">Visible to: %1$s</string>
     <string name="compose_remaining">Characters left: %1$d</string>
     <string name="compose_sensitive">Hide media behind a warning</string>
-    <string name="visibility_public">Everyone</string>
-    <string name="visibility_unlisted">Everyone, but not in public timelines</string>
-    <string name="visibility_followers">Followers only</string>
-    <string name="visibility_direct">Mentioned people only</string>
+    <string name="compose_visibility_public">Everyone</string>
+    <string name="compose_visibility_unlisted">Everyone, but not in public timelines</string>
+    <string name="compose_visibility_followers">Followers only</string>
+    <string name="compose_visibility_direct">Mentioned people only</string>
     <string name="media_description">Describe it for people who can\'t see it</string>
     <string name="media_remove">Remove</string>
     <string name="media_uploading">Uploading</string>
