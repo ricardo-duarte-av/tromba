@@ -1,6 +1,7 @@
 package pt.aguiarvieira.tromba.core.data
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -20,6 +21,7 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class InteractionsTest {

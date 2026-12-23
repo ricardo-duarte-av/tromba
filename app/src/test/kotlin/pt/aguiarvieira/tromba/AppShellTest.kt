@@ -39,6 +39,10 @@ class AppShellTest {
     private fun waitForText(text: String) =
         rule.waitUntil(10_000) { rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
+    private fun waitForDescription(text: String) = rule.waitUntil(10_000) {
+        rule.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun signIn() {
         waitForText("Welcome to Tromba")
         rule.onNode(hasSetTextAction()).performTextInput("@ana@home.test")
@@ -88,9 +92,7 @@ class AppShellTest {
         waitForText("About rui")
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithContentDescription("A red boat", useUnmergedTree = true).performClick()
-        rule.waitUntil(10_000) {
-            rule.onAllNodes(hasContentDescription("Close")).fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForDescription("Close")
         rule.onNodeWithText("A red boat").assertIsDisplayed()
     }
 
@@ -100,9 +102,11 @@ class AppShellTest {
         rule.onNodeWithText("Boosted by a friend").performClick()
         waitForText("A reply")
         rule.onAllNodes(hasContentDescription("Favourite, 7 so far")).onFirst().performClick()
+        waitForDescription("Favourite, 8 so far")
         rule.onNodeWithContentDescription("Favourite, 8 so far").assertIsOn()
         rule.onNodeWithContentDescription("Back").performClick()
         waitForText("Ana boosted")
+        waitForDescription("Favourite, 8 so far")
         rule.onNodeWithContentDescription("Favourite, 8 so far").assertIsOn()
     }
 

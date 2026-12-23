@@ -18,7 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -140,7 +140,7 @@ fun ReportScreen(session: Session, person: ProfileId, handle: String, post: Post
                     state = comment,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.report_comment)) },
-                    inputTransformation = InputTransformation.maxLength(Report.MAX_COMMENT_LENGTH)
+                    inputTransformation = InputTransformation.maxLengthTrim(Report.MAX_COMMENT_LENGTH)
                 )
                 if (domain != readerDomain) ForwardSwitch(domain, forward, onChange = { forward = it })
                 Button(
