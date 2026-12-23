@@ -289,6 +289,8 @@ class AppShellTest {
         rule.onNodeWithText("home.test").performScrollTo().performFirstLinkClick()
         rule.waitForIdle()
         assertEquals("https://home.test", shadowOf(rule.activity).nextStartedActivity.dataString)
+        // Signing in opened the browser as well.
+        shadowOf(rule.activity).clearNextStartedActivities()
 
         rule.onNodeWithText("my best").performScrollTo().performFirstLinkClick()
         waitForText("From another server")
