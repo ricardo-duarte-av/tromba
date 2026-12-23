@@ -51,4 +51,19 @@ class MigrationTest {
         assertEquals("{}", database.drafts().content("d"))
         database.close()
     }
+
+    @Test
+    fun `version 2 keeps its accounts and gains notification state`() = runBlocking {
+        create("older.db", version = 2)
+        val database = Room.databaseBuilder<TrombaDatabase>(context, "older.db")
+            .setDriver(AndroidSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+        assertEquals(listOf("Me"), database.accounts().all().first().map { it.displayName })
+        database.delivery().saveAnnounced("k", "[]")
+        assertEquals("[]", database.delivery().announced("k"))
+        database.delivery().savePushed("k")
+        assertEquals(listOf("k"), database.delivery().pushed().first())
+        database.close()
+    }
 }
