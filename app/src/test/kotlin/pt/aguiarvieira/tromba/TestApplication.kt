@@ -47,17 +47,20 @@ import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.feature.notifications.BackgroundChecks
 
-/** The app with an invented server instead of the network. Robolectric has no Android Keystore either. */
+/** The app with an invented server instead of the network. */
 class TestApplication : TrombaApplication() {
-    override val overrides: List<Module> = listOf(
-        module {
-            single<LoginProvider> { FakeLogin }
-            single<BackendFactory> { FakeBackend().let { backend -> BackendFactory { backend } } }
-            single<SecretBox> { PlainSecretBox }
-            single<BackgroundChecks> { NoChecks }
-        }
-    )
+    override val overrides = fakes(FakeBackend())
 }
+
+/** Robolectric has no Android Keystore either. */
+internal fun fakes(backend: FediverseBackend): List<Module> = listOf(
+    module {
+        single<LoginProvider> { FakeLogin }
+        single<BackendFactory> { BackendFactory { backend } }
+        single<SecretBox> { PlainSecretBox }
+        single<BackgroundChecks> { NoChecks }
+    }
+)
 
 private object NoChecks : BackgroundChecks {
     override fun schedule(every: Duration?) = Unit
@@ -83,7 +86,7 @@ private object FakeLogin : LoginProvider {
     override suspend fun revoke(credentials: Credentials) = Unit
 }
 
-private class FakeBackend : FediverseBackend {
+internal open class FakeBackend : FediverseBackend {
     private val ana = Author(ProfileId("ana"), "ana@home.test", "Ana", avatarUrl = null)
     private val rui = Author(ProfileId("rui"), "rui@away.test", "Rui", avatarUrl = null, bot = true)
 

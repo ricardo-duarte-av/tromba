@@ -76,6 +76,7 @@ import pt.aguiarvieira.tromba.core.ui.ProvideNow
 import pt.aguiarvieira.tromba.core.ui.SharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.userMessage
 import pt.aguiarvieira.tromba.feature.about.AboutScreen
+import pt.aguiarvieira.tromba.feature.about.LicencesScreen
 import pt.aguiarvieira.tromba.feature.about.Terms
 import pt.aguiarvieira.tromba.feature.about.TermsScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
@@ -374,7 +375,10 @@ private fun rememberEntries(
                     )
                 }
             }
-            entry<Destination.About> { AboutScreen(onBack = navigator::back) }
+            entry<Destination.About> {
+                AboutScreen(onOpenLicences = { navigator.open(Destination.Licences) }, onBack = navigator::back)
+            }
+            entry<Destination.Licences> { LicencesScreen(R.raw.aboutlibraries, onBack = navigator::back) }
             entry<Destination.Compose> { compose ->
                 val terms = koinInject<Terms>()
                 val accepted by terms.accepted.collectAsStateWithLifecycle()

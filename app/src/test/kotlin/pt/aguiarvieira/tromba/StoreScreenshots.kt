@@ -1,0 +1,95 @@
+package pt.aguiarvieira.tromba
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import java.io.File
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.stopKoin
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Draws the pictures of the store listing into `app/build/screenshots`. Google Play wants 9:16 or 16:9. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = PHONE, application = ShowcaseApplication::class)
+class StoreScreenshots {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @After
+    fun tearDown() = stopKoin()
+
+    private fun save(name: String) {
+        rule.waitForIdle()
+        val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
+        val picture = rule.onRoot().captureToImage().asAndroidBitmap()
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun home() {
+        rule.signIn(FIRST_POST)
+        save("phone-1-home")
+    }
+
+    @Test
+    @Config(qualifiers = "w405dp-h720dp-night-480dpi")
+    fun thread() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText(FIRST_POST, substring = true).performClick()
+        rule.waitForText("That little boat")
+        save("phone-2-thread")
+    }
+
+    @Test
+    fun notifications() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText("Notifications").performClick()
+        rule.waitForText("Are you still coming")
+        save("phone-3-notifications")
+    }
+
+    @Test
+    fun composer() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithContentDescription("New post").performClick()
+        rule.waitForText("Post")
+        rule.onNode(hasSetTextAction()).performTextInput("Packing for the night train. Which book comes along?")
+        save("phone-4-composer")
+    }
+
+    @Test
+    fun profile() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText("Profile").performClick()
+        rule.waitForText("Baker, slow runner")
+        save("phone-5-profile")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h720dp-xhdpi")
+    fun tablet() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithText(FIRST_POST, substring = true).performClick()
+        rule.waitForText("That little boat")
+        save("tablet-1-thread")
+    }
+
+    private companion object {
+        const val FIRST_POST = "First light over the harbour"
+    }
+}
+
+private const val PHONE = "w405dp-h720dp-480dpi"

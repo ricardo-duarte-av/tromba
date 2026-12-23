@@ -1,6 +1,5 @@
 package pt.aguiarvieira.tromba
 
-import android.content.Intent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,20 +21,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.core.net.toUri
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.tromba.core.model.PostId
-import pt.aguiarvieira.tromba.feature.about.Terms
 import pt.aguiarvieira.tromba.feature.notifications.NotificationTarget
 
 @RunWith(RobolectricTestRunner::class)
@@ -55,24 +49,7 @@ class AppShellTest {
         rule.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun signIn(acceptTerms: Boolean = true) {
-        if (acceptTerms) GlobalContext.get().get<Terms>().accept()
-        waitForText("Welcome to Tromba")
-        rule.onNode(hasSetTextAction()).performTextInput("@ana@home.test")
-        rule.onNodeWithText("Continue").performClick()
-        val shadow = shadowOf(rule.activity)
-        rule.waitUntil(10_000) {
-            // Unlike looking for a node, reading the shadow does not let the main thread run.
-            rule.waitForIdle()
-            shadow.peekNextStartedActivity()?.dataString == "https://home.test/authorize"
-        }
-        val callback = Intent(Intent.ACTION_VIEW, "${rule.activity.packageName}://oauth?code=1".toUri())
-        rule.activityRule.scenario.onActivity { it.startActivityForNewIntent(callback) }
-        waitForText("Boosted by a friend")
-    }
-
-    private fun MainActivity.startActivityForNewIntent(intent: Intent) =
-        InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(this, intent)
+    private fun signIn(acceptTerms: Boolean = true) = rule.signIn("Boosted by a friend", acceptTerms)
 
     @Test
     fun `rejects an address that cannot be a server`() {
@@ -305,6 +282,21 @@ class AppShellTest {
         rule.onNodeWithText("I agree").performScrollTo().performClick()
         waitForText("Post")
         rule.onNodeWithText("Before you post").assertDoesNotExist()
+    }
+
+    @Test
+    fun `lists the libraries with their licences`() {
+        signIn()
+        rule.onNodeWithText("Profile").performClick()
+        waitForText("About ana")
+        rule.onNode(hasContentDescription("More actions") and !hasAnyAncestor(hasScrollAction())).performClick()
+        rule.onNodeWithText("About Tromba").performClick()
+        waitForText("Open-source licences")
+        rule.onNodeWithText("Open-source licences").performScrollTo().performClick()
+        rule.waitForText("Apache License")
+        rule.onAllNodes(hasText("Apache License", substring = true)).onFirst().performClick()
+        // From the text of the licence itself, which has to be in the app.
+        rule.waitForText("TERMS AND CONDITIONS")
     }
 
     @Test

@@ -2,6 +2,8 @@
 
 package pt.aguiarvieira.tromba.feature.about
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +52,7 @@ private val links = listOf(
 )
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onOpenLicences: () -> Unit, onBack: () -> Unit) {
     val container = MaterialTheme.colorScheme.surfaceContainer
     val context = LocalContext.current
     val version = remember(context) {
@@ -83,21 +85,39 @@ fun AboutScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 Text(stringResource(R.string.about_version, version), Modifier.padding(bottom = 16.dp))
+                val count = links.size + 1
                 links.forEachIndexed { index, link ->
-                    SegmentedListItem(
-                        onClick = { uriHandler.openUri(link.url) },
-                        shapes = ListItemDefaults.segmentedShapes(index, links.size),
-                        supportingContent = link.detail?.let { { Text(stringResource(it)) } },
-                        trailingContent = {
-                            Icon(painterResource(TrombaIcons.OpenInBrowser), contentDescription = null)
-                        }
-                    ) {
-                        Text(stringResource(link.label))
+                    AboutRow(link.label, link.detail, index, count, TrombaIcons.OpenInBrowser) {
+                        uriHandler.openUri(link.url)
                     }
                 }
+                AboutRow(
+                    R.string.about_licences,
+                    R.string.about_licences_detail,
+                    index = links.size,
+                    count = count,
+                    onClick = onOpenLicences
+                )
             }
         }
     }
+}
+
+@Composable
+private fun AboutRow(
+    @StringRes label: Int,
+    @StringRes detail: Int?,
+    index: Int,
+    count: Int,
+    @DrawableRes icon: Int? = null,
+    onClick: () -> Unit
+) = SegmentedListItem(
+    onClick = onClick,
+    shapes = ListItemDefaults.segmentedShapes(index, count),
+    supportingContent = detail?.let { { Text(stringResource(it)) } },
+    trailingContent = icon?.let { { Icon(painterResource(it), contentDescription = null) } }
+) {
+    Text(stringResource(label))
 }
 
 /** Stands in front of the composer until the reader agrees. */

@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.gradlePlugin.aboutLibraries)
     implementation(libs.gradlePlugin.android)
     implementation(libs.gradlePlugin.kotlin)
     implementation(libs.gradlePlugin.compose)

@@ -7,5 +7,6 @@ android {
 }
 
 dependencies {
+    implementation(libs.aboutLibraries.core)
     implementation(libs.koin.android)
 }

@@ -8,6 +8,8 @@
     <string name="about_child_safety">Child safety standards</string>
     <string name="about_source">Source code</string>
     <string name="about_source_detail">Free software under the GPL 3.0</string>
+    <string name="about_licences">Open-source licences</string>
+    <string name="about_licences_detail">The libraries inside the app</string>
     <string name="about_problem">Report a problem with the app</string>
     <string name="terms_title">Before you post</string>
     <string name="terms_intro">What you post is public or shared with others. By posting with Tromba, you agree to its terms of use and to the rules of your server.</string>
