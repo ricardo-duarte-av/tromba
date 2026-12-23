@@ -38,6 +38,10 @@ PRIVATE
 
 You need an account on a Mastodon server. Tromba is an independent project and not affiliated with Mastodon gGmbH.
 
+## Graphics
+
+Icon and banner are in `graphics/`. Screenshots are still to be made.
+
 ## Category and contact
 
 Category **Social**. Privacy policy, terms and child safety standards: `docs/privacy.md`, `docs/terms.md` and
