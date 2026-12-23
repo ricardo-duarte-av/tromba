@@ -2,7 +2,6 @@ plugins {
     id("tromba.android.application")
     id("tromba.compose")
     id("tromba.serialization")
-    id("com.mikepenz.aboutlibraries.plugin.android")
 }
 
 fun git(vararg args: String): Provider<String> = providers.exec {
@@ -58,13 +57,6 @@ android {
                     else -> null
                 }
         }
-    }
-}
-
-// Writes R.raw.aboutlibraries: every library in the app with its licence.
-aboutLibraries {
-    collect {
-        configPath = file("../config/aboutlibraries")
     }
 }
 
