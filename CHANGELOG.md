@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.2.0
+
 - Tap a profile picture or banner to see it full screen
 
 ## 0.1.0
