@@ -3,12 +3,14 @@
 package pt.aguiarvieira.tromba.feature.profile
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -42,6 +44,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +64,8 @@ import pt.aguiarvieira.tromba.core.ui.LoadingPane
 import pt.aguiarvieira.tromba.core.ui.PersonMenu
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.RichText
+import pt.aguiarvieira.tromba.core.ui.sharedMedia
+import pt.aguiarvieira.tromba.core.ui.sharedMediaKey
 
 @get:StringRes
 private val Filter.label
@@ -171,7 +176,7 @@ fun ProfileScreen(
                 val feedState by feed.state.collectAsStateWithLifecycle()
                 PostFeed(feedState, feed, actions, padding, scrollToTop = scrollToTop) {
                     item(key = "header", contentType = "header") {
-                        Header(profile) {
+                        Header(profile, actions::openPicture) {
                             state.relationship?.let { FollowRow(it, state.changing, profile, viewModel::change) }
                         }
                     }
@@ -197,15 +202,20 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun Header(profile: ProfileUi, follow: @Composable () -> Unit) {
+private fun Header(
+    profile: ProfileUi,
+    onOpenPicture: (url: String, description: String, sharedKey: String) -> Unit,
+    follow: @Composable () -> Unit
+) {
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
             Box(Modifier.fillMaxWidth().aspectRatio(3f)) {
-                AsyncImage(
+                ProfilePicture(
                     profile.headerUrl,
-                    contentDescription = null,
-                    Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop
+                    stringResource(R.string.profile_banner, profile.author.handle),
+                    sharedMediaKey("banner"),
+                    onOpenPicture,
+                    Modifier.matchParentSize()
                 )
             }
         }
@@ -216,11 +226,12 @@ private fun Header(profile: ProfileUi, follow: @Composable () -> Unit) {
         ) {
             val shape = MaterialShapes.Cookie9Sided.toShape()
             Surface(Modifier.size(96.dp), shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                AsyncImage(
+                ProfilePicture(
                     profile.author.avatarUrl,
-                    contentDescription = null,
-                    Modifier.clip(shape),
-                    contentScale = ContentScale.Crop
+                    stringResource(R.string.profile_picture, profile.author.handle),
+                    sharedMediaKey("avatar"),
+                    onOpenPicture,
+                    Modifier.clip(shape)
                 )
             }
             Column(Modifier.weight(1f)) {
@@ -263,6 +274,27 @@ private fun Header(profile: ProfileUi, follow: @Composable () -> Unit) {
             if (profile.fields.isNotEmpty()) Fields(profile.fields)
         }
     }
+}
+
+/** Opens full screen when tapped. */
+@Composable
+private fun ProfilePicture(
+    url: String?,
+    description: String,
+    sharedKey: String,
+    onOpen: (url: String, description: String, sharedKey: String) -> Unit,
+    modifier: Modifier
+) {
+    if (url == null) return
+    AsyncImage(
+        url,
+        contentDescription = description,
+        modifier
+            .clickable(role = Role.Button) { onOpen(url, description, sharedKey) }
+            .sharedMedia(sharedKey)
+            .fillMaxSize(),
+        contentScale = ContentScale.Crop
+    )
 }
 
 @Composable

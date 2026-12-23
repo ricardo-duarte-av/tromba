@@ -21,6 +21,10 @@ class SharedMediaScope(
 /** Null where nothing is animated, such as in previews and tests. */
 val LocalSharedMediaScope = compositionLocalOf<SharedMediaScope?> { null }
 
+/** A key for [sharedMedia] that no other screen uses. @param name unique on this screen. */
+@Composable
+fun sharedMediaKey(name: String): String = "media:${LocalSharedMediaScope.current?.screen}:$name"
+
 /** Moves a picture between two screens that use the same [key]. */
 @Composable
 fun Modifier.sharedMedia(key: String): Modifier {

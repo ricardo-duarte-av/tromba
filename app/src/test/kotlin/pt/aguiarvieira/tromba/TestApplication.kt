@@ -147,9 +147,9 @@ internal open class FakeBackend : FediverseBackend {
     override suspend fun ownProfile() = profile(ana.id)
 
     override suspend fun profile(id: ProfileId) = Profile(
-        author = if (id == ana.id) ana else rui,
+        author = (if (id == ana.id) ana else rui).copy(avatarUrl = "https://home.test/avatar.png"),
         url = null,
-        headerUrl = null,
+        headerUrl = "https://home.test/banner.png",
         noteHtml = "<p>About ${id.value}</p>",
         fields = listOf(Profile.Field("Site", "<a href=\"https://home.test\">home.test</a>", verified = true)),
         posts = 12,

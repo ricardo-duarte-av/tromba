@@ -80,6 +80,21 @@ fun MediaScreen(session: Session, id: PostId, startIndex: Int, sharedKey: String
     }
 }
 
+/** Shows one picture full screen. @param sharedKey of the smaller one that was tapped. */
+@Composable
+fun PictureScreen(url: String, description: String, sharedKey: String, onClose: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+        Box {
+            ZoomableAsyncImage(
+                model = url,
+                contentDescription = description,
+                modifier = Modifier.sharedMedia(sharedKey).fillMaxSize()
+            )
+            Bar(title = "", onClose)
+        }
+    }
+}
+
 @Composable
 private fun Pages(media: List<MediaUi>, startIndex: Int, sharedKey: String, onClose: () -> Unit) {
     val pager = rememberPagerState(initialPage = startIndex.coerceIn(media.indices)) { media.size }

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_back">Back</string>
+    <string name="profile_picture">Profile picture of @%1$s</string>
+    <string name="profile_banner">Banner of @%1$s</string>
     <string name="profile_accounts">Accounts</string>
     <string name="profile_filters">Filters</string>
     <string name="profile_locked">Approves followers</string>

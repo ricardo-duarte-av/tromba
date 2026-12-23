@@ -44,6 +44,10 @@ sealed interface Destination : NavKey {
     @Serializable
     data class Media(val post: PostId, val index: Int, val sharedKey: String) : Destination
 
+    /** Like [Media], for a picture that belongs to no post, such as an avatar. */
+    @Serializable
+    data class Picture(val url: String, val description: String, val sharedKey: String) : Destination
+
     /** @property draft a saved draft to go on with, whatever its task was. */
     @Serializable
     data class Compose(val task: WritingTask = WritingTask.New, val draft: String? = null) : Destination

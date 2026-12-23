@@ -95,6 +95,7 @@ import pt.aguiarvieira.tromba.feature.notifications.Delivery
 import pt.aguiarvieira.tromba.feature.notifications.NotificationTarget
 import pt.aguiarvieira.tromba.feature.notifications.NotificationsScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
+import pt.aguiarvieira.tromba.feature.post.PictureScreen
 import pt.aguiarvieira.tromba.feature.post.ThreadScreen
 import pt.aguiarvieira.tromba.feature.profile.ProfileScreen
 import pt.aguiarvieira.tromba.feature.timeline.TimelineScreen
@@ -334,6 +335,11 @@ private fun rememberEntries(
                     MediaScreen(session, media.post, media.index, media.sharedKey, navigator::back)
                 }
             }
+            entry<Destination.Picture> { picture ->
+                WithSharedMedia(transitionScope, picture) {
+                    PictureScreen(picture.url, picture.description, picture.sharedKey, navigator::back)
+                }
+            }
             entry<Destination.Explore>(
                 metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoPostSelected() })
             ) {
@@ -450,6 +456,9 @@ private class NavigatingPostActions(
 
     override fun openMedia(post: PostId, index: Int, sharedKey: String) =
         navigator.open(Destination.Media(post, index, sharedKey))
+
+    override fun openPicture(url: String, description: String, sharedKey: String) =
+        navigator.open(Destination.Picture(url, description, sharedKey))
 
     override fun reply(post: PostId) = write(WritingTask.Reply(post))
 

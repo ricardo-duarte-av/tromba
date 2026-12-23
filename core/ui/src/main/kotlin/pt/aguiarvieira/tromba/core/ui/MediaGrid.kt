@@ -42,14 +42,13 @@ internal fun MediaGrid(
     modifier: Modifier = Modifier
 ) {
     var revealed by rememberSaveable { mutableStateOf(!hidden) }
-    val screen = LocalSharedMediaScope.current?.screen
     val ratio = if (media.size == 1) media[0].aspectRatio.coerceIn(TALLEST, WIDEST) else GRID_RATIO
     Box(
         modifier.fillMaxWidth().aspectRatio(ratio).clip(MaterialTheme.shapes.large),
         contentAlignment = Alignment.Center
     ) {
         val cell = @Composable { index: Int, cellModifier: Modifier ->
-            val key = "media:$screen:$rowKey:$index"
+            val key = sharedMediaKey("$rowKey:$index")
             MediaThumbnail(media[index], revealed, key, { onOpen(index, key) }, cellModifier.fillMaxSize())
         }
         // Mastodon sends up to four. Other servers allow more, which the viewer shows.

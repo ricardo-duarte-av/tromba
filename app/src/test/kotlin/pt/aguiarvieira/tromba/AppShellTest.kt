@@ -270,6 +270,19 @@ class AppShellTest {
     }
 
     @Test
+    fun `opens the picture and the banner of a profile`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("Profile of Rui")).onFirst().performClick()
+        waitForText("About rui")
+        listOf("Profile picture of @rui@away.test", "Banner of @rui@away.test").forEach { picture ->
+            rule.onNodeWithContentDescription(picture).performClick()
+            waitForDescription("Close")
+            rule.onNodeWithContentDescription("Close").performClick()
+            waitForText("About rui")
+        }
+    }
+
+    @Test
     fun `asks to accept the terms before the first post`() {
         signIn(acceptTerms = false)
         rule.onNodeWithContentDescription("New post").performClick()

@@ -52,6 +52,9 @@ interface PostActions {
     /** @param sharedKey see [sharedMedia]. */
     fun openMedia(post: PostId, index: Int, sharedKey: String)
 
+    /** Shows a picture that belongs to no post. */
+    fun openPicture(url: String, description: String, sharedKey: String)
+
     /** Who is signed in. */
     val reader: ProfileId
 
