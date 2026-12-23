@@ -90,7 +90,12 @@ class PersistenceTest {
         check(unread = 1, "5", "4", "3")
         assertEquals("4 was read elsewhere", listOf("5"), announced)
 
-        notifications.startPush(session, PushSubscription("https://push.test/1", "key", "auth"))
+        val subscription = PushSubscription("https://push.test/1", "key", "auth")
+        backend.canPush = false
+        notifications.startPush(session, subscription)
+        assertEquals(emptyList<String>(), notifications.pushed.first())
+        backend.canPush = true
+        notifications.startPush(session, subscription)
         assertEquals(listOf(session.account.key), notifications.pushed.first())
         accounts.signOut(session.account)
         assertEquals(emptyList<String>(), notifications.pushed.first())

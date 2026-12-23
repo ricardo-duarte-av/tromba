@@ -15,6 +15,7 @@ import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -309,15 +310,18 @@ class MastodonBackendTest {
 
     @Test
     fun `subscribes to push`() = runTest {
-        val backend = backend { json("{}") }
-        backend.pushTo(PushSubscription("https://push.test/1", "key", "secret"))
+        var answer = """{"id":1,"server_key":"abc"}"""
+        val backend = backend { json(answer) }
+        val subscription = PushSubscription("https://push.test/1", "key", "secret")
+        assertTrue(backend.pushTo(subscription))
         val body = (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
         assertTrue(
             """"endpoint":"https://push.test/1","keys":{"p256dh":"key","auth":"secret"},"standard":true""" in body
         )
         assertTrue(""""mention":true""" in body)
 
-        backend.pushTo(null)
+        answer = """{"id":1,"server_key":""}"""
+        assertFalse("a server without a key cannot push", backend.pushTo(subscription))
         assertEquals(HttpMethod.Delete, requests.last().method)
     }
 

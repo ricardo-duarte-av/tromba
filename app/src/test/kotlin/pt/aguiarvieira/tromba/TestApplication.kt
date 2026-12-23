@@ -222,7 +222,7 @@ private class FakeBackend : FediverseBackend {
         unread = 0
     }
 
-    override suspend fun pushTo(subscription: PushSubscription?) = Unit
+    override suspend fun pushTo(subscription: PushSubscription?) = true
 
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean) = Relationship(followedBy = accept)
 

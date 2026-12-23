@@ -81,8 +81,12 @@ public interface FediverseBackend {
     /** @param newestId from [NotificationGroup.newestId]. Everything up to it counts as read from now on. */
     public suspend fun markNotificationsRead(newestId: String)
 
-    /** Replaces the subscription of this sign-in, or ends it when [subscription] is null. */
-    public suspend fun pushTo(subscription: PushSubscription?)
+    /**
+     * Replaces the subscription of this sign-in, or ends it when [subscription] is null.
+     *
+     * @return whether pushes will come. Some servers accept a subscription without being set up to push.
+     */
+    public suspend fun pushTo(subscription: PushSubscription?): Boolean
 
     public suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship
 

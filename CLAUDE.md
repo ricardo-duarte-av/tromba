@@ -41,6 +41,8 @@ CI builds every push to `main` and publishes the APKs as a `build-N` pre-release
 - Home timeline: Room is the source of truth, with a custom cursor loader rather than Paging 3.
 - What the reader does goes through `Interactions`: it shows at once and is undone if the server refuses. Screens with
   their own copies of posts follow `PostCache.changes`.
+- A push only wakes the app: `NotificationRepository.check` then asks the server, the same as regular checks do. Use
+  `BackgroundChecks` for work outside the app, so that tests can replace it.
 - The composer writes to a `Draft`, saved whenever the screen stops and deleted once the server has the post.
 - After a database change, commit the new schema file from CI's `database-schemas` artifact and extend `MigrationTest`.
 - Tokens are encrypted with an Android Keystore key and never backed up.

@@ -268,24 +268,26 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         post<String>("api/v1/markers") { jsonBody(MarkersDto(MarkersDto.MarkerDto(newestId))) }
     }
 
-    override suspend fun pushTo(subscription: PushSubscription?) {
-        if (subscription == null) {
-            client.fetch<String> {
-                method = HttpMethod.Delete
-                serverUrl(credentials.host, "api/v1/push/subscription")
-                bearerAuth(credentials.accessToken)
-            }
-            return
+    override suspend fun pushTo(subscription: PushSubscription?): Boolean {
+        if (subscription != null) {
+            val body = PushDto(
+                PushDto.SubscriptionDto(
+                    subscription.endpoint,
+                    PushDto.KeysDto(subscription.publicKey, subscription.auth),
+                    standard = true
+                ),
+                PushDto.DataDto(policy = "all", alerts = Mapping.NOTIFICATIONS.keys.associateWith { true })
+            )
+            val accepted = post<PushAcceptedDto>("api/v1/push/subscription") { jsonBody(body) }
+            // Without a key to sign with, Mastodon takes the subscription but every push fails.
+            if (!accepted.serverKey.isNullOrBlank()) return true
         }
-        val body = PushDto(
-            PushDto.SubscriptionDto(
-                subscription.endpoint,
-                PushDto.KeysDto(subscription.publicKey, subscription.auth),
-                standard = true
-            ),
-            PushDto.DataDto(policy = "all", alerts = Mapping.NOTIFICATIONS.keys.associateWith { true })
-        )
-        post<String>("api/v1/push/subscription") { jsonBody(body) }
+        client.fetch<String> {
+            method = HttpMethod.Delete
+            serverUrl(credentials.host, "api/v1/push/subscription")
+            bearerAuth(credentials.accessToken)
+        }
+        return false
     }
 
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {

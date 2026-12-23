@@ -65,10 +65,10 @@ class NotificationRepository internal constructor(
     /** Keys of the accounts whose server pushes to this device. */
     val pushed: Flow<List<String>> = dao.pushed()
 
-    /** @throws BackendException when the server did not take it. */
+    /** Regular checks go on if the server turns out not to push. @throws BackendException when it did not answer. */
     suspend fun startPush(session: Session, subscription: PushSubscription) {
-        session.backend.pushTo(subscription)
-        dao.savePushed(session.account.key)
+        val works = session.backend.pushTo(subscription)
+        if (works) dao.savePushed(session.account.key) else pushStopped(session.account.key)
     }
 
     suspend fun stopPush(session: Session) {

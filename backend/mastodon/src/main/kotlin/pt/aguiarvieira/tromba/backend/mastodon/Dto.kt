@@ -259,6 +259,9 @@ internal data class PushDto(val subscription: SubscriptionDto, val data: DataDto
 }
 
 @Serializable
+internal data class PushAcceptedDto(@SerialName("server_key") val serverKey: String? = null)
+
+@Serializable
 internal data class HashtagDto(
     val name: String,
     val history: List<DayDto> = emptyList(),

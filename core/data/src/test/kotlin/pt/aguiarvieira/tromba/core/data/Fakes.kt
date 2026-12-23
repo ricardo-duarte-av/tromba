@@ -118,7 +118,12 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
 
     override suspend fun markNotificationsRead(newestId: String) = act("read $newestId")
 
-    override suspend fun pushTo(subscription: PushSubscription?) = act("push ${subscription?.endpoint}")
+    var canPush = true
+
+    override suspend fun pushTo(subscription: PushSubscription?): Boolean {
+        act("push ${subscription?.endpoint}")
+        return canPush
+    }
 
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {
         act("answer ${from.value} $accept")
