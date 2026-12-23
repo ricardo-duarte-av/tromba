@@ -221,8 +221,7 @@ private fun Header(
         }
         Row(
             Modifier.padding(horizontal = 16.dp).offset(y = (-40).dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.Bottom
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             val shape = MaterialShapes.Cookie9Sided.toShape()
             Surface(Modifier.size(96.dp), shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
@@ -234,7 +233,8 @@ private fun Header(
                     Modifier.clip(shape)
                 )
             }
-            Column(Modifier.weight(1f)) {
+            // Only the picture overlaps the banner, however large the text is.
+            Column(Modifier.weight(1f).padding(top = 44.dp)) {
                 RichText(profile.author.name, style = MaterialTheme.typography.headlineSmallEmphasized, maxLines = 2)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

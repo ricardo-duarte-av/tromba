@@ -140,7 +140,7 @@ private fun Rows(
                 start = contentPadding.calculateStartPadding(direction) + 8.dp,
                 end = contentPadding.calculateEndPadding(direction) + 8.dp,
                 top = contentPadding.calculateTopPadding(),
-                bottom = contentPadding.calculateBottomPadding() + 16.dp
+                bottom = contentPadding.calculateBottomPadding() + BUTTON_SPACE
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
@@ -226,3 +226,6 @@ private suspend fun LazyListState.scrollToTop() {
 private const val PREFETCH_DISTANCE = 10
 private const val JUMP_FROM = 6
 private val MAX_WIDTH = 640.dp
+
+/** Lets the last post scroll clear of a floating action button. */
+private val BUTTON_SPACE = 88.dp

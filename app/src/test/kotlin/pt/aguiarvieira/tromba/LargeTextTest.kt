@@ -2,9 +2,11 @@ package pt.aguiarvieira.tromba
 
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
@@ -35,6 +38,7 @@ import pt.aguiarvieira.tromba.core.ui.R as UiR
 import pt.aguiarvieira.tromba.feature.about.R as AboutR
 import pt.aguiarvieira.tromba.feature.explore.R as ExploreR
 import pt.aguiarvieira.tromba.feature.moderation.R as ModerationR
+import pt.aguiarvieira.tromba.feature.post.R as PostR
 import pt.aguiarvieira.tromba.feature.timeline.R as TimelineR
 
 /**
@@ -113,7 +117,12 @@ class LargeTextTest {
     @Test
     fun `reports with a rule`() {
         rule.signIn(FIRST_POST)
-        rule.onAllNodes(hasContentDescription(text(UiR.string.menu_more))).onFirst().performScrollTo().performClick()
+        rule.onNodeWithText(FIRST_POST, substring = true, useUnmergedTree = true)
+            .performTouchInput { click(Offset(10f, 10f)) }
+        rule.waitForText(text(PostR.string.thread_title))
+        val more = hasContentDescription(text(UiR.string.menu_more))
+        rule.waitUntil(10_000) { rule.onAllNodes(more).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(more).onFirst().performScrollTo().performClick()
         rule.onNodeWithText(text(UiR.string.menu_report)).performScrollTo().performClick()
         rule.waitForText(text(ModerationR.string.report_reason))
         rule.onNodeWithText(text(ModerationR.string.report_rules)).performScrollTo().performClick()
