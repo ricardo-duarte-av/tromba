@@ -20,6 +20,8 @@ import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.NewPost
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
+import pt.aguiarvieira.tromba.core.model.NotificationKind
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -184,6 +186,27 @@ private class FakeBackend : FediverseBackend {
     )
 
     override suspend fun report(report: Report) = Unit
+
+    private var unread = 2
+    private val notifications = listOf(
+        NotificationKind.FollowRequest to null,
+        NotificationKind.Mention to post("mention", rui, "<p>Hello Ana</p>"),
+        NotificationKind.Favourite to post("2", ana, "<p>With a picture</p>")
+    ).map { (kind, post) ->
+        val count = if (kind == NotificationKind.Favourite) 3 else 1
+        NotificationGroup("$kind", "$kind", kind, Clock.System.now(), listOf(rui), count, post)
+    }
+
+    override suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor?) =
+        Page(notifications.filter { !mentionsOnly || it.kind == NotificationKind.Mention }, next = null)
+
+    override suspend fun unreadNotifications(mentionsOnly: Boolean) = unread
+
+    override suspend fun markNotificationsRead(newestId: String) {
+        unread = 0
+    }
+
+    override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean) = Relationship(followedBy = accept)
 
     private var filters = emptyList<Filter>()
 

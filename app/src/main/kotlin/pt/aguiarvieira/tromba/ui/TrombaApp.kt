@@ -7,6 +7,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
@@ -34,9 +35,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
@@ -44,12 +51,15 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pt.aguiarvieira.tromba.R
 import pt.aguiarvieira.tromba.core.data.AccountRepository
 import pt.aguiarvieira.tromba.core.data.InteractionEvent
 import pt.aguiarvieira.tromba.core.data.Interactions
+import pt.aguiarvieira.tromba.core.data.NotificationRepository
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.SessionState
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
@@ -72,6 +82,7 @@ import pt.aguiarvieira.tromba.feature.moderation.FilterScreen
 import pt.aguiarvieira.tromba.feature.moderation.FiltersScreen
 import pt.aguiarvieira.tromba.feature.moderation.HideDialog
 import pt.aguiarvieira.tromba.feature.moderation.ReportScreen
+import pt.aguiarvieira.tromba.feature.notifications.NotificationsScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
 import pt.aguiarvieira.tromba.feature.post.ThreadScreen
 import pt.aguiarvieira.tromba.feature.profile.ProfileScreen
@@ -127,6 +138,7 @@ private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigat
     val interactions = koinInject<TimelineRepository>().interactions(session)
     val accounts = koinInject<AccountRepository>()
     LaunchedEffect(session.account.key) { accounts.refresh(session) }
+    val unread = unreadNotifications(session)
     val snackbars = remember { SnackbarHostState() }
     InteractionMessages(interactions, snackbars)
     NavigationSuiteScaffold(
@@ -140,7 +152,12 @@ private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigat
                     icon = {
                         Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null)
                     },
-                    label = { Text(stringResource(tab.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    label = { Text(stringResource(tab.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    badge = if (tab == TopLevelDestination.Notifications && unread > 0) {
+                        { UnreadBadge(unread) }
+                    } else {
+                        null
+                    }
                 )
             }
         }
@@ -153,6 +170,33 @@ private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigat
         }
     }
 }
+
+/** Checks once a minute, but only while the app is on screen. */
+@Composable
+private fun unreadNotifications(session: Session): Int {
+    val notifications = koinInject<NotificationRepository>()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(session.account.key, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                notifications.refreshUnread(session)
+                delay(1.minutes)
+            }
+        }
+    }
+    val unread by notifications.unread(session).collectAsStateWithLifecycle()
+    return unread
+}
+
+@Composable
+private fun UnreadBadge(count: Int) {
+    val description = pluralStringResource(R.plurals.unread_notifications, count, count)
+    Badge(Modifier.clearAndSetSemantics { contentDescription = description }) {
+        Text(if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString())
+    }
+}
+
+private const val MAX_BADGE = 99
 
 @Composable
 private fun Screens(
@@ -244,7 +288,11 @@ private fun rememberEntries(
                 }
             }
             entry<Destination.Explore> { PlaceholderScreen(TopLevelDestination.Explore) }
-            entry<Destination.Notifications> { PlaceholderScreen(TopLevelDestination.Notifications) }
+            entry<Destination.Notifications> {
+                WithSharedMedia(transitionScope) {
+                    NotificationsScreen(session, actions, navigator.reselected(TopLevelDestination.Notifications))
+                }
+            }
             entry<Destination.Profile> {
                 WithSharedMedia(transitionScope) {
                     ProfileScreen(

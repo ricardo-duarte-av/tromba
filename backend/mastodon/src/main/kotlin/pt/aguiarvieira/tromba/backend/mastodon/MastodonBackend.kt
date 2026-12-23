@@ -35,6 +35,7 @@ import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.NewPost
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -109,9 +110,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
 
                 else -> Unit
             }
-            cursor?.let { parseQueryString(it.value) }?.forEach { name, values ->
-                url.parameters[name] = values.last()
-            }
+            startAt(cursor)
         }
         return Page(statuses.map(mapping::timelineItem), response.nextCursor())
     }
@@ -231,6 +230,39 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         post<String>("api/v1/reports") { jsonBody(body) }
     }
 
+    override suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor?): Page<NotificationGroup> {
+        val query: HttpRequestBuilder.() -> Unit = {
+            url.parameters["limit"] = PAGE_SIZE
+            if (mentionsOnly) url.parameters["types[]"] = "mention"
+            startAt(cursor)
+        }
+        return try {
+            val (groups, response) = getWithResponse<NotificationGroupsDto>("api/v2/notifications", query)
+            Page(mapping.notifications(groups), response.nextCursor())
+        } catch (_: BackendException.NotFound) {
+            // Before Mastodon 4.3, and on most other servers.
+            val (single, response) = getWithResponse<List<NotificationDto>>("api/v1/notifications", query)
+            Page(single.mapNotNull(mapping::notification), response.nextCursor())
+        }
+    }
+
+    override suspend fun unreadNotifications(mentionsOnly: Boolean): Int = try {
+        getWithResponse<UnreadCountDto>("api/v2/notifications/unread_count") {
+            if (mentionsOnly) url.parameters["types[]"] = "mention"
+        }.first.count
+    } catch (_: BackendException.NotFound) {
+        0
+    }
+
+    override suspend fun markNotificationsRead(newestId: String) {
+        post<String>("api/v1/markers") { jsonBody(MarkersDto(MarkersDto.MarkerDto(newestId))) }
+    }
+
+    override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {
+        val answer = if (accept) "authorize" else "reject"
+        return mapping.relationship(post("api/v1/follow_requests/${from.value}/$answer"))
+    }
+
     override suspend fun filters(): List<Filter> = get<List<FilterDto>>("api/v2/filters").map(mapping::filter)
 
     override suspend fun saveFilter(filter: Filter, previous: Filter?) {
@@ -285,6 +317,10 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         const val PROCESSING_ATTEMPTS = 300
         val PROCESSING_INTERVAL = 1.seconds
     }
+}
+
+private fun HttpRequestBuilder.startAt(cursor: Cursor?) {
+    cursor?.let { parseQueryString(it.value) }?.forEach { name, values -> url.parameters[name] = values.last() }
 }
 
 internal fun HttpRequestBuilder.serverUrl(host: ServerHost, path: String) {

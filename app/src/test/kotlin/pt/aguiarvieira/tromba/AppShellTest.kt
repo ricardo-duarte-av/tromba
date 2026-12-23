@@ -268,6 +268,26 @@ class AppShellTest {
     }
 
     @Test
+    fun `shows notifications and accepts a follower`() {
+        signIn()
+        waitForDescription("2 new notifications")
+        rule.onNodeWithText("Notifications").performClick()
+        waitForText("Rui wants to follow you")
+        rule.onNodeWithText("Rui and 2 others favourited your post").assertExists()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasContentDescription("2 new notifications")).fetchSemanticsNodes().isEmpty()
+        }
+        rule.onNodeWithText("Accept").performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasText("Rui wants to follow you")).fetchSemanticsNodes().isEmpty()
+        }
+
+        rule.onNodeWithText("Mentions").performClick()
+        waitForText("Hello Ana")
+        rule.onNodeWithText("Rui and 2 others favourited your post").assertDoesNotExist()
+    }
+
+    @Test
     fun `adds, changes and deletes a filter`() {
         signIn()
         rule.onNodeWithText("Profile").performClick()

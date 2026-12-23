@@ -20,6 +20,8 @@ import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.Mention
 import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
+import pt.aguiarvieira.tromba.core.model.NotificationKind
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -129,6 +131,33 @@ internal class Mapping(private val handleDomain: String) {
             }
         }
     }
+
+    /** Leaves out kinds this app does not know. */
+    fun notifications(dto: NotificationGroupsDto): List<NotificationGroup> {
+        val accounts = dto.accounts.associateBy { it.id }
+        val statuses = dto.statuses.associateBy { it.id }
+        return dto.groups.mapNotNull { group ->
+            NotificationGroup(
+                key = group.key,
+                newestId = group.newestId.content,
+                kind = NOTIFICATIONS[group.type] ?: return@mapNotNull null,
+                at = instant(group.at) ?: Instant.DISTANT_PAST,
+                people = group.accountIds.mapNotNull { accounts[it] }.map(::author),
+                count = group.count,
+                post = group.statusId?.let { statuses[it] }?.let(::post)
+            )
+        }
+    }
+
+    fun notification(dto: NotificationDto): NotificationGroup? = NotificationGroup(
+        key = dto.id,
+        newestId = dto.id,
+        kind = NOTIFICATIONS[dto.type] ?: return null,
+        at = instant(dto.createdAt) ?: Instant.DISTANT_PAST,
+        people = listOfNotNull(dto.account).map(::author),
+        count = 1,
+        post = dto.status?.let(::post)
+    )
 
     fun author(dto: AccountDto): Author = Author(
         id = ProfileId(dto.id),
@@ -283,6 +312,22 @@ internal class Mapping(private val handleDomain: String) {
             "public" to FilterContext.Public,
             "thread" to FilterContext.Thread,
             "account" to FilterContext.Profile
+        )
+        val NOTIFICATIONS = mapOf(
+            "mention" to NotificationKind.Mention,
+            "quote" to NotificationKind.Quote,
+            "favourite" to NotificationKind.Favourite,
+            "reblog" to NotificationKind.Boost,
+            "follow" to NotificationKind.Follow,
+            "follow_request" to NotificationKind.FollowRequest,
+            "status" to NotificationKind.NewPost,
+            "poll" to NotificationKind.PollEnded,
+            "update" to NotificationKind.BoostedPostEdited,
+            "quoted_update" to NotificationKind.QuotedPostEdited,
+            "severed_relationships" to NotificationKind.LostRelationships,
+            "moderation_warning" to NotificationKind.ModerationWarning,
+            "admin.sign_up" to NotificationKind.SignUp,
+            "admin.report" to NotificationKind.Report
         )
     }
 }

@@ -24,6 +24,7 @@ import pt.aguiarvieira.tromba.feature.auth.LoginRedirect
 import pt.aguiarvieira.tromba.feature.auth.authModule
 import pt.aguiarvieira.tromba.feature.composer.composerModule
 import pt.aguiarvieira.tromba.feature.moderation.moderationModule
+import pt.aguiarvieira.tromba.feature.notifications.notificationsModule
 import pt.aguiarvieira.tromba.feature.post.postModule
 import pt.aguiarvieira.tromba.feature.profile.profileModule
 import pt.aguiarvieira.tromba.feature.timeline.timelineModule
@@ -40,7 +41,7 @@ open class TrombaApplication :
             androidContext(this@TrombaApplication)
             modules(
                 listOf(appModule, dataModule, authModule, timelineModule, postModule) +
-                    listOf(composerModule, profileModule, moderationModule) +
+                    listOf(composerModule, profileModule, moderationModule, notificationsModule) +
                     overrides
             )
         }

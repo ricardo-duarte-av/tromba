@@ -50,4 +50,7 @@ object TrombaIcons {
     val Quote = R.drawable.ic_format_quote
     val Drafts = R.drawable.ic_draft
     val Filter = R.drawable.ic_filter_alt
+    val PersonAdd = R.drawable.ic_person_add
+    val Moderation = R.drawable.ic_shield_person
+    val LinkOff = R.drawable.ic_link_off
 }

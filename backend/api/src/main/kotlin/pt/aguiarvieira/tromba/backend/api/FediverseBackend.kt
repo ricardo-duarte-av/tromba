@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.NewPost
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -62,6 +63,17 @@ public interface FediverseBackend {
     public suspend fun change(id: ProfileId, change: RelationshipChange, on: Boolean): Relationship
 
     public suspend fun report(report: Report)
+
+    /** Newest first. */
+    public suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor? = null): Page<NotificationGroup>
+
+    /** How many groups the reader has not seen yet, on any device. Servers stop counting at some point. */
+    public suspend fun unreadNotifications(mentionsOnly: Boolean): Int
+
+    /** @param newestId from [NotificationGroup.newestId]. Everything up to it counts as read from now on. */
+    public suspend fun markNotificationsRead(newestId: String)
+
+    public suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship
 
     public suspend fun filters(): List<Filter>
 

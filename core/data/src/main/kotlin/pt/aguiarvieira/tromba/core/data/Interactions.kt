@@ -87,6 +87,17 @@ class Interactions internal constructor(
         if (change != RelationshipChange.Follow) mutableEvents.send(InteractionEvent.Changed(change, on))
     }
 
+    /** @return whether the server took it. */
+    suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Boolean {
+        var answered = false
+        enqueue(from) {
+            val relationship = backend.answerFollowRequest(from, accept)
+            answered = true
+            posts.announce(AccountChange.OfRelationship(from, relationship))
+        }.join()
+        return answered
+    }
+
     /** @param draft identifies this post through every attempt, see [FediverseBackend.publish]. @return success. */
     suspend fun publish(post: NewPost, draft: String): Boolean {
         var published = false

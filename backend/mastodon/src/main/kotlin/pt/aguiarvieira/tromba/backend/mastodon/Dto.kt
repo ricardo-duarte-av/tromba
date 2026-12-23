@@ -2,6 +2,7 @@ package pt.aguiarvieira.tromba.backend.mastodon
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 
 // Mastodon-compatible servers omit or null many fields that Mastodon always sends. Only fields without which an object
 // is meaningless are required; everything else has a default.
@@ -214,6 +215,44 @@ internal data class QuoteDto(
     @SerialName("quoted_status") val quotedStatus: StatusDto? = null,
     @SerialName("quoted_status_id") val quotedStatusId: String? = null
 )
+
+@Serializable
+internal data class NotificationGroupsDto(
+    val accounts: List<AccountDto> = emptyList(),
+    val statuses: List<StatusDto> = emptyList(),
+    @SerialName("notification_groups") val groups: List<GroupDto> = emptyList()
+) {
+    /** @property newestId unlike every other ID a number, at least on Mastodon. */
+    @Serializable
+    data class GroupDto(
+        @SerialName("group_key") val key: String,
+        val type: String = "",
+        @SerialName("notifications_count") val count: Int = 1,
+        @SerialName("most_recent_notification_id") val newestId: JsonPrimitive,
+        @SerialName("latest_page_notification_at") val at: String? = null,
+        @SerialName("sample_account_ids") val accountIds: List<String> = emptyList(),
+        @SerialName("status_id") val statusId: String? = null
+    )
+}
+
+/** From servers that do not group. */
+@Serializable
+internal data class NotificationDto(
+    val id: String,
+    val type: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+    val account: AccountDto? = null,
+    val status: StatusDto? = null
+)
+
+@Serializable
+internal data class UnreadCountDto(val count: Int = 0)
+
+@Serializable
+internal data class MarkersDto(val notifications: MarkerDto) {
+    @Serializable
+    data class MarkerDto(@SerialName("last_read_id") val lastReadId: String)
+}
 
 @Serializable
 internal data class ContextDto(

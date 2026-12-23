@@ -29,6 +29,7 @@ import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
 import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
+import pt.aguiarvieira.tromba.core.model.NotificationKind
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostSource
@@ -227,6 +228,43 @@ class MastodonBackendTest {
                 """"poll":{"options":["A","B"],"expires_in":600,"multiple":false,"hide_totals":true}}""",
             (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
         )
+    }
+
+    @Test
+    fun `reads grouped notifications`() = runTest {
+        val backend = backend {
+            json(
+                """{"accounts":[{"id":"1","acct":"ana"},{"id":"2","acct":"rui@away.test"}],"statuses":[$FULL_STATUS],
+                    "notification_groups":[
+                    {"group_key":"f","type":"favourite","notifications_count":9,"most_recent_notification_id":196014,
+                     "sample_account_ids":["2","1"],"status_id":"full"},
+                    {"group_key":"x","type":"from_the_future","most_recent_notification_id":"3"}]}""",
+                HttpHeaders.Link to """<https://home.test/api/v2/notifications?max_id=7>; rel="next""""
+            )
+        }
+        val page = backend.notifications(mentionsOnly = true)
+        assertEquals("mention", requests.last().url.parameters["types[]"])
+        val group = page.items.single()
+        assertEquals(NotificationKind.Favourite, group.kind)
+        assertEquals("196014", group.newestId)
+        assertEquals(listOf("rui@away.test", "ana@short.test"), group.people.map { it.handle })
+        assertEquals("full", group.post?.id?.value)
+
+        backend.notifications(mentionsOnly = false, page.next)
+        assertEquals("7", requests.last().url.parameters["max_id"])
+    }
+
+    @Test
+    fun `reads single notifications from servers that do not group`() = runTest {
+        val backend = backend {
+            if ("/v2/" in it.url.encodedPath) {
+                respond("", HttpStatusCode.NotFound)
+            } else {
+                json("""[{"id":"5","type":"follow","account":{"id":"2","acct":"rui@away.test"}}]""")
+            }
+        }
+        assertEquals("5", backend.notifications(mentionsOnly = false).items.single().newestId)
+        assertEquals(0, backend.unreadNotifications(mentionsOnly = false))
     }
 
     @Test

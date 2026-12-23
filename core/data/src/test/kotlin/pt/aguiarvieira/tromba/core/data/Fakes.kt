@@ -13,6 +13,7 @@ import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.NewPost
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
@@ -102,6 +103,20 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     }
 
     override suspend fun report(report: Report) = act("report")
+
+    var notifications = Page(emptyList<NotificationGroup>(), next = null)
+    var unread = 0
+
+    override suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor?) = notifications
+
+    override suspend fun unreadNotifications(mentionsOnly: Boolean) = unread
+
+    override suspend fun markNotificationsRead(newestId: String) = act("read $newestId")
+
+    override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {
+        act("answer ${from.value} $accept")
+        return Relationship(followedBy = accept)
+    }
 
     override suspend fun filters(): List<Filter> = error("not used")
 

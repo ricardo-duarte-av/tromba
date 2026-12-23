@@ -82,6 +82,7 @@ interface PostActions {
  * One post in a list. [index] and [count] shape the corners of the group it belongs to.
  *
  * @param rowKey unique on the screen, because the same post can be there twice.
+ * @param header says why the post is here.
  * @param focused the post a thread is about: larger text that can be selected, and no click.
  */
 @Composable
@@ -92,11 +93,13 @@ fun PostCard(
     count: Int,
     actions: PostActions,
     modifier: Modifier = Modifier,
-    focused: Boolean = false
+    focused: Boolean = false,
+    header: (@Composable () -> Unit)? = null
 ) {
     val shape = ListItemDefaults.segmentedShapes(index, count).shape
     val content = @Composable {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            header?.invoke()
             post.boostedBy?.let { BoostedBy(it) }
             PostBody(post, rowKey, actions, focused = focused)
         }

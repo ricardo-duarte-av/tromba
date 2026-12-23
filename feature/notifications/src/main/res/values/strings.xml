@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_all">All</string>
+    <string name="notifications_mentions">Mentions</string>
+    <string name="notifications_empty">No notifications yet</string>
+    <string name="notifications_load_older">Load older notifications</string>
+    <string name="notification_new">New</string>
+    <string name="notification_someone">Someone</string>
+    <string name="notification_accept">Accept</string>
+    <string name="notification_decline">Decline</string>
+    <string name="notification_open_profile">Profile of %1$s</string>
+    <string name="notification_mention">%1$s mentioned you</string>
+    <string name="notification_quote">%1$s quoted you</string>
+    <string name="notification_new_post">New post by %1$s</string>
+    <string name="notification_follow_request">%1$s wants to follow you</string>
+    <string name="notification_favourite">%1$s favourited your post</string>
+    <string name="notification_boost">%1$s boosted your post</string>
+    <string name="notification_follow">%1$s followed you</string>
+    <string name="notification_sign_up">%1$s signed up on your server</string>
+    <plurals name="notification_favourite_more">
+        <item quantity="one">%1$s and %2$d other favourited your post</item>
+        <item quantity="other">%1$s and %2$d others favourited your post</item>
+    </plurals>
+    <plurals name="notification_boost_more">
+        <item quantity="one">%1$s and %2$d other boosted your post</item>
+        <item quantity="other">%1$s and %2$d others boosted your post</item>
+    </plurals>
+    <plurals name="notification_follow_more">
+        <item quantity="one">%1$s and %2$d other followed you</item>
+        <item quantity="other">%1$s and %2$d others followed you</item>
+    </plurals>
+    <plurals name="notification_sign_up_more">
+        <item quantity="one">%1$s and %2$d other signed up on your server</item>
+        <item quantity="other">%1$s and %2$d others signed up on your server</item>
+    </plurals>
+    <string name="notification_own_poll">Your poll has ended</string>
+    <string name="notification_poll">A poll you voted in has ended</string>
+    <string name="notification_boosted_edited">%1$s edited a post you boosted</string>
+    <string name="notification_quoted_edited">%1$s edited a post you quoted</string>
+    <string name="notification_lost">You lost some follows or followers, because of a block or a decision by moderators. Your server\'s website has the details.</string>
+    <string name="notification_warning">The moderators of your server sent you a warning. Your server\'s website has the details.</string>
+    <string name="notification_report">%1$s sent a report to the moderators</string>
+</resources>

@@ -1,0 +1,108 @@
+package pt.aguiarvieira.tromba.core.data
+
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
+
+class NotificationRepository internal constructor(private val timelines: TimelineRepository) {
+    private val counts = ConcurrentHashMap<String, MutableStateFlow<Int>>()
+
+    private fun count(session: Session) = counts.getOrPut(session.account.key) { MutableStateFlow(0) }
+
+    /** How many notifications the reader has not seen, on any device. */
+    fun unread(session: Session): StateFlow<Int> = count(session).asStateFlow()
+
+    /** Fine to fail: it is asked again soon. */
+    suspend fun refreshUnread(session: Session) {
+        try {
+            count(session).value = session.backend.unreadNotifications(mentionsOnly = false)
+        } catch (_: BackendException) {
+            // Keep the last count.
+        }
+    }
+
+    fun list(session: Session, mentionsOnly: Boolean): NotificationList =
+        NotificationList(session.backend, timelines.posts(session), mentionsOnly, count(session))
+}
+
+/** @property groups newest first, null until loaded. @property new how many of the first ones had not been seen. */
+data class NotificationsState(val groups: List<NotificationGroup>? = null, val next: Cursor? = null, val new: Int = 0)
+
+/** Loading throws [BackendException] and leaves the state as it was. */
+class NotificationList internal constructor(
+    private val backend: FediverseBackend,
+    private val posts: PostCache,
+    private val mentionsOnly: Boolean,
+    private val unread: MutableStateFlow<Int>
+) {
+    private val mutex = Mutex()
+    private val mutableState = MutableStateFlow(NotificationsState())
+    val state: StateFlow<NotificationsState> = mutableState.asStateFlow()
+
+    /** Shows the newest page. As the reader now sees everything, it also counts as read, except in a partial list. */
+    suspend fun refresh() = mutex.withLock {
+        val (page, new) = coroutineScope {
+            val new = async { backend.unreadNotifications(mentionsOnly) }
+            backend.notifications(mentionsOnly) to new.await()
+        }
+        page.items.forEach { group -> group.post?.let(posts::put) }
+        mutableState.value = NotificationsState(page.items, page.next, new)
+        if (mentionsOnly) return@withLock
+        unread.value = 0
+        val newest = page.items.firstOrNull()
+        if (new > 0 && newest != null) {
+            try {
+                backend.markNotificationsRead(newest.newestId)
+            } catch (_: BackendException) {
+                // They will count as new once more.
+            }
+        }
+    }
+
+    suspend fun loadOlder() = mutex.withLock {
+        val cursor = mutableState.value.next ?: return@withLock
+        val page = backend.notifications(mentionsOnly, cursor)
+        page.items.forEach { group -> group.post?.let(posts::put) }
+        mutableState.update { state ->
+            // A group that goes on across pages keeps its first, newest part.
+            state.copy(groups = (state.groups.orEmpty() + page.items).distinctBy { it.key }, next = page.next)
+        }
+    }
+
+    /** For a follow request that has been answered. */
+    fun remove(key: String) = mutableState.update { state ->
+        state.copy(groups = state.groups?.filterNot { it.key == key })
+    }
+
+    /** Keeps posts in step with what the reader does, on this screen or another. Never returns. */
+    suspend fun followChanges(): Nothing = posts.changes.collect { change ->
+        mutableState.update { state -> state.copy(groups = state.groups?.after(change)) }
+    }
+}
+
+private fun List<NotificationGroup>.after(change: AccountChange): List<NotificationGroup> = when (change) {
+    is AccountChange.OfPost -> map {
+        val post = it.post
+        if (post?.id == change.id) it.copy(post = change.transform(post)) else it
+    }
+
+    is AccountChange.Deleted -> filterNot { it.post?.id == change.id }
+
+    is AccountChange.Published -> this
+
+    is AccountChange.OfRelationship -> if (change.relationship.hidden) {
+        filterNot { group -> group.count == 1 && group.people.singleOrNull()?.id == change.person }
+    } else {
+        this
+    }
+}

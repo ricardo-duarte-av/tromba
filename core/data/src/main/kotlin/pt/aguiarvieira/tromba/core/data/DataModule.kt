@@ -29,4 +29,5 @@ val dataModule = module {
     }
     single { DraftRepository(get<TrombaDatabase>().drafts(), get()) }
     single { TimelineRepository(get<TrombaDatabase>().home(), get(), get()) }
+    single { NotificationRepository(get()) }
 }
