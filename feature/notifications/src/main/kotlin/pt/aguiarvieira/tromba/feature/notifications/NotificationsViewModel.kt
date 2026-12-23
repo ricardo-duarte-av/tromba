@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import org.unifiedpush.android.connector.keys.DefaultKeyManager
+import org.unifiedpush.android.connector.keys.KeyManager
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.NotificationRepository
 import pt.aguiarvieira.tromba.core.data.NotificationsState
@@ -164,6 +166,8 @@ val notificationsModule = module {
     }
     viewModel { DeliveryViewModel(get()) }
     single { Announcer(androidContext()) }
-    single { Delivery(androidContext(), get(), get(), get(), get()) }
+    // The one that PushService uses too.
+    single<KeyManager> { DefaultKeyManager(androidContext()) }
+    single { Delivery(androidContext(), get(), get(), get(), get(), get()) }
     single<BackgroundChecks> { WorkManagerChecks(androidContext()) }
 }

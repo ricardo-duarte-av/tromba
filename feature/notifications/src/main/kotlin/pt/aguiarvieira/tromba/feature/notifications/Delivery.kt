@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.unifiedpush.android.connector.UnifiedPush
+import org.unifiedpush.android.connector.keys.KeyManager
 import pt.aguiarvieira.tromba.core.data.AccountRepository
 import pt.aguiarvieira.tromba.core.data.NotificationRepository
 
@@ -21,7 +22,8 @@ class Delivery internal constructor(
     private val accounts: AccountRepository,
     private val notifications: NotificationRepository,
     private val checks: BackgroundChecks,
-    private val announcer: Announcer
+    private val announcer: Announcer,
+    private val keys: KeyManager
 ) {
     /** The server's push key by account, as of the last time [followAccounts] looked. */
     private var known: Map<String, String?>? = null
@@ -68,7 +70,7 @@ class Delivery internal constructor(
             .collect { current ->
                 known?.let { before ->
                     (before.keys - current.keys).forEach { gone ->
-                        UnifiedPush.unregister(context, gone)
+                        UnifiedPush.unregister(context, gone, keys)
                         announcer.clear(gone)
                     }
                     (current.keys - before.keys).forEach(checks::now)
@@ -108,7 +110,7 @@ class Delivery internal constructor(
     private suspend fun use(distributor: String?) {
         if (distributor == this.distributor) return
         if (this.distributor != null) {
-            UnifiedPush.removeDistributor(context)
+            UnifiedPush.removeDistributor(context, keys)
             accounts.sessions().forEach { notifications.stopPush(it) }
         }
         if (distributor != null) {
@@ -120,7 +122,9 @@ class Delivery internal constructor(
 
     private fun register(accounts: Map<String, String?>) {
         if (distributor == null) return
-        accounts.forEach { (key, pushKey) -> UnifiedPush.register(context, instance = key, vapid = pushKey) }
+        accounts.forEach { (key, pushKey) ->
+            UnifiedPush.register(context, instance = key, vapid = pushKey, keyManager = keys)
+        }
     }
 
     internal suspend fun reschedule() = checks.schedule(

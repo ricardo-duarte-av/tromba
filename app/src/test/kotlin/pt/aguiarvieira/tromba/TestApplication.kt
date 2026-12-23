@@ -5,6 +5,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import org.unifiedpush.android.connector.data.PublicKeySet
+import org.unifiedpush.android.connector.keys.KeyManager
 import pt.aguiarvieira.tromba.backend.api.BackendFactory
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.backend.api.Credentials
@@ -61,8 +63,28 @@ internal fun fakes(backend: FediverseBackend): List<Module> = listOf(
         single<BackendFactory> { BackendFactory { backend } }
         single<SecretBox> { PlainSecretBox }
         single<BackgroundChecks> { NoChecks }
+        single<KeyManager> { MemoryKeyManager() }
     }
 )
+
+/** Remembers which accounts have keys, without any keys. */
+private class MemoryKeyManager : KeyManager {
+    private val accounts = mutableSetOf<String>()
+
+    override fun generate(instance: String) {
+        accounts += instance
+    }
+
+    override fun exists(instance: String) = instance in accounts
+
+    override fun delete(instance: String) {
+        accounts -= instance
+    }
+
+    override fun getPublicKeySet(instance: String): PublicKeySet? = null
+
+    override fun decrypt(instance: String, sealed: ByteArray): ByteArray? = null
+}
 
 private object NoChecks : BackgroundChecks {
     override fun schedule(every: Duration?) = Unit
