@@ -68,5 +68,29 @@ internal fun List<TimelineEntry>.trimmed(limit: Int): List<TimelineEntry> {
     return take(cut + 1) + TimelineEntry.Gap((this[cut] as TimelineEntry.Item).next!!)
 }
 
+/** Returns this very list when nothing in it is affected. */
+internal fun List<TimelineEntry>.withChange(change: AccountChange, hidesPeople: Boolean): List<TimelineEntry> {
+    fun affects(entry: TimelineEntry) = entry is TimelineEntry.Item &&
+        when (change) {
+            is AccountChange.OfPost -> entry.item.post.id == change.id
+
+            is AccountChange.OfRelationship ->
+                hidesPeople && change.relationship.hidden &&
+                    (entry.item.post.author.id == change.person || entry.item.boostedBy?.id == change.person)
+        }
+    if (none(::affects)) return this
+    return when (change) {
+        is AccountChange.OfPost -> map {
+            if (it is TimelineEntry.Item && affects(it)) {
+                it.copy(item = it.item.copy(post = change.transform(it.item.post)))
+            } else {
+                it
+            }
+        }
+
+        is AccountChange.OfRelationship -> filterNot(::affects)
+    }
+}
+
 private fun List<TimelineEntry>.itemIds(): Set<PostId> =
     mapNotNullTo(mutableSetOf()) { (it as? TimelineEntry.Item)?.item?.id }

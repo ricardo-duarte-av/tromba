@@ -36,4 +36,11 @@ object TrombaIcons {
     val Accounts = R.drawable.ic_account_circle
     val More = R.drawable.ic_more_vert
     val Bot = R.drawable.ic_smart_toy
+    val Bookmark = R.drawable.ic_bookmark
+    val BookmarkFilled = R.drawable.ic_bookmark_filled
+    val Report = R.drawable.ic_flag
+    val Block = R.drawable.ic_block
+    val Mute = R.drawable.ic_volume_off
+    val Share = R.drawable.ic_share
+    val OpenInBrowser = R.drawable.ic_open_in_new
 }

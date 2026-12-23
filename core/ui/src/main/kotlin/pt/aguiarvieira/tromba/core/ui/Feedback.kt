@@ -35,6 +35,7 @@ val BackendException.userMessage: Int
         is BackendException.Offline -> R.string.error_offline
         is BackendException.SignedOut -> R.string.error_signed_out
         is BackendException.NotFound -> R.string.error_not_found
+        is BackendException.Rejected -> R.string.error_rejected
         is BackendException.RateLimited -> R.string.error_rate_limited
         else -> R.string.error_unexpected
     }

@@ -2,11 +2,15 @@
 
 package pt.aguiarvieira.tromba.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -20,10 +24,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,18 +44,29 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import pt.aguiarvieira.tromba.R
 import pt.aguiarvieira.tromba.core.data.AccountRepository
+import pt.aguiarvieira.tromba.core.data.InteractionEvent
+import pt.aguiarvieira.tromba.core.data.Interactions
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.SessionState
+import pt.aguiarvieira.tromba.core.data.TimelineRepository
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.ui.AuthorUi
 import pt.aguiarvieira.tromba.core.ui.LocalSharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.ProvideNow
 import pt.aguiarvieira.tromba.core.ui.SharedMediaScope
+import pt.aguiarvieira.tromba.core.ui.userMessage
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
+import pt.aguiarvieira.tromba.feature.moderation.HideDialog
+import pt.aguiarvieira.tromba.feature.moderation.ReportScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
 import pt.aguiarvieira.tromba.feature.post.ThreadScreen
 import pt.aguiarvieira.tromba.feature.profile.ProfileScreen
@@ -90,12 +109,18 @@ private fun Login(viewModel: LoginViewModel, onBack: (() -> Unit)?) {
 @Composable
 private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigator = rememberNavigator()) {
     val suite = rememberNavigationSuiteScaffoldState()
-    val fullScreen = navigator.top is Destination.Media || navigator.top == Destination.AddAccount
+    val fullScreen = when (navigator.top) {
+        is Destination.Media, is Destination.Report, Destination.AddAccount -> true
+        else -> false
+    }
     LaunchedEffect(fullScreen) { if (fullScreen) suite.hide() else suite.show() }
     val context = LocalContext.current
     val uriHandler = remember(context, navigator) {
         PostUriHandler(context) { navigator.open(Destination.Person(it)) }
     }
+    val interactions = koinInject<TimelineRepository>().interactions(session)
+    val snackbars = remember { SnackbarHostState() }
+    InteractionMessages(interactions, snackbars)
     NavigationSuiteScaffold(
         state = suite,
         navigationItems = {
@@ -113,7 +138,10 @@ private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigat
         }
     ) {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-            SharedTransitionLayout { Screens(session, login, navigator, this) }
+            Box {
+                SharedTransitionLayout { Screens(session, interactions, login, navigator, this) }
+                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
 }
@@ -121,6 +149,7 @@ private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigat
 @Composable
 private fun Screens(
     session: Session,
+    interactions: Interactions,
     login: LoginViewModel,
     navigator: Navigator,
     transitionScope: SharedTransitionScope
@@ -128,7 +157,7 @@ private fun Screens(
     val density = LocalDensity.current
     val scrim = HorizontalSharedAxisNavigationTransitions.scrimColor
     NavDisplay(
-        entries = rememberEntries(session, login, navigator, transitionScope),
+        entries = rememberEntries(session, interactions, login, navigator, transitionScope),
         sceneStrategies = listOf(rememberListDetailSceneStrategy()),
         transitionSpec = { HorizontalSharedAxisNavigationTransitions.forwardTransform() },
         popTransitionSpec = { HorizontalSharedAxisNavigationTransitions.backwardTransform() },
@@ -143,12 +172,31 @@ private fun Screens(
 @Composable
 private fun rememberEntries(
     session: Session,
+    interactions: Interactions,
     login: LoginViewModel,
     navigator: Navigator,
     transitionScope: SharedTransitionScope
 ): List<NavEntry<Destination>> {
-    val listActions = remember(navigator) { NavigatingPostActions(navigator, fromRoot = true) }
-    val actions = remember(navigator) { NavigatingPostActions(navigator, fromRoot = false) }
+    var hiding by remember { mutableStateOf<HideRequest?>(null) }
+    val reader = session.account.profileId
+    val listActions = remember(navigator, interactions) {
+        NavigatingPostActions(navigator, interactions, reader, ask = { hiding = it }, fromRoot = true)
+    }
+    val actions = remember(navigator, interactions) {
+        NavigatingPostActions(navigator, interactions, reader, ask = { hiding = it }, fromRoot = false)
+    }
+    hiding?.let { request ->
+        HideDialog(
+            handle = request.handle,
+            block = request.block,
+            onConfirm = {
+                hiding = null
+                val change = if (request.block) RelationshipChange.Block else RelationshipChange.Mute
+                interactions.change(request.person, change, on = true)
+            },
+            onDismiss = { hiding = null }
+        )
+    }
     val provider =
         entryProvider<Destination> {
             entry<Destination.Home>(
@@ -184,6 +232,9 @@ private fun rememberEntries(
                     )
                 }
             }
+            entry<Destination.Report> { report ->
+                ReportScreen(session, report.person, report.handle, report.post, onClose = navigator::back)
+            }
             entry<Destination.AddAccount> { Login(login, onBack = navigator::back) }
         }
     val entriesByTab =
@@ -209,7 +260,16 @@ private fun WithSharedMedia(scope: SharedTransitionScope, content: @Composable (
     CompositionLocalProvider(LocalSharedMediaScope provides shared, content = content)
 }
 
-private class NavigatingPostActions(private val navigator: Navigator, private val fromRoot: Boolean) : PostActions {
+/** Someone the reader is about to mute or block. */
+private data class HideRequest(val person: ProfileId, val handle: String, val block: Boolean)
+
+private class NavigatingPostActions(
+    private val navigator: Navigator,
+    private val interactions: Interactions,
+    override val reader: ProfileId,
+    private val ask: (HideRequest) -> Unit,
+    private val fromRoot: Boolean
+) : PostActions {
     override fun openPost(id: PostId) = open(Destination.Post(id))
 
     override fun openProfile(id: ProfileId) = open(Destination.Person(id))
@@ -217,6 +277,48 @@ private class NavigatingPostActions(private val navigator: Navigator, private va
     override fun openMedia(post: PostId, index: Int, sharedKey: String) =
         navigator.open(Destination.Media(post, index, sharedKey))
 
+    override fun mark(post: PostId, mark: PostMark, on: Boolean) {
+        interactions.mark(post, mark, on)
+    }
+
+    override fun vote(post: PostId, pollId: String, choices: List<Int>) {
+        interactions.vote(post, pollId, choices)
+    }
+
+    override fun mute(person: AuthorUi) = ask(HideRequest(person.id, person.handle, block = false))
+
+    override fun block(person: AuthorUi) = ask(HideRequest(person.id, person.handle, block = true))
+
+    override fun report(person: AuthorUi, post: PostId?) =
+        navigator.open(Destination.Report(person.id, person.handle, post))
+
     private fun open(destination: Destination) =
         if (fromRoot) navigator.openFromRoot(destination) else navigator.open(destination)
 }
+
+/** Shows how things went, on whatever screen the reader is by then. */
+@Composable
+private fun InteractionMessages(interactions: Interactions, snackbars: SnackbarHostState) {
+    val resources = LocalResources.current
+    LaunchedEffect(interactions, resources) {
+        interactions.events.collect { event ->
+            // Only the latest matters. Without this, messages would queue up for minutes while offline.
+            snackbars.currentSnackbarData?.dismiss()
+            launch { snackbars.showSnackbar(resources.getString(event.message)) }
+        }
+    }
+}
+
+@get:StringRes
+private val InteractionEvent.message
+    get() = when (this) {
+        is InteractionEvent.Failed -> reason.userMessage
+
+        InteractionEvent.Reported -> R.string.message_reported
+
+        is InteractionEvent.Changed -> when (change) {
+            RelationshipChange.Follow -> if (on) R.string.message_followed else R.string.message_unfollowed
+            RelationshipChange.Mute -> if (on) R.string.message_muted else R.string.message_unmuted
+            RelationshipChange.Block -> if (on) R.string.message_blocked else R.string.message_unblocked
+        }
+    }

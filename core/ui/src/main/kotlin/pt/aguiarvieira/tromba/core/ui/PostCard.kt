@@ -30,7 +30,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Visibility
 
@@ -50,6 +50,21 @@ interface PostActions {
 
     /** @param sharedKey see [sharedMedia]. */
     fun openMedia(post: PostId, index: Int, sharedKey: String)
+
+    /** Who is signed in. */
+    val reader: ProfileId
+
+    fun mark(post: PostId, mark: PostMark, on: Boolean)
+
+    fun vote(post: PostId, pollId: String, choices: List<Int>)
+
+    /** Asks for confirmation first, as do [block] and [report]. */
+    fun mute(person: AuthorUi)
+
+    fun block(person: AuthorUi)
+
+    /** @param post the post to report, or null for the person as a whole. */
+    fun report(person: AuthorUi, post: PostId?)
 }
 
 /**
@@ -122,12 +137,19 @@ internal fun PostBody(
                         actions.openMedia(post.id, index, key)
                     })
                 }
-                post.poll?.let { PollResults(it) }
+                post.poll?.let { poll ->
+                    // A quoted poll is only a preview. Voting happens on the post itself.
+                    if (poll.canVote && !compact) {
+                        PollVoting(poll, onVote = { actions.vote(post.id, poll.id, it) })
+                    } else {
+                        PollResults(poll)
+                    }
+                }
                 post.quote?.let { QuotedPost(it, rowKey, actions) }
                 post.card?.let { LinkCard(it) }
             }
         }
-        if (!compact) Counts(post)
+        if (!compact) PostToolbar(post, actions)
     }
 }
 
@@ -215,39 +237,6 @@ private fun VisibilityIcon(visibility: Visibility, tint: Color) {
 @Composable
 private fun SmallIcon(icon: Int, description: String, tint: Color) {
     Icon(painterResource(icon), description, Modifier.size(16.dp), tint = tint)
-}
-
-@Composable
-private fun Counts(post: PostUi) {
-    val active = MaterialTheme.colorScheme.primary
-    val inactive = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        Count(TrombaIcons.Reply, post.replies, stringResource(R.string.post_replies, post.replies), inactive)
-        Count(
-            TrombaIcons.Repeat,
-            post.boosts,
-            stringResource(R.string.post_boosts, post.boosts),
-            if (post.boosted) active else inactive
-        )
-        Count(
-            if (post.favourited) TrombaIcons.StarFilled else TrombaIcons.Star,
-            post.favourites,
-            stringResource(R.string.post_favourites, post.favourites),
-            if (post.favourited) active else inactive
-        )
-    }
-}
-
-@Composable
-private fun Count(icon: Int, value: String, description: String, tint: Color) {
-    Row(
-        Modifier.clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = tint)
-        Text(value, style = MaterialTheme.typography.labelLarge, color = tint)
-    }
 }
 
 @Composable

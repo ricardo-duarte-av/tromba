@@ -17,14 +17,15 @@ val dataModule = module {
             .build()
     }
     single<SecretBox> { KeystoreSecretBox() }
+    single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single {
         AccountRepository(
             dao = get<TrombaDatabase>().accounts(),
             secrets = get(),
             login = get(),
             backends = get(),
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            scope = get()
         )
     }
-    single { TimelineRepository(get<TrombaDatabase>().home()) }
+    single { TimelineRepository(get<TrombaDatabase>().home(), get()) }
 }

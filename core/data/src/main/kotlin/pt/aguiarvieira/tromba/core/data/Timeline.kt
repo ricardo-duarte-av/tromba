@@ -1,10 +1,12 @@
 package pt.aguiarvieira.tromba.core.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
@@ -25,6 +27,7 @@ class Timeline internal constructor(
     private val cache: TimelineCache?
 ) {
     private val mutex = Mutex()
+    private val saving = Mutex()
     private val state = MutableStateFlow<List<TimelineEntry>?>(null)
 
     val entries: StateFlow<List<TimelineEntry>?> = state.asStateFlow()
@@ -44,9 +47,24 @@ class Timeline internal constructor(
     }
 
     suspend fun fill(gap: TimelineEntry.Gap) = mutex.withLock {
-        val current = state.value.orEmpty()
-        if (gap !in current) return@withLock
-        update(current.withGapFilled(gap, backend.timeline(source, gap.cursor)))
+        if (gap !in state.value.orEmpty()) return@withLock
+        val page = backend.timeline(source, gap.cursor)
+        // Read again: the reader may have changed a post while the page was loading.
+        update(state.value.orEmpty().withGapFilled(gap, page))
+    }
+
+    /** Keeps the entries in step with what the reader does, on this screen or another. Never returns. */
+    suspend fun followChanges() {
+        // Someone's profile still shows their posts after muting them.
+        val hidesPeople = source !is TimelineSource.ProfilePosts
+        posts.changes.collect { change ->
+            val before = state.value ?: return@collect
+            val after = before.withChange(change, hidesPeople)
+            if (after !== before) {
+                state.value = after
+                persist()
+            }
+        }
     }
 
     suspend fun savePosition(position: ReadPosition) {
@@ -56,7 +74,12 @@ class Timeline internal constructor(
     private suspend fun update(entries: List<TimelineEntry>) {
         remember(entries)
         state.value = entries
-        cache?.save(entries)
+        persist()
+    }
+
+    /** Always writes the newest entries, whichever of several callers gets here last. */
+    private suspend fun persist() {
+        if (cache != null) saving.withLock { cache.save(state.value.orEmpty()) }
     }
 
     private fun remember(entries: List<TimelineEntry>) {
@@ -70,17 +93,23 @@ class Timeline internal constructor(
 
 /** Keeps one account's home timeline on the device. */
 internal class TimelineCache(private val dao: HomeDao, private val accountKey: String) {
-    suspend fun load(): List<TimelineEntry> = try {
-        dao.entries(accountKey).map { json.decodeFromString<TimelineEntry>(it) }
-    } catch (_: SerializationException) {
-        // Written by a version with an incompatible model. It is only a cache.
-        emptyList()
+    suspend fun load(): List<TimelineEntry> = withContext(Dispatchers.Default) {
+        try {
+            dao.entries(accountKey).map { json.decodeFromString<TimelineEntry>(it) }
+        } catch (_: SerializationException) {
+            // Written by a version with an incompatible model. It is only a cache.
+            emptyList()
+        }
     }
 
-    suspend fun save(entries: List<TimelineEntry>) = dao.replace(
-        accountKey,
-        entries.mapIndexed { index, entry -> HomeEntryRow(accountKey, index, json.encodeToString(entry)) }
-    )
+    suspend fun save(entries: List<TimelineEntry>) = withContext(Dispatchers.Default) {
+        dao.replace(
+            accountKey,
+            entries.mapIndexed { index, entry ->
+                HomeEntryRow(accountKey, index, json.encodeToString<TimelineEntry>(entry))
+            }
+        )
+    }
 
     suspend fun position(): ReadPosition? = dao.position(accountKey)?.let { ReadPosition(it.entryKey, it.offset) }
 

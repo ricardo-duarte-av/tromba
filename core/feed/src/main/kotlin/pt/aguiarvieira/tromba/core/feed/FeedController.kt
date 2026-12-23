@@ -56,6 +56,7 @@ class FeedController(
     private var converted = emptyMap<TimelineEntry, PostUi>()
 
     init {
+        scope.launch { timeline.followChanges() }
         scope.launch {
             val position = timeline.restore()
             // Only now, so that the first rows on screen already come with the right scroll position.

@@ -2,6 +2,8 @@ package pt.aguiarvieira.tromba
 
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -90,6 +92,52 @@ class AppShellTest {
             rule.onAllNodes(hasContentDescription("Close")).fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText("A red boat").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a favourite given in a thread shows in the timeline`() {
+        signIn()
+        rule.onNodeWithText("Boosted by a friend").performClick()
+        waitForText("A reply")
+        rule.onAllNodes(hasContentDescription("Favourite, 7 so far")).onFirst().performClick()
+        rule.onNodeWithContentDescription("Favourite, 8 so far").assertIsOn()
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Ana boosted")
+        rule.onNodeWithContentDescription("Favourite, 8 so far").assertIsOn()
+    }
+
+    @Test
+    fun `muting someone takes their posts away`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        rule.onNodeWithText("Mute @rui@away.test").performClick()
+        rule.onNodeWithText("Mute").performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasText("Boosted by a friend")).fetchSemanticsNodes().isEmpty()
+        }
+        rule.onNodeWithText("With a picture").assertIsDisplayed()
+    }
+
+    @Test
+    fun `reports a post`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        rule.onNodeWithText("Report…").performClick()
+        waitForText("Report a post by @rui@away.test")
+        rule.onNodeWithText("Send report").assertIsNotEnabled()
+        rule.onNodeWithText("It's spam").performClick()
+        rule.onNodeWithText("Send report").performClick()
+        waitForText("Report sent. Thank you.")
+        rule.onNodeWithText("Ana boosted").assertIsDisplayed()
+    }
+
+    @Test
+    fun `follows someone from their profile`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("Profile of Rui")).onFirst().performClick()
+        waitForText("Follows you")
+        rule.onNodeWithText("Follow").performClick()
+        waitForText("Following")
     }
 
     @Test

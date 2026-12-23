@@ -5,8 +5,18 @@
     <string name="post_show_content">Show post</string>
     <string name="post_hide_content">Hide post</string>
     <string name="post_replies">Replies: %1$s</string>
-    <string name="post_boosts">Boosts: %1$s</string>
-    <string name="post_favourites">Favourites: %1$s</string>
+    <string name="post_boost">Boost, %1$s so far</string>
+    <string name="post_favourite">Favourite, %1$s so far</string>
+    <string name="post_bookmark">Bookmark</string>
+    <string name="menu_more">More actions</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_open_browser">Open in browser</string>
+    <string name="menu_mute">Mute @%1$s</string>
+    <string name="menu_unmute">Unmute @%1$s</string>
+    <string name="menu_block">Block @%1$s</string>
+    <string name="menu_unblock">Unblock @%1$s</string>
+    <string name="menu_report">Report…</string>
+    <string name="poll_vote">Vote</string>
     <string name="post_quote_unavailable">This quoted post is not available</string>
     <string name="post_quote_nested">Quotes another post</string>
     <string name="visibility_unlisted">Unlisted</string>
@@ -32,6 +42,7 @@
     <string name="error_offline">Can\'t reach the server. Check your connection.</string>
     <string name="error_signed_out">The server no longer accepts this sign-in. Sign in again.</string>
     <string name="error_not_found">This isn\'t available any more.</string>
+    <string name="error_rejected">The server didn\'t allow this.</string>
     <string name="error_rate_limited">Too many requests. Wait a moment, then try again.</string>
     <string name="error_unexpected">The server gave an answer Tromba can\'t use. Try again later.</string>
 </resources>

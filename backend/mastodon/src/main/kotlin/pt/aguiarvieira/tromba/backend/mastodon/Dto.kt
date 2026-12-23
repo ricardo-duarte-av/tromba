@@ -97,11 +97,33 @@ internal data class PollDto(
     val multiple: Boolean = false,
     val expired: Boolean = false,
     @SerialName("expires_at") val expiresAt: String? = null,
+    val voted: Boolean = false,
     @SerialName("own_votes") val ownVotes: List<Int> = emptyList()
 ) {
     @Serializable
     data class OptionDto(val title: String, @SerialName("votes_count") val votesCount: Int? = null)
 }
+
+@Serializable
+internal data class VoteDto(val choices: List<Int>)
+
+@Serializable
+internal data class RelationshipDto(
+    val following: Boolean = false,
+    val requested: Boolean = false,
+    @SerialName("followed_by") val followedBy: Boolean = false,
+    val muting: Boolean = false,
+    val blocking: Boolean = false
+)
+
+@Serializable
+internal data class ReportDto(
+    @SerialName("account_id") val accountId: String,
+    @SerialName("status_ids") val statusIds: List<String>,
+    val comment: String,
+    val forward: Boolean,
+    val category: String
+)
 
 @Serializable
 internal data class CardDto(

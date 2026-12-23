@@ -3,10 +3,15 @@ package pt.aguiarvieira.tromba.backend.api
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.Relationship
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineItem
@@ -24,6 +29,17 @@ public interface FediverseBackend {
     public suspend fun timeline(source: TimelineSource, cursor: Cursor? = null): Page<TimelineItem>
 
     public suspend fun thread(id: PostId): PostThread
+
+    public suspend fun mark(id: PostId, mark: PostMark, on: Boolean)
+
+    /** @param choices indices into [Poll.options]. */
+    public suspend fun vote(pollId: String, choices: List<Int>): Poll
+
+    public suspend fun relationship(id: ProfileId): Relationship
+
+    public suspend fun change(id: ProfileId, change: RelationshipChange, on: Boolean): Relationship
+
+    public suspend fun report(report: Report)
 }
 
 /** What the server can do. UI must ask this instead of looking at server software or version. */
@@ -79,6 +95,9 @@ public sealed class BackendException(message: String, cause: Throwable? = null) 
     public class NotFound : BackendException("Not found")
 
     public class RateLimited : BackendException("Too many requests")
+
+    /** The server understood and said no: not allowed, or not valid. */
+    public class Rejected : BackendException("The server refused")
 
     /** The person declined, or the answer did not belong to this sign-in. */
     public class LoginRejected(reason: String) : BackendException(reason)

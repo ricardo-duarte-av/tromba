@@ -1,6 +1,8 @@
 package pt.aguiarvieira.tromba.core.data
 
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
@@ -9,11 +11,16 @@ import pt.aguiarvieira.tromba.backend.api.PendingLogin
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.Relationship
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -52,6 +59,29 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     override suspend fun timeline(source: TimelineSource, cursor: Cursor?) = pages.removeFirst()
 
     override suspend fun thread(id: PostId): PostThread = error("not used")
+
+    val calls = mutableListOf<String>()
+
+    /** Makes the next action wait for a decision: whether the server accepts it. */
+    var verdict: CompletableDeferred<Boolean>? = null
+
+    private suspend fun act(call: String) {
+        calls += call
+        if (verdict?.await() == false) throw BackendException.Rejected()
+    }
+
+    override suspend fun mark(id: PostId, mark: PostMark, on: Boolean) = act("$mark ${id.value} $on")
+
+    override suspend fun vote(pollId: String, choices: List<Int>): Poll = error("not used")
+
+    override suspend fun relationship(id: ProfileId) = Relationship()
+
+    override suspend fun change(id: ProfileId, change: RelationshipChange, on: Boolean): Relationship {
+        act("$change ${id.value} $on")
+        return Relationship(muting = change == RelationshipChange.Mute && on)
+    }
+
+    override suspend fun report(report: Report) = act("report")
 }
 
 internal object FakeSecretBox : SecretBox {

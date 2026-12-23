@@ -8,18 +8,22 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.Account
+import pt.aguiarvieira.tromba.core.data.AccountChange
 import pt.aguiarvieira.tromba.core.data.AccountRepository
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
 import pt.aguiarvieira.tromba.core.feed.FeedController
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.Relationship
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
@@ -33,6 +37,7 @@ import pt.aguiarvieira.tromba.core.ui.userMessage
 @Immutable
 internal data class ProfileUi(
     val author: AuthorUi,
+    val url: String?,
     val headerUrl: String?,
     val note: RichText,
     val fields: List<Field>,
@@ -48,6 +53,7 @@ private fun Profile.toUi(): ProfileUi {
     val emojis = author.emojis
     return ProfileUi(
         author = author.toUi(),
+        url = url,
         headerUrl = headerUrl,
         note = htmlRichText(noteHtml, emojis),
         fields = fields.map {
@@ -59,7 +65,13 @@ private fun Profile.toUi(): ProfileUi {
     )
 }
 
-internal data class ProfileState(val profile: ProfileUi? = null, val error: Int? = null)
+/** @property relationship null while unknown, and always for the reader. @property changing a follow is on its way. */
+internal data class ProfileState(
+    val profile: ProfileUi? = null,
+    val error: Int? = null,
+    val relationship: Relationship? = null,
+    val changing: Boolean = false
+)
 
 internal class ProfileViewModel(
     private val session: Session,
@@ -71,8 +83,26 @@ internal class ProfileViewModel(
 
     private val feeds = mutableMapOf<Filter, FeedController>()
 
+    private val interactions = timelines.interactions(session)
+
     init {
         load()
+        viewModelScope.launch {
+            timelines.posts(session).changes.collect { change ->
+                if (change is AccountChange.OfRelationship && change.person == id) {
+                    mutableState.update { it.copy(relationship = change.relationship) }
+                }
+            }
+        }
+    }
+
+    fun change(change: RelationshipChange, on: Boolean) {
+        if (mutableState.value.changing) return
+        mutableState.update { it.copy(changing = true) }
+        viewModelScope.launch {
+            interactions.change(id, change, on).join()
+            mutableState.update { it.copy(changing = false) }
+        }
     }
 
     /** Created when first shown, then kept so that switching back is instant. Main thread only. */
@@ -83,11 +113,21 @@ internal class ProfileViewModel(
     fun load() {
         mutableState.value = ProfileState()
         viewModelScope.launch {
-            mutableState.value = try {
+            try {
                 val profile = session.backend.profile(id)
-                ProfileState(withContext(Dispatchers.Default) { profile.toUi() })
+                val converted = withContext(Dispatchers.Default) { profile.toUi() }
+                mutableState.update { it.copy(profile = converted) }
             } catch (e: BackendException) {
-                ProfileState(error = e.userMessage)
+                mutableState.update { it.copy(error = e.userMessage) }
+            }
+        }
+        if (id == session.account.profileId) return
+        viewModelScope.launch {
+            try {
+                val relationship = session.backend.relationship(id)
+                mutableState.update { it.copy(relationship = relationship) }
+            } catch (_: BackendException) {
+                // The profile is still worth reading without a follow button.
             }
         }
     }

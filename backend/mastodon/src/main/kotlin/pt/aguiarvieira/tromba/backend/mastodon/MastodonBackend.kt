@@ -3,11 +3,15 @@ package pt.aguiarvieira.tromba.backend.mastodon
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
+import io.ktor.http.contentType
 import io.ktor.http.formUrlEncode
 import io.ktor.http.parseQueryString
 import kotlinx.coroutines.async
@@ -19,10 +23,15 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Page
+import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.Relationship
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -88,6 +97,66 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             post = mapping.post(post.await()),
             descendants = context.await().descendants.map(mapping::post)
         )
+    }
+
+    override suspend fun mark(id: PostId, mark: PostMark, on: Boolean) {
+        val action = when (mark) {
+            PostMark.Favourite -> if (on) "favourite" else "unfavourite"
+            PostMark.Boost -> if (on) "reblog" else "unreblog"
+            PostMark.Bookmark -> if (on) "bookmark" else "unbookmark"
+        }
+        // The answer is ignored: Mastodon undoes marks in the background, so it can still hold the old counts.
+        post<String>("api/v1/statuses/${id.value}/$action")
+    }
+
+    override suspend fun vote(pollId: String, choices: List<Int>): Poll =
+        mapping.poll(post("api/v1/polls/$pollId/votes") { jsonBody(VoteDto(choices)) })
+
+    override suspend fun relationship(id: ProfileId): Relationship {
+        val (relationships, _) = getWithResponse<List<RelationshipDto>>("api/v1/accounts/relationships") {
+            url.parameters["id[]"] = id.value
+        }
+        return mapping.relationship(relationships.firstOrNull() ?: throw BackendException.NotFound())
+    }
+
+    override suspend fun change(id: ProfileId, change: RelationshipChange, on: Boolean): Relationship {
+        val action = when (change) {
+            RelationshipChange.Follow -> if (on) "follow" else "unfollow"
+            RelationshipChange.Mute -> if (on) "mute" else "unmute"
+            RelationshipChange.Block -> if (on) "block" else "unblock"
+        }
+        return mapping.relationship(post("api/v1/accounts/${id.value}/$action"))
+    }
+
+    override suspend fun report(report: Report) {
+        val body = ReportDto(
+            accountId = report.person.value,
+            statusIds = report.posts.map { it.value },
+            comment = report.comment,
+            forward = report.forward,
+            category = when (report.reason) {
+                Report.Reason.Spam -> "spam"
+                Report.Reason.Illegal -> "legal"
+                Report.Reason.Rules -> "violation"
+                Report.Reason.Other -> "other"
+            }
+        )
+        post<String>("api/v1/reports") { jsonBody(body) }
+    }
+
+    private suspend inline fun <reified T> post(
+        path: String,
+        crossinline block: HttpRequestBuilder.() -> Unit = {}
+    ): T = client.fetch<T> {
+        method = HttpMethod.Post
+        serverUrl(credentials.host, path)
+        bearerAuth(credentials.accessToken)
+        block()
+    }.first
+
+    private inline fun <reified T> HttpRequestBuilder.jsonBody(body: T) {
+        contentType(ContentType.Application.Json)
+        setBody(body)
     }
 
     private suspend inline fun <reified T> get(path: String): T = getWithResponse<T>(path).first

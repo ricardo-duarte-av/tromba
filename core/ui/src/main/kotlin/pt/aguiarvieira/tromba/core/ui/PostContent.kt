@@ -13,11 +13,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +36,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,18 +47,59 @@ import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 internal fun PollResults(poll: PollUi, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         poll.options.forEach { PollOption(it) }
-        val votes = pluralStringResource(R.plurals.poll_votes, poll.votes, compactNumber(poll.votes))
-        val status = when {
-            poll.expired -> stringResource(R.string.poll_closed)
-            poll.expiresAt != null -> stringResource(R.string.poll_ends, poll.expiresAt.relative())
-            else -> null
-        }
-        Text(
-            listOfNotNull(votes, status).joinToString(" · "),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        PollStatus(poll)
     }
+}
+
+/** One choice, or several where the poll allows it. */
+@Composable
+internal fun PollVoting(poll: PollUi, onVote: (List<Int>) -> Unit, modifier: Modifier = Modifier) {
+    var chosen by rememberSaveable(poll.id) { mutableStateOf(emptyList<Int>()) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(if (poll.multiple) Modifier else Modifier.selectableGroup()) {
+            poll.options.forEachIndexed { index, option ->
+                val selected = index in chosen
+                val target = if (poll.multiple) {
+                    Modifier.toggleable(selected, role = Role.Checkbox) {
+                        chosen = if (it) chosen + index else chosen - index
+                    }
+                } else {
+                    Modifier.selectable(selected, role = Role.RadioButton) { chosen = listOf(index) }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).then(target).heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (poll.multiple) {
+                        Checkbox(selected, onCheckedChange = null)
+                    } else {
+                        RadioButton(selected, onClick = null)
+                    }
+                    RichText(option.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        FilledTonalButton(onClick = { onVote(chosen) }, enabled = chosen.isNotEmpty()) {
+            Text(stringResource(R.string.poll_vote))
+        }
+        PollStatus(poll)
+    }
+}
+
+@Composable
+private fun PollStatus(poll: PollUi) {
+    val votes = pluralStringResource(R.plurals.poll_votes, poll.votes, compactNumber(poll.votes))
+    val status = when {
+        poll.expired -> stringResource(R.string.poll_closed)
+        poll.expiresAt != null -> stringResource(R.string.poll_ends, poll.expiresAt.relative())
+        else -> null
+    }
+    Text(
+        listOfNotNull(votes, status).joinToString(" · "),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable

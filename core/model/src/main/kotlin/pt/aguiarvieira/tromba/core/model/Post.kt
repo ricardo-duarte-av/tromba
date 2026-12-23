@@ -83,6 +83,8 @@ public data class Poll(
     val multiple: Boolean,
     val expired: Boolean,
     val expiresAt: Instant?,
+    /** Also true for the reader's own polls, which they cannot vote in. */
+    val voted: Boolean = false,
     val ownVotes: List<Int> = emptyList()
 ) {
     /** @property votes null while the server hides results until the poll ends. */

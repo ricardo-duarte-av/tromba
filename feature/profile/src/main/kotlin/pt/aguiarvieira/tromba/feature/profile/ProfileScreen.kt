@@ -54,9 +54,11 @@ import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.feed.PostFeed
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter
 import pt.aguiarvieira.tromba.core.ui.ErrorPane
 import pt.aguiarvieira.tromba.core.ui.LoadingPane
+import pt.aguiarvieira.tromba.core.ui.PersonMenu
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.RichText
 
@@ -107,6 +109,29 @@ fun ProfileScreen(
                     }
                 },
                 actions = {
+                    state.profile?.let { profile ->
+                        PersonMenu(
+                            person = profile.author,
+                            url = profile.url,
+                            isReader = id == actions.reader,
+                            onMute = {
+                                if (state.relationship?.muting == true) {
+                                    viewModel.change(RelationshipChange.Mute, on = false)
+                                } else {
+                                    actions.mute(profile.author)
+                                }
+                            },
+                            onBlock = {
+                                if (state.relationship?.blocking == true) {
+                                    viewModel.change(RelationshipChange.Block, on = false)
+                                } else {
+                                    actions.block(profile.author)
+                                }
+                            },
+                            onReport = { actions.report(profile.author, post = null) },
+                            relationship = state.relationship
+                        )
+                    }
                     if (onAddAccount != null) {
                         IconButton(onClick = { showAccounts = true }) {
                             Icon(painterResource(TrombaIcons.Accounts), stringResource(R.string.profile_accounts))
@@ -128,7 +153,11 @@ fun ProfileScreen(
                 val feed = viewModel.feed(filter)
                 val feedState by feed.state.collectAsStateWithLifecycle()
                 PostFeed(feedState, feed, actions, padding, scrollToTop = scrollToTop) {
-                    item(key = "header", contentType = "header") { Header(profile) }
+                    item(key = "header", contentType = "header") {
+                        Header(profile) {
+                            state.relationship?.let { FollowRow(it, state.changing, profile, viewModel::change) }
+                        }
+                    }
                     item(key = "filter", contentType = "filter") { FilterPicker(filter, onSelect = { filter = it }) }
                 }
             }
@@ -151,7 +180,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun Header(profile: ProfileUi) {
+private fun Header(profile: ProfileUi, follow: @Composable () -> Unit) {
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
             Box(Modifier.fillMaxWidth().aspectRatio(3f)) {
@@ -205,6 +234,7 @@ private fun Header(profile: ProfileUi) {
             Modifier.padding(horizontal = 16.dp).offset(y = (-24).dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            follow()
             if (!profile.note.isEmpty) RichText(profile.note, style = MaterialTheme.typography.bodyLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(

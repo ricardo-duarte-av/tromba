@@ -7,4 +7,11 @@
     <string name="destination_profile">Profile</string>
     <string name="post_none_selected">Select a post</string>
     <string name="not_built_yet">Not built yet</string>
+    <string name="message_followed">Followed</string>
+    <string name="message_unfollowed">Unfollowed</string>
+    <string name="message_muted">Muted</string>
+    <string name="message_unmuted">Unmuted. Refresh to see their posts again.</string>
+    <string name="message_blocked">Blocked</string>
+    <string name="message_unblocked">Unblocked</string>
+    <string name="message_reported">Report sent. Thank you.</string>
 </resources>

@@ -12,6 +12,7 @@ import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.Visibility
 
@@ -70,6 +71,9 @@ internal class Mapping(private val handleDomain: String) {
         following = dto.followingCount
     )
 
+    fun relationship(dto: RelationshipDto): Relationship =
+        Relationship(dto.following, dto.requested, dto.followedBy, dto.muting, dto.blocking)
+
     private fun handle(acct: String): String = if ('@' in acct) acct else "$acct@$handleDomain"
 
     private fun emoji(dto: EmojiDto) = CustomEmoji(dto.shortcode, dto.url, dto.staticUrl ?: dto.url)
@@ -96,7 +100,7 @@ internal class Mapping(private val handleDomain: String) {
 
     private val AttachmentDto.SizeDto.isKnown get() = (width ?: 0.0) > 0 && (height ?: 0.0) > 0
 
-    private fun poll(dto: PollDto) = Poll(
+    fun poll(dto: PollDto) = Poll(
         id = dto.id,
         options = dto.options.map { Poll.Option(it.title, it.votesCount) },
         votes = dto.votesCount,
@@ -104,6 +108,7 @@ internal class Mapping(private val handleDomain: String) {
         multiple = dto.multiple,
         expired = dto.expired,
         expiresAt = instant(dto.expiresAt),
+        voted = dto.voted || dto.ownVotes.isNotEmpty(),
         ownVotes = dto.ownVotes
     )
 

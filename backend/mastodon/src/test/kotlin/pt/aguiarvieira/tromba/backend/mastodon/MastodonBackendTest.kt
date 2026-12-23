@@ -8,6 +8,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -20,7 +21,11 @@ import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
+import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.Visibility
@@ -117,11 +122,44 @@ class MastodonBackendTest {
     }
 
     @Test
+    fun `sends actions the way Mastodon expects them`() = runTest {
+        val backend = backend {
+            when {
+                "relationships" in it.url.encodedPath -> json("""[{"id":"7","following":true}]""")
+                "votes" in it.url.encodedPath -> json("""{"id":"p","voted":true,"own_votes":[1]}""")
+                "accounts" in it.url.encodedPath -> json("""{"id":"7","blocking":true}""")
+                else -> json("{}")
+            }
+        }
+        fun lastBody() = (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+
+        backend.mark(PostId("1"), PostMark.Boost, on = true)
+        assertEquals("POST /api/v1/statuses/1/reblog", requests.last().run { "${method.value} ${url.encodedPath}" })
+        backend.mark(PostId("1"), PostMark.Bookmark, on = false)
+        assertEquals("/api/v1/statuses/1/unbookmark", requests.last().url.encodedPath)
+
+        assertTrue(backend.vote("p", listOf(1)).voted)
+        assertEquals("""{"choices":[1]}""", lastBody())
+
+        assertTrue(backend.relationship(ProfileId("7")).following)
+        assertEquals("7", requests.last().url.parameters["id[]"])
+        assertTrue(backend.change(ProfileId("7"), RelationshipChange.Block, on = true).hidden)
+        assertEquals("/api/v1/accounts/7/block", requests.last().url.encodedPath)
+
+        backend.report(Report(ProfileId("7"), listOf(PostId("1")), Report.Reason.Illegal, "why", forward = true))
+        assertEquals(
+            """{"account_id":"7","status_ids":["1"],"comment":"why","forward":true,"category":"legal"}""",
+            lastBody()
+        )
+    }
+
+    @Test
     fun `translates failures`() {
         fun failure(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
             assertThrows(BackendException::class.java) { runTest { backend(handler).ownProfile() } }
 
         assertTrue(failure { respond("", HttpStatusCode.Unauthorized) } is BackendException.SignedOut)
+        assertTrue(failure { respond("", HttpStatusCode.UnprocessableEntity) } is BackendException.Rejected)
         assertTrue(failure { respond("", HttpStatusCode.TooManyRequests) } is BackendException.RateLimited)
         assertTrue(failure { respond("", HttpStatusCode.BadGateway) } is BackendException.Unexpected)
         assertTrue(failure { throw IOException("down") } is BackendException.Offline)

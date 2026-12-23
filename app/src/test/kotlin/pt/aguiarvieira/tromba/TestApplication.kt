@@ -18,10 +18,14 @@ import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
+import pt.aguiarvieira.tromba.core.model.Relationship
+import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -125,6 +129,20 @@ private object FakeBackend : FediverseBackend {
         TimelineSource.Local -> Page(listOf(TimelineItem(PostId("l"), post("l", ana, "<p>Local news</p>"))), null)
         else -> Page(posts.takeLast(1), next = null)
     }
+
+    override suspend fun mark(id: PostId, mark: PostMark, on: Boolean) = Unit
+
+    override suspend fun vote(pollId: String, choices: List<Int>): Poll = posts.firstNotNullOf { it.post.poll }
+
+    override suspend fun relationship(id: ProfileId) = Relationship(followedBy = true)
+
+    override suspend fun change(id: ProfileId, change: RelationshipChange, on: Boolean) = Relationship(
+        following = change == RelationshipChange.Follow && on,
+        muting = change == RelationshipChange.Mute && on,
+        blocking = change == RelationshipChange.Block && on
+    )
+
+    override suspend fun report(report: Report) = Unit
 
     override suspend fun thread(id: PostId) = PostThread(
         ancestors = emptyList(),

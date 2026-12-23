@@ -6,6 +6,16 @@
     <string name="profile_posts_count">%1$s posts</string>
     <string name="profile_followers_count">%1$s followers</string>
     <string name="profile_following_count">%1$s following</string>
+    <string name="profile_follow">Follow</string>
+    <string name="profile_following">Following</string>
+    <string name="profile_requested">Requested</string>
+    <string name="profile_unblock">Unblock</string>
+    <string name="profile_follows_you">Follows you</string>
+    <string name="profile_muted">Muted</string>
+    <string name="profile_unfollow_question">Stop following @%1$s?</string>
+    <string name="profile_withdraw_question">Withdraw your request to follow @%1$s?</string>
+    <string name="profile_unfollow">Unfollow</string>
+    <string name="profile_withdraw">Withdraw</string>
     <string name="profile_verified">Verified link</string>
     <string name="profile_filter_posts">Posts</string>
     <string name="profile_filter_replies">Replies</string>

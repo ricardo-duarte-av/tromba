@@ -36,7 +36,11 @@ data class PostUi(
     val boosts: String,
     val favourites: String,
     val boosted: Boolean,
-    val favourited: Boolean
+    val favourited: Boolean,
+    val bookmarked: Boolean,
+    val canBoost: Boolean,
+    /** Its web page, for sharing. */
+    val url: String?
 )
 
 @Immutable
@@ -62,7 +66,15 @@ data class MediaUi(
 )
 
 @Immutable
-data class PollUi(val options: List<Option>, val votes: Int, val expired: Boolean, val expiresAt: Instant?) {
+data class PollUi(
+    val id: String,
+    val options: List<Option>,
+    val votes: Int,
+    val expired: Boolean,
+    val expiresAt: Instant?,
+    val multiple: Boolean,
+    val canVote: Boolean
+) {
     /** @property share between 0 and 1, or null while results are hidden. */
     @Immutable
     data class Option(val title: RichText, val share: Float?, val percent: String?, val own: Boolean)
@@ -124,7 +136,10 @@ fun Post.toUi(boostedBy: Author? = null, nested: Boolean = false): PostUi {
         boosts = compactNumber(boosts),
         favourites = compactNumber(favourites),
         boosted = boosted,
-        favourited = favourited
+        favourited = favourited,
+        bookmarked = bookmarked,
+        canBoost = visibility == Visibility.Public || visibility == Visibility.Unlisted,
+        url = url
     )
 }
 
@@ -145,6 +160,7 @@ private fun Poll.toUi(post: Post): PollUi {
     // With several choices the shares are of people, not of votes. Not every server counts people.
     val total = if (multiple) voters ?: votes else votes
     return PollUi(
+        id = id,
         options = options.mapIndexed { index, option ->
             val share = option.votes?.let { if (total > 0) (it.toFloat() / total).coerceAtMost(1f) else 0f }
             PollUi.Option(
@@ -156,7 +172,9 @@ private fun Poll.toUi(post: Post): PollUi {
         },
         votes = votes,
         expired = expired,
-        expiresAt = expiresAt
+        expiresAt = expiresAt,
+        multiple = multiple,
+        canVote = !expired && !voted
     )
 }
 

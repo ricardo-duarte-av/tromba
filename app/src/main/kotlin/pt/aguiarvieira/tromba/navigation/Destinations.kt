@@ -35,6 +35,10 @@ sealed interface Destination : NavKey {
     @Serializable
     data class Media(val post: PostId, val index: Int, val sharedKey: String) : Destination
 
+    /** @property post null to report the person as a whole. */
+    @Serializable
+    data class Report(val person: ProfileId, val handle: String, val post: PostId?) : Destination
+
     @Serializable
     data object AddAccount : Destination
 }

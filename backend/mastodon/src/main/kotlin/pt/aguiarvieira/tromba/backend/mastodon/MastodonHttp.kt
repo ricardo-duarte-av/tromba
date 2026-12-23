@@ -61,6 +61,7 @@ internal inline fun <T> translatingErrors(block: () -> T): T = try {
 internal fun HttpResponse.toException(): BackendException = when (status) {
     HttpStatusCode.Unauthorized -> BackendException.SignedOut()
     HttpStatusCode.NotFound, HttpStatusCode.Gone -> BackendException.NotFound()
+    HttpStatusCode.Forbidden, HttpStatusCode.UnprocessableEntity -> BackendException.Rejected()
     HttpStatusCode.TooManyRequests -> BackendException.RateLimited()
     else -> BackendException.Unexpected("The server answered with status ${status.value}")
 }

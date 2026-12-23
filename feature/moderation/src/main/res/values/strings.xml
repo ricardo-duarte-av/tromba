@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mute_question">Mute @%1$s?</string>
+    <string name="mute_explanation">You won\'t see their posts. They won\'t know, and can still see yours.</string>
+    <string name="mute_confirm">Mute</string>
+    <string name="block_question">Block @%1$s?</string>
+    <string name="block_explanation">You won\'t see each other\'s posts and stop following each other. They may notice.</string>
+    <string name="block_confirm">Block</string>
+    <string name="cancel">Cancel</string>
+    <string name="report_title">Report</string>
+    <string name="report_back">Back</string>
+    <string name="report_person">Report @%1$s</string>
+    <string name="report_post">Report a post by @%1$s</string>
+    <string name="report_explanation">This goes to the moderators of your server, %1$s.</string>
+    <string name="report_reason">What is wrong?</string>
+    <string name="report_spam">It\'s spam</string>
+    <string name="report_illegal">It\'s illegal</string>
+    <string name="report_rules">It breaks the server\'s rules</string>
+    <string name="report_other">Something else</string>
+    <string name="report_comment">Anything the moderators should know?</string>
+    <string name="report_forward">Also tell the moderators of %1$s</string>
+    <string name="report_send">Send report</string>
+</resources>

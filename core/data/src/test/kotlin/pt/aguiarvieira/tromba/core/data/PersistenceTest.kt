@@ -41,7 +41,7 @@ class PersistenceTest {
         { credentials -> backends.getOrPut(credentials.accessToken) { FakeBackend(credentials.accessToken) } },
         scope
     )
-    private val timelines = TimelineRepository(database.home())
+    private val timelines = TimelineRepository(database.home(), scope)
 
     @After
     fun close() {

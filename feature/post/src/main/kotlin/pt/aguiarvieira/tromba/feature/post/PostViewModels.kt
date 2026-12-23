@@ -6,39 +6,51 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.core.data.AccountChange
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.ui.MediaUi
+import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.toUi
 import pt.aguiarvieira.tromba.core.ui.userMessage
 
 internal class ThreadViewModel(private val session: Session, private val id: PostId, timelines: TimelineRepository) :
     ViewModel() {
     private val cache = timelines.posts(session)
+    private val posts = MutableStateFlow(listOfNotNull(cache[id]))
     private val mutableState = MutableStateFlow(ThreadState())
     val state: StateFlow<ThreadState> = mutableState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            var converted = emptyMap<Post, PostUi>()
+            posts.map { posts ->
+                // After a favourite only one post differs, so the others are reused.
+                posts.associateWith { converted[it] ?: it.toUi() }.also { converted = it }.values.toList()
+            }.flowOn(Dispatchers.Default).collect { rows -> mutableState.update { it.copy(posts = rows) } }
+        }
+        viewModelScope.launch { cache.changes.collect(::follow) }
         load()
     }
 
     fun load() {
         mutableState.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
-            if (mutableState.value.posts.isEmpty()) cache[id]?.let { show(listOf(it)) }
             try {
                 val thread = session.backend.thread(id)
-                val posts = thread.ancestors + thread.post + thread.descendants
-                posts.forEach(cache::put)
-                show(posts)
+                val loaded = (thread.ancestors + thread.post + thread.descendants).distinctBy { it.id }
+                loaded.forEach(cache::put)
+                posts.value = loaded
                 mutableState.update { it.copy(loading = false) }
             } catch (e: BackendException) {
                 mutableState.update { it.copy(loading = false, error = e.userMessage) }
@@ -46,9 +58,15 @@ internal class ThreadViewModel(private val session: Session, private val id: Pos
         }
     }
 
-    private suspend fun show(posts: List<Post>) {
-        val converted = withContext(Dispatchers.Default) { posts.distinctBy { it.id }.map { it.toUi() } }
-        mutableState.update { it.copy(posts = converted) }
+    private fun follow(change: AccountChange) = posts.update { posts ->
+        when (change) {
+            is AccountChange.OfPost -> posts.map { if (it.id == change.id) change.transform(it) else it }
+
+            // The post this screen is about stays, or there would be nothing left to look at.
+            is AccountChange.OfRelationship -> posts.filterNot {
+                change.relationship.hidden && it.author.id == change.person && it.id != id
+            }
+        }
     }
 }
 
