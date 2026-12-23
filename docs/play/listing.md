@@ -40,8 +40,8 @@ You need an account on a Mastodon server. Tromba is an independent project and n
 
 ## Graphics
 
-Icon and banner are in `graphics/`. CI draws the screenshots on every push, with invented
-people and posts (`StoreScreenshots`): take them from the `store-screenshots` artifact of a run.
+Everything to upload is in `graphics/`. CI draws the screenshots on every push, with invented people and posts
+(`StoreScreenshots`). When the app looks different, copy new ones from the `store-screenshots` artifact of a run.
 
 ## Category and contact
 
