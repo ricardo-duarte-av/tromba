@@ -275,8 +275,8 @@ class AppShellTest {
         // The one in the top bar. Every post has its own.
         rule.onNode(hasContentDescription("More actions") and !hasAnyAncestor(hasScrollAction())).performClick()
         rule.onNodeWithText("Filters").performClick()
-        waitForText("New filter")
-        rule.onNodeWithText("New filter").performClick()
+        waitForDescription("New filter")
+        rule.onNodeWithContentDescription("New filter").performClick()
         waitForText("Name")
         rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Sports")
         rule.onNodeWithText("Save filter").assertIsNotEnabled()
@@ -295,7 +295,7 @@ class AppShellTest {
         waitForDescription("Delete filter")
         rule.onNodeWithContentDescription("Delete filter").performClick()
         rule.onNodeWithText("Delete").performClick()
-        waitForText("New filter")
+        waitForDescription("New filter")
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Sports")).fetchSemanticsNodes().isEmpty() }
     }
 

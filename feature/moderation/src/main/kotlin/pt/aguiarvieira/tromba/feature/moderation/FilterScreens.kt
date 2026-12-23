@@ -91,7 +91,8 @@ fun FiltersScreen(session: Session, onOpen: (String?) -> Unit, onBack: () -> Uni
             if (state.filters != null) {
                 ExtendedFloatingActionButton(
                     onClick = { onOpen(null) },
-                    icon = { Icon(painterResource(TrombaIcons.Add), contentDescription = null) },
+                    // Screen readers only get this one: the button hides its text from them.
+                    icon = { Icon(painterResource(TrombaIcons.Add), stringResource(R.string.filters_add)) },
                     text = { Text(stringResource(R.string.filters_add)) }
                 )
             }
