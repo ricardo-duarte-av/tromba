@@ -17,7 +17,14 @@ concurrency:
 # Every push: check + build. Push to main: also a build-N pre-release. Tag v*: also a full release.
 jobs:
   check:
-    name: ktlint, lint, tests
+    name: ${{ matrix.name }}
+    # Side by side, because neither needs the other.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: lint, tasks: ktlintCheck lint }
+          - { name: tests, tasks: test }
     # Pushes already cover branches in this repository, so pull_request only needs to run for forks.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
@@ -31,11 +38,11 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew ktlintCheck lint test --continue
+      - run: ./gradlew ${{ matrix.tasks }} --continue
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: reports
+          name: reports-${{ matrix.name }}
           path: "**/build/reports/"
 
   build:
