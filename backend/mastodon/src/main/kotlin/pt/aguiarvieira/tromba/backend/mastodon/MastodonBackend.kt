@@ -335,7 +335,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         get<List<ListDto>>("api/v1/accounts/${person.value}/lists").map(mapping::list)
 
     override suspend fun saveList(id: String?, title: String, exclusive: Boolean): PersonList {
-        val list = client.fetch<ListDto> {
+        val (list) = client.fetch<ListDto> {
             method = if (id == null) HttpMethod.Post else HttpMethod.Put
             serverUrl(credentials.host, if (id == null) "api/v1/lists" else "api/v1/lists/$id")
             bearerAuth(credentials.accessToken)
