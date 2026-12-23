@@ -8,7 +8,7 @@ tag="$1"
 previous=$(git describe --tags --abbrev=0 --match 'v*' "$tag^" 2>/dev/null || true)
 range=${previous:+$previous..}$tag
 
-git log -1 --format=%b "$tag" | sed '/^Co-Authored-By:/d' |
+git log -1 --format=%b "$tag" | sed -E '/^(Co-Authored-By|Claude-Session):/d' |
   awk 'NF { line = line ? line " " $0 : $0; next } line { print line; print ""; line = "" } END { if (line) print line }' |
   sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
 echo
