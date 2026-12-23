@@ -1,6 +1,7 @@
 package pt.aguiarvieira.tromba
 
 import android.app.Application
+import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -31,7 +32,10 @@ import pt.aguiarvieira.tromba.feature.timeline.timelineModule
 
 open class TrombaApplication :
     Application(),
-    SingletonImageLoader.Factory {
+    SingletonImageLoader.Factory,
+    Configuration.Provider {
+    override val workManagerConfiguration = Configuration.Builder().build()
+
     /** Added last, so that tests can replace the network. */
     protected open val overrides: List<Module> = emptyList()
 

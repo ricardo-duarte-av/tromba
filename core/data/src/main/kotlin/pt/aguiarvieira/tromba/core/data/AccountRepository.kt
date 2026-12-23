@@ -1,5 +1,6 @@
 package pt.aguiarvieira.tromba.core.data
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,7 +48,7 @@ class AccountRepository internal constructor(
     private val backends: BackendFactory,
     private val scope: CoroutineScope
 ) {
-    private val sessions = mutableMapOf<String, Pair<ByteArray, FediverseBackend>>()
+    private val sessions = ConcurrentHashMap<String, Pair<ByteArray, FediverseBackend>>()
 
     val accounts: Flow<List<Account>> = dao.all().map { rows -> rows.map { it.toAccount() }.sortedBy { it.handle } }
 
@@ -56,6 +57,9 @@ class AccountRepository internal constructor(
         .map { rows -> rows.firstNotNullOfOrNull { it.toSession() } }
         .map { if (it == null) SessionState.SignedOut else SessionState.Active(it) }
         .stateIn(scope, SharingStarted.Eagerly, SessionState.Loading)
+
+    /** Every account, for work in the background. */
+    suspend fun sessions(): List<Session> = dao.all().first().mapNotNull { it.toSession() }
 
     /** @return the page to open in a browser. */
     suspend fun beginLogin(address: ServerAddress, redirectUri: String): String {

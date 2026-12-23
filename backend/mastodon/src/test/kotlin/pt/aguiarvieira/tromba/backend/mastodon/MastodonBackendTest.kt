@@ -21,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.Credentials
+import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Filter
@@ -264,7 +265,21 @@ class MastodonBackendTest {
             }
         }
         assertEquals("5", backend.notifications(mentionsOnly = false).items.single().newestId)
-        assertEquals(0, backend.unreadNotifications(mentionsOnly = false))
+        assertEquals(null, backend.unreadNotifications(mentionsOnly = false))
+    }
+
+    @Test
+    fun `subscribes to push`() = runTest {
+        val backend = backend { json("{}") }
+        backend.pushTo(PushSubscription("https://push.test/1", "key", "secret"))
+        val body = (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+        assertTrue(
+            """"endpoint":"https://push.test/1","keys":{"p256dh":"key","auth":"secret"},"standard":true""" in body
+        )
+        assertTrue(""""mention":true""" in body)
+
+        backend.pushTo(null)
+        assertEquals(HttpMethod.Delete, requests.last().method)
     }
 
     @Test

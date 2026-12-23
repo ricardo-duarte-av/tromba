@@ -305,8 +305,8 @@ internal class Mapping(private val handleDomain: String) {
     private fun webUrl(value: String?): String? =
         value?.takeIf { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
 
-    private companion object {
-        val CONTEXTS = mapOf(
+    companion object {
+        private val CONTEXTS = mapOf(
             "home" to FilterContext.Home,
             "notifications" to FilterContext.Notifications,
             "public" to FilterContext.Public,

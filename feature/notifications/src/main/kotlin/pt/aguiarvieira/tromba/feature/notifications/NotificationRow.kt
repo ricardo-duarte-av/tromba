@@ -2,8 +2,6 @@
 
 package pt.aguiarvieira.tromba.feature.notifications
 
-import androidx.annotation.PluralsRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,8 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -84,6 +82,8 @@ internal fun NotificationRow(
 
 @Composable
 private fun Header(row: NotificationUi) {
+    val name = row.people.firstOrNull()?.name?.text?.text
+    val title = LocalResources.current.notificationTitle(row.kind, name, row.count, row.ownPost)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             painterResource(row.kind.icon),
@@ -91,7 +91,7 @@ private fun Header(row: NotificationUi) {
             Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.primary
         )
-        Text(row.title(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmallEmphasized)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmallEmphasized)
         if (row.isNew) {
             val description = stringResource(R.string.notification_new)
             Badge(Modifier.semantics { contentDescription = description })
@@ -153,47 +153,3 @@ private val NotificationKind.icon
         NotificationKind.ModerationWarning -> TrombaIcons.Moderation
         NotificationKind.Report -> TrombaIcons.Report
     }
-
-@Composable
-private fun NotificationUi.title(): String {
-    val name = people.firstOrNull()?.name?.text?.text ?: stringResource(R.string.notification_someone)
-
-    @Composable
-    fun grouped(@StringRes one: Int, @PluralsRes more: Int) = if (count > 1) {
-        pluralStringResource(more, count - 1, name, count - 1)
-    } else {
-        stringResource(one, name)
-    }
-    return when (kind) {
-        NotificationKind.Mention -> stringResource(R.string.notification_mention, name)
-
-        NotificationKind.Quote -> stringResource(R.string.notification_quote, name)
-
-        NotificationKind.NewPost -> stringResource(R.string.notification_new_post, name)
-
-        NotificationKind.FollowRequest -> stringResource(R.string.notification_follow_request, name)
-
-        NotificationKind.Favourite ->
-            grouped(R.string.notification_favourite, R.plurals.notification_favourite_more)
-
-        NotificationKind.Boost -> grouped(R.string.notification_boost, R.plurals.notification_boost_more)
-
-        NotificationKind.Follow -> grouped(R.string.notification_follow, R.plurals.notification_follow_more)
-
-        NotificationKind.SignUp -> grouped(R.string.notification_sign_up, R.plurals.notification_sign_up_more)
-
-        // Mastodon names the author of the poll as the person.
-        NotificationKind.PollEnded ->
-            stringResource(if (ownPost) R.string.notification_own_poll else R.string.notification_poll)
-
-        NotificationKind.BoostedPostEdited -> stringResource(R.string.notification_boosted_edited, name)
-
-        NotificationKind.QuotedPostEdited -> stringResource(R.string.notification_quoted_edited, name)
-
-        NotificationKind.LostRelationships -> stringResource(R.string.notification_lost)
-
-        NotificationKind.ModerationWarning -> stringResource(R.string.notification_warning)
-
-        NotificationKind.Report -> stringResource(R.string.notification_report, name)
-    }
-}

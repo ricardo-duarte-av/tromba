@@ -53,4 +53,5 @@ object TrombaIcons {
     val PersonAdd = R.drawable.ic_person_add
     val Moderation = R.drawable.ic_shield_person
     val LinkOff = R.drawable.ic_link_off
+    val Settings = R.drawable.ic_settings
 }

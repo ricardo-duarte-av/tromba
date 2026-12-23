@@ -246,6 +246,19 @@ internal data class NotificationDto(
 )
 
 @Serializable
+internal data class PushDto(val subscription: SubscriptionDto, val data: DataDto) {
+    /** @property standard asks for today's encryption instead of a draft of it. Older servers ignore it. */
+    @Serializable
+    data class SubscriptionDto(val endpoint: String, val keys: KeysDto, val standard: Boolean)
+
+    @Serializable
+    data class KeysDto(val p256dh: String, val auth: String)
+
+    @Serializable
+    data class DataDto(val policy: String, val alerts: Map<String, Boolean>)
+}
+
+@Serializable
 internal data class UnreadCountDto(val count: Int = 0)
 
 @Serializable
@@ -274,8 +287,12 @@ internal data class InstanceDto(
         @SerialName("timelines_access") val timelinesAccess: TimelinesAccessDto = TimelinesAccessDto(),
         val statuses: StatusesDto = StatusesDto(),
         @SerialName("media_attachments") val media: MediaRulesDto = MediaRulesDto(),
-        val polls: PollRulesDto = PollRulesDto()
+        val polls: PollRulesDto = PollRulesDto(),
+        val vapid: VapidDto = VapidDto()
     )
+
+    @Serializable
+    data class VapidDto(@SerialName("public_key") val publicKey: String? = null)
 
     @Serializable
     data class StatusesDto(

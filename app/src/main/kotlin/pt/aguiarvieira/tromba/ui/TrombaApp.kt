@@ -53,6 +53,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pt.aguiarvieira.tromba.R
@@ -82,6 +83,8 @@ import pt.aguiarvieira.tromba.feature.moderation.FilterScreen
 import pt.aguiarvieira.tromba.feature.moderation.FiltersScreen
 import pt.aguiarvieira.tromba.feature.moderation.HideDialog
 import pt.aguiarvieira.tromba.feature.moderation.ReportScreen
+import pt.aguiarvieira.tromba.feature.notifications.Delivery
+import pt.aguiarvieira.tromba.feature.notifications.NotificationTarget
 import pt.aguiarvieira.tromba.feature.notifications.NotificationsScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
 import pt.aguiarvieira.tromba.feature.post.ThreadScreen
@@ -92,9 +95,19 @@ import pt.aguiarvieira.tromba.navigation.Navigator
 import pt.aguiarvieira.tromba.navigation.TopLevelDestination
 import pt.aguiarvieira.tromba.navigation.rememberNavigator
 
+/** @param tapped the notification the reader came from, until [onNotificationOpened]. */
 @Composable
-fun TrombaApp(login: LoginViewModel) {
-    val state by koinInject<AccountRepository>().session.collectAsStateWithLifecycle()
+fun TrombaApp(login: LoginViewModel, tapped: NotificationTarget?, onNotificationOpened: () -> Unit) {
+    val accounts = koinInject<AccountRepository>()
+    val state by accounts.session.collectAsStateWithLifecycle()
+    val delivery = koinInject<Delivery>()
+    LaunchedEffect(delivery) { delivery.followAccounts() }
+    val active = (state as? SessionState.Active)?.session?.account?.key
+    LaunchedEffect(tapped, active) {
+        if (tapped == null || active == null || tapped.account == active) return@LaunchedEffect
+        val account = accounts.accounts.first().find { it.key == tapped.account }
+        if (account != null) accounts.switchTo(account) else onNotificationOpened()
+    }
     when (val session = state) {
         SessionState.Loading -> Surface(Modifier.fillMaxSize()) {}
 
@@ -102,7 +115,9 @@ fun TrombaApp(login: LoginViewModel) {
 
         is SessionState.Active -> ProvideNow {
             // Another account starts afresh: nothing on screen may mix two accounts.
-            key(session.session.account.key) { SignedIn(session.session, login) }
+            key(session.session.account.key) {
+                SignedIn(session.session, login, tapped.takeIf { it?.account == active }, onNotificationOpened)
+            }
         }
     }
 }
@@ -123,7 +138,19 @@ private fun Login(viewModel: LoginViewModel, onBack: (() -> Unit)?) {
 }
 
 @Composable
-private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigator = rememberNavigator()) {
+private fun SignedIn(
+    session: Session,
+    login: LoginViewModel,
+    tapped: NotificationTarget?,
+    onNotificationOpened: () -> Unit,
+    navigator: Navigator = rememberNavigator()
+) {
+    LaunchedEffect(tapped) {
+        if (tapped == null) return@LaunchedEffect
+        val destination = tapped.post?.let(Destination::Post) ?: tapped.person?.let(Destination::Person)
+        navigator.show(TopLevelDestination.Notifications, destination)
+        onNotificationOpened()
+    }
     val suite = rememberNavigationSuiteScaffoldState()
     val fullScreen = when (navigator.top) {
         is Destination.Media, is Destination.Report, is Destination.Compose -> true

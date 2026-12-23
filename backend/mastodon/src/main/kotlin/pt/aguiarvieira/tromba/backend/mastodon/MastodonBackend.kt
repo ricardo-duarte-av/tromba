@@ -31,6 +31,7 @@ import pt.aguiarvieira.tromba.backend.api.BackendFactory
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
@@ -76,6 +77,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             localTimeline = feeds.local != DISABLED,
             federatedTimeline = feeds.remote != DISABLED,
             blurFilters = instance.apiVersions.mastodon >= BLUR_FILTERS_VERSION,
+            pushKey = instance.configuration.vapid.publicKey?.trimEnd('=')?.takeIf(VAPID_KEY::matches),
             posting = mapping.postingRules(instance.configuration, defaultVisibility())
         )
     }
@@ -246,16 +248,36 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         }
     }
 
-    override suspend fun unreadNotifications(mentionsOnly: Boolean): Int = try {
+    override suspend fun unreadNotifications(mentionsOnly: Boolean): Int? = try {
         getWithResponse<UnreadCountDto>("api/v2/notifications/unread_count") {
             if (mentionsOnly) url.parameters["types[]"] = "mention"
         }.first.count
     } catch (_: BackendException.NotFound) {
-        0
+        null
     }
 
     override suspend fun markNotificationsRead(newestId: String) {
         post<String>("api/v1/markers") { jsonBody(MarkersDto(MarkersDto.MarkerDto(newestId))) }
+    }
+
+    override suspend fun pushTo(subscription: PushSubscription?) {
+        if (subscription == null) {
+            client.fetch<String> {
+                method = HttpMethod.Delete
+                serverUrl(credentials.host, "api/v1/push/subscription")
+                bearerAuth(credentials.accessToken)
+            }
+            return
+        }
+        val body = PushDto(
+            PushDto.SubscriptionDto(
+                subscription.endpoint,
+                PushDto.KeysDto(subscription.publicKey, subscription.auth),
+                standard = true
+            ),
+            PushDto.DataDto(policy = "all", alerts = Mapping.NOTIFICATIONS.keys.associateWith { true })
+        )
+        post<String>("api/v1/push/subscription") { jsonBody(body) }
     }
 
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {
@@ -312,6 +334,9 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
     private companion object {
         const val PAGE_SIZE = "40"
         const val DISABLED = "disabled"
+
+        /** A P-256 key. Some servers add padding, which UnifiedPush rejects. */
+        val VAPID_KEY = Regex("[A-Za-z0-9_-]{87}")
         const val BLUR_FILTERS_VERSION = 5
         const val UPLOAD_TIMEOUT = 600_000L
         const val PROCESSING_ATTEMPTS = 300

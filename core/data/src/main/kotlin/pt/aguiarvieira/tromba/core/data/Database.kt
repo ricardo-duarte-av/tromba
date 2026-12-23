@@ -75,6 +75,34 @@ internal class ReadPositionRow(@PrimaryKey val accountKey: String, val entryKey:
 )
 internal class DraftRow(@PrimaryKey val id: String, val accountKey: String, val content: String, val savedAt: Long)
 
+/** @property ids of notifications a background check has already found, as JSON. */
+@Entity(
+    tableName = "announced",
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountRow::class,
+            parentColumns = ["key"],
+            childColumns = ["accountKey"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+internal class AnnouncedRow(@PrimaryKey val accountKey: String, val ids: String)
+
+/** An account whose server pushes to this device. */
+@Entity(
+    tableName = "pushed",
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountRow::class,
+            parentColumns = ["key"],
+            childColumns = ["accountKey"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+internal class PushedRow(@PrimaryKey val accountKey: String)
+
 @Dao
 internal interface AccountDao {
     @Query("SELECT * FROM account ORDER BY lastActive DESC")
@@ -155,16 +183,39 @@ internal interface DraftDao {
     suspend fun delete(id: String)
 }
 
+/** Saving does nothing when the account was signed out in the meantime. */
+@Dao
+internal interface DeliveryDao {
+    @Query("SELECT ids FROM announced WHERE accountKey = :accountKey")
+    suspend fun announced(accountKey: String): String?
+
+    @Query(
+        "INSERT OR REPLACE INTO announced (accountKey, ids) SELECT `key`, :ids FROM account WHERE `key` = :accountKey"
+    )
+    suspend fun saveAnnounced(accountKey: String, ids: String)
+
+    @Query("SELECT accountKey FROM pushed")
+    fun pushed(): Flow<List<String>>
+
+    @Query("INSERT OR REPLACE INTO pushed (accountKey) SELECT `key` FROM account WHERE `key` = :accountKey")
+    suspend fun savePushed(accountKey: String)
+
+    @Query("DELETE FROM pushed WHERE accountKey = :accountKey")
+    suspend fun deletePushed(accountKey: String)
+}
+
 @Database(
     entities = [
         AccountRow::class,
         PendingLoginRow::class,
         HomeEntryRow::class,
         ReadPositionRow::class,
-        DraftRow::class
+        DraftRow::class,
+        AnnouncedRow::class,
+        PushedRow::class
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)]
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
 )
 internal abstract class TrombaDatabase : RoomDatabase() {
     abstract fun accounts(): AccountDao
@@ -172,4 +223,6 @@ internal abstract class TrombaDatabase : RoomDatabase() {
     abstract fun home(): HomeDao
 
     abstract fun drafts(): DraftDao
+
+    abstract fun delivery(): DeliveryDao
 }

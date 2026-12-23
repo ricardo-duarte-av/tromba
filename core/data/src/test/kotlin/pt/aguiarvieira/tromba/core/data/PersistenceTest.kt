@@ -3,6 +3,7 @@ package pt.aguiarvieira.tromba.core.data
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,7 +21,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.NotificationGroup
+import pt.aguiarvieira.tromba.core.model.NotificationKind
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ServerAddress
@@ -62,6 +66,45 @@ class PersistenceTest {
 
     private suspend fun activeSession(name: String) = accounts.session.filterIsInstance<SessionState.Active>()
         .first { it.session.account.displayName == name }.session
+
+    @Test
+    fun `background checks announce each unread notification once`() = runBlocking {
+        val session = signIn("ana")
+        val backend = backends.getValue("ana")
+        val notifications = NotificationRepository(timelines, database.delivery())
+        val announced = mutableListOf<String>()
+        suspend fun check(unread: Int, vararg ids: String) {
+            backend.unread = unread
+            backend.notifications = Page(ids.map { notification(it) }, next = null)
+            announced.clear()
+            notifications.check(session) { groups -> announced += groups.map { it.newestId } }
+        }
+
+        check(unread = 1, "1")
+        assertEquals("what was there before is not news", emptyList<String>(), announced)
+        check(unread = 3, "3", "2", "1")
+        assertEquals(listOf("3", "2"), announced)
+        assertEquals(3, notifications.unread(session).value)
+        check(unread = 3, "3", "2", "1")
+        assertEquals(emptyList<String>(), announced)
+        check(unread = 1, "5", "4", "3")
+        assertEquals("4 was read elsewhere", listOf("5"), announced)
+
+        notifications.startPush(session, PushSubscription("https://push.test/1", "key", "auth"))
+        assertEquals(listOf(session.account.key), notifications.pushed.first())
+        accounts.signOut(session.account)
+        assertEquals(emptyList<String>(), notifications.pushed.first())
+    }
+
+    private fun notification(id: String) = NotificationGroup(
+        key = "group-$id",
+        newestId = id,
+        kind = NotificationKind.Mention,
+        at = Instant.fromEpochSeconds(0),
+        people = emptyList(),
+        count = 1,
+        post = null
+    )
 
     @Test
     fun `signs in, switches and signs out`() = runBlocking {

@@ -3,18 +3,25 @@ package pt.aguiarvieira.tromba.core.data
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
+import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 
-class NotificationRepository internal constructor(private val timelines: TimelineRepository) {
+class NotificationRepository internal constructor(
+    private val timelines: TimelineRepository,
+    private val dao: DeliveryDao
+) {
+    private val checking = Mutex()
     private val counts = ConcurrentHashMap<String, MutableStateFlow<Int>>()
 
     private fun count(session: Session) = counts.getOrPut(session.account.key) { MutableStateFlow(0) }
@@ -25,7 +32,7 @@ class NotificationRepository internal constructor(private val timelines: Timelin
     /** Fine to fail: it is asked again soon. */
     suspend fun refreshUnread(session: Session) {
         try {
-            count(session).value = session.backend.unreadNotifications(mentionsOnly = false)
+            count(session).value = session.backend.unreadNotifications(mentionsOnly = false) ?: 0
         } catch (_: BackendException) {
             // Keep the last count.
         }
@@ -33,6 +40,48 @@ class NotificationRepository internal constructor(private val timelines: Timelin
 
     fun list(session: Session, mentionsOnly: Boolean): NotificationList =
         NotificationList(session.backend, timelines.posts(session), mentionsOnly, count(session))
+
+    /**
+     * Looks for unread notifications that no earlier check has found, and passes them to [announce], newest first. The
+     * first check of an account announces nothing: what was there before is not news.
+     *
+     * @throws BackendException when the server could not be asked.
+     */
+    suspend fun check(session: Session, announce: suspend (List<NotificationGroup>) -> Unit) = checking.withLock {
+        val key = session.account.key
+        val unread = session.backend.unreadNotifications(mentionsOnly = false)
+        val newest = if (unread == 0) emptyList() else session.backend.notifications(mentionsOnly = false).items
+        val known = dao.announced(key)?.let { Json.decodeFromString<Set<String>>(it) }
+        if (known != null) {
+            val new = newest.take(unread ?: newest.size).filter { it.newestId !in known }
+            if (new.isNotEmpty()) announce(new)
+        }
+        if (known == null || newest.isNotEmpty()) {
+            dao.saveAnnounced(key, Json.encodeToString(newest.map { it.newestId }))
+        }
+        count(session).value = unread ?: 0
+    }
+
+    /** Keys of the accounts whose server pushes to this device. */
+    val pushed: Flow<List<String>> = dao.pushed()
+
+    /** @throws BackendException when the server did not take it. */
+    suspend fun startPush(session: Session, subscription: PushSubscription) {
+        session.backend.pushTo(subscription)
+        dao.savePushed(session.account.key)
+    }
+
+    suspend fun stopPush(session: Session) {
+        pushStopped(session.account.key)
+        try {
+            session.backend.pushTo(null)
+        } catch (_: BackendException) {
+            // The server gives up by itself once its pushes no longer arrive.
+        }
+    }
+
+    /** For when pushes to an account can no longer arrive. */
+    suspend fun pushStopped(account: String) = dao.deletePushed(account)
 }
 
 /** @property groups newest first, null until loaded. @property new how many of the first ones had not been seen. */
@@ -56,11 +105,11 @@ class NotificationList internal constructor(
             backend.notifications(mentionsOnly) to new.await()
         }
         page.items.forEach { group -> group.post?.let(posts::put) }
-        mutableState.value = NotificationsState(page.items, page.next, new)
+        mutableState.value = NotificationsState(page.items, page.next, new ?: 0)
         if (mentionsOnly) return@withLock
         unread.value = 0
         val newest = page.items.firstOrNull()
-        if (new > 0 && newest != null) {
+        if (new != 0 && newest != null) {
             try {
                 backend.markNotificationsRead(newest.newestId)
             } catch (_: BackendException) {

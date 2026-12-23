@@ -1,6 +1,7 @@
 package pt.aguiarvieira.tromba
 
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -10,6 +11,7 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.LoginProvider
 import pt.aguiarvieira.tromba.backend.api.PendingLogin
+import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.data.SecretBox
 import pt.aguiarvieira.tromba.core.model.Attachment
@@ -39,6 +41,7 @@ import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.feature.notifications.BackgroundChecks
 
 /** The app with an invented server instead of the network. Robolectric has no Android Keystore either. */
 class TestApplication : TrombaApplication() {
@@ -47,8 +50,17 @@ class TestApplication : TrombaApplication() {
             single<LoginProvider> { FakeLogin }
             single<BackendFactory> { FakeBackend().let { backend -> BackendFactory { backend } } }
             single<SecretBox> { PlainSecretBox }
+            single<BackgroundChecks> { NoChecks }
         }
     )
+}
+
+private object NoChecks : BackgroundChecks {
+    override fun schedule(every: Duration?) = Unit
+
+    override fun now(account: String) = Unit
+
+    override fun subscribe(account: String, subscription: PushSubscription) = Unit
 }
 
 private object PlainSecretBox : SecretBox {
@@ -205,6 +217,8 @@ private class FakeBackend : FediverseBackend {
     override suspend fun markNotificationsRead(newestId: String) {
         unread = 0
     }
+
+    override suspend fun pushTo(subscription: PushSubscription?) = Unit
 
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean) = Relationship(followedBy = accept)
 

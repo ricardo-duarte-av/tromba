@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import pt.aguiarvieira.tromba.backend.api.BackendException
@@ -58,9 +59,10 @@ internal data class NotificationsUiState(
 
 internal class NotificationsViewModel(
     private val session: Session,
-    mentionsOnly: Boolean,
+    private val mentionsOnly: Boolean,
     notifications: NotificationRepository,
-    timelines: TimelineRepository
+    timelines: TimelineRepository,
+    private val announcer: Announcer
 ) : ViewModel() {
     private val list = notifications.list(session, mentionsOnly)
     private val interactions = timelines.interactions(session)
@@ -86,6 +88,7 @@ internal class NotificationsViewModel(
         mutableState.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             val error = attempt { list.refresh() }
+            if (error == null && !mentionsOnly) announcer.clear(session.account.key)
             mutableState.update { it.copy(refreshing = false, error = error) }
         }
     }
@@ -155,6 +158,12 @@ internal class NotificationsRequest(val session: Session, val mentionsOnly: Bool
 
 val notificationsModule = module {
     viewModel { parameters ->
-        parameters.get<NotificationsRequest>().run { NotificationsViewModel(session, mentionsOnly, get(), get()) }
+        parameters.get<NotificationsRequest>().run {
+            NotificationsViewModel(session, mentionsOnly, get(), get(), get())
+        }
     }
+    viewModel { DeliveryViewModel(get()) }
+    single { Announcer(androidContext()) }
+    single { Delivery(androidContext(), get(), get(), get(), get()) }
+    single<BackgroundChecks> { WorkManagerChecks(androidContext()) }
 }

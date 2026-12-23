@@ -8,6 +8,7 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.LoginProvider
 import pt.aguiarvieira.tromba.backend.api.PendingLogin
+import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
@@ -112,6 +113,8 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     override suspend fun unreadNotifications(mentionsOnly: Boolean) = unread
 
     override suspend fun markNotificationsRead(newestId: String) = act("read $newestId")
+
+    override suspend fun pushTo(subscription: PushSubscription?) = act("push ${subscription?.endpoint}")
 
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {
         act("answer ${from.value} $accept")

@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -32,6 +33,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import pt.aguiarvieira.tromba.core.model.PostId
+import pt.aguiarvieira.tromba.feature.notifications.NotificationTarget
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -285,6 +288,15 @@ class AppShellTest {
         rule.onNodeWithText("Mentions").performClick()
         waitForText("Hello Ana")
         rule.onNodeWithText("Rui and 2 others favourited your post").assertDoesNotExist()
+    }
+
+    @Test
+    fun `opens the post of a tapped notification`() {
+        signIn()
+        val target = NotificationTarget("ana@home.test", PostId("1"))
+        rule.activityRule.scenario.onActivity { it.startActivityForNewIntent(target.intent(it)) }
+        waitForText("A reply")
+        rule.onNodeWithText("Notifications").assertIsSelected()
     }
 
     @Test

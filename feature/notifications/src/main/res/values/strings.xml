@@ -40,4 +40,21 @@
     <string name="notification_lost">You lost some follows or followers, because of a block or a decision by moderators. Your server\'s website has the details.</string>
     <string name="notification_warning">The moderators of your server sent you a warning. Your server\'s website has the details.</string>
     <string name="notification_report">%1$s sent a report to the moderators</string>
+    <string name="delivery_open">Notification settings</string>
+    <string name="delivery_title">When the app is closed</string>
+    <string name="delivery_push">Instantly, through %1$s</string>
+    <string name="delivery_checks">Check every 15 minutes or so</string>
+    <string name="delivery_hint_no_app">For instant notifications, install a UnifiedPush app such as ntfy and come back here.</string>
+    <string name="delivery_hint_connecting">Not connected yet. Until then, Tromba checks every 15 minutes or so.</string>
+    <string name="delivery_kinds">Choose kinds and sounds</string>
+    <string name="delivery_off">Notifications are turned off for Tromba.</string>
+    <string name="delivery_turn_on">Turn on in settings</string>
+    <string name="channel_mentions">Mentions and quotes</string>
+    <string name="channel_followers">New followers</string>
+    <string name="channel_boosts">Boosts</string>
+    <string name="channel_favourites">Favourites</string>
+    <string name="channel_posts">New posts</string>
+    <string name="channel_polls">Polls</string>
+    <string name="channel_edits">Edited posts</string>
+    <string name="channel_moderation">Moderation</string>
 </resources>

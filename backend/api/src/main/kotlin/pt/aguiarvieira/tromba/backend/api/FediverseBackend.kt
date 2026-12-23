@@ -67,11 +67,17 @@ public interface FediverseBackend {
     /** Newest first. */
     public suspend fun notifications(mentionsOnly: Boolean, cursor: Cursor? = null): Page<NotificationGroup>
 
-    /** How many groups the reader has not seen yet, on any device. Servers stop counting at some point. */
-    public suspend fun unreadNotifications(mentionsOnly: Boolean): Int
+    /**
+     * How many groups the reader has not seen yet, on any device. Null if the server cannot tell. Servers stop counting
+     * at some point.
+     */
+    public suspend fun unreadNotifications(mentionsOnly: Boolean): Int?
 
     /** @param newestId from [NotificationGroup.newestId]. Everything up to it counts as read from now on. */
     public suspend fun markNotificationsRead(newestId: String)
+
+    /** Replaces the subscription of this sign-in, or ends it when [subscription] is null. */
+    public suspend fun pushTo(subscription: PushSubscription?)
 
     public suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship
 
@@ -90,8 +96,13 @@ public data class Capabilities(
     val federatedTimeline: Boolean,
     /** Whether filters can hide just the media of a post. */
     val blurFilters: Boolean = false,
+    /** The key the server signs its pushes with (VAPID), when it says. */
+    val pushKey: String? = null,
     val posting: PostingRules = PostingRules()
 )
+
+/** Where a server sends Web Push messages. The keys are URL-safe Base64. */
+public data class PushSubscription(val endpoint: String, val publicKey: String, val auth: String)
 
 /** @property size in bytes, when known. @property onDone to call when the file is no longer needed. */
 public class Upload(

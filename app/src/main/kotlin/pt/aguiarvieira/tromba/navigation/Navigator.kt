@@ -59,6 +59,13 @@ class Navigator(
         if (stack.last() != destination) stack.add(destination)
     }
 
+    /** Shows [destination] directly on top of [tab]'s root, or just the root. */
+    fun show(tab: TopLevelDestination, destination: Destination?) {
+        current = tab
+        popToRoot(backStack(tab))
+        destination?.let(::open)
+    }
+
     /** For list-detail layouts, where the list stays visible: replaces what is open instead of covering it. */
     fun openFromRoot(destination: Destination) {
         popToRoot(backStack(current))

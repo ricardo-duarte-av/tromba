@@ -22,6 +22,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FadeThroughNavigationTransitions
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.filter
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pt.aguiarvieira.tromba.core.data.Session
+import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.ui.ErrorPane
 import pt.aguiarvieira.tromba.core.ui.LoadingPane
 import pt.aguiarvieira.tromba.core.ui.MessagePane
@@ -64,6 +68,9 @@ private enum class Tab(@param:StringRes val label: Int) {
 @Composable
 fun NotificationsScreen(session: Session, actions: PostActions, scrollToTop: Flow<Unit>) {
     var selected by rememberSaveable { mutableStateOf(Tab.All) }
+    var showDelivery by rememberSaveable { mutableStateOf(false) }
+    AskForPermission()
+    if (showDelivery) DeliverySheet(onDismiss = { showDelivery = false })
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val container = MaterialTheme.colorScheme.surfaceContainer
     Scaffold(
@@ -72,6 +79,14 @@ fun NotificationsScreen(session: Session, actions: PostActions, scrollToTop: Flo
         topBar = {
             TopAppBar(
                 title = { TabPicker(selected, onSelect = { selected = it }) },
+                actions = {
+                    IconButton(onClick = { showDelivery = true }) {
+                        Icon(
+                            painterResource(TrombaIcons.Settings),
+                            contentDescription = stringResource(R.string.delivery_open)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = container,
                     scrolledContainerColor = container
