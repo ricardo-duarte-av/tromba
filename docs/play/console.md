@@ -17,8 +17,9 @@
 
 ## Every release
 
-Tag a commit on `main`, for example `git tag v0.1.0 && git push origin v0.1.0`. CI publishes a GitHub release and, once the
-secret exists, uploads to the **internal** track. Nothing goes further without someone promoting it in Play Console.
+Run `scripts/release.sh 0.2.0` on `main`. It moves what `CHANGELOG.md` lists as unreleased under that version, then commits,
+tags and pushes. CI publishes a GitHub release and, once the secret exists, uploads to the **internal** track. The changelog
+is the text of both. Nothing goes further without someone promoting it in Play Console.
 
 ## Answers for the console
 

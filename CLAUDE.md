@@ -9,6 +9,10 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
 - Installable release build: `./gradlew assembleRelease -Ptromba.debugSignRelease`
 - Compose stability reports: `./gradlew assembleRelease -Ptromba.composeReports`
 
+The app is tested from Play, so changes reach the tester only in a release. With every change people notice, add a line to
+"Unreleased" in `CHANGELOG.md`, written for them. `scripts/release.sh 0.2.0` releases what has gathered, and the changelog
+becomes the text of the release.
+
 Tags `v*` also go to Play's internal track, never further: see `docs/play/console.md`. When what the app stores or sends
 changes, update `docs/privacy.md` too.
 

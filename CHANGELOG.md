@@ -1,0 +1,17 @@
+# Changelog
+
+What people notice, in their words. Each version's section becomes the text of its GitHub release and Google Play's
+"What's new", so keep the first lines the most important. `scripts/release.sh` turns "Unreleased" into a version.
+
+## Unreleased
+
+- Tap a profile picture or banner to see it full screen
+
+## 0.1.0
+
+- Home, local and federated timelines, threads, profiles, photos, video and polls
+- Posts, replies, quotes and polls, with media, alt text, content warnings, editing and drafts
+- Notifications, instant through UnifiedPush or checked regularly
+- Search, trends, hashtags, lists and people to follow
+- Report, mute, block and filters
+- Several accounts, and two panes on tablets and foldables

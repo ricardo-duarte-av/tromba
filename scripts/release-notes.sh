@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
-# The GitHub Release's notes for tag $1: the release commit's own summary ("Since X.Y.Z: …"), then
-# every change since the previous v* tag, one line each. Release commits and housekeeping (formatting,
-# lint fixes, re-recorded screenshots) are left out. Paragraphs are unwrapped: GitHub shows every
-# newline in a release's notes as a line break.
+# Prints what CHANGELOG.md says about tag $1, for the GitHub release. With "play" as $2, prints it for Google Play, which
+# takes 500 characters at most: whole lines as long as they fit. Fails when the changelog has nothing on the version.
 set -euo pipefail
 tag="$1"
-previous=$(git describe --tags --abbrev=0 --match 'v*' "$tag^" 2>/dev/null || true)
-range=${previous:+$previous..}$tag
+notes=$(awk -v version="${tag#v}" '/^## / { on = ($2 == version); next } on' "$(dirname "$0")/../CHANGELOG.md" |
+  sed -e '/./,$!d')
+if [ -z "$notes" ]; then
+  echo "CHANGELOG.md has no changes for ${tag#v}." >&2
+  exit 1
+fi
+if [ "${2:-}" != play ]; then
+  echo "$notes"
+  exit
+fi
+python3 -c '
+import sys
 
-git log -1 --format=%b "$tag" | sed -E '/^(Co-Authored-By|Claude-Session):/d' |
-  awk 'NF { line = line ? line " " $0 : $0; next } line { print line; print ""; line = "" } END { if (line) print line }' |
-  sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
-echo
-echo "## Changes"
-echo
-git log --no-merges --reverse --format='- %s' "$range" | grep -viE '^- Release |spotless|detekt|ktlint|golden' || true
+LIMIT, MORE = 500, "• And more"
+lines = ["• " + line[2:] if line.startswith("- ") else line for line in sys.stdin.read().splitlines() if line.strip()]
+kept = list(lines)
+while len("\n".join(kept)) > LIMIT:
+    kept = kept[: -2 if kept[-1] == MORE else -1] + [MORE]
+print("\n".join(kept))
+' <<<"$notes"
