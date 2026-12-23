@@ -23,6 +23,7 @@ import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Attachment
+import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
@@ -226,6 +227,38 @@ class MastodonBackendTest {
                 """"poll":{"options":["A","B"],"expires_in":600,"multiple":false,"hide_totals":true}}""",
             (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
         )
+    }
+
+    @Test
+    fun `changing a filter keeps, adds and removes words`() = runTest {
+        val backend = backend {
+            json(
+                """[{"id":"5","title":"Old","context":["home"],"filter_action":"warn","expires_at":"2030-01-01T00:00:00Z",
+                    "keywords":[{"id":"1","keyword":"a","whole_word":true},{"id":"2","keyword":"b"}],"statuses":[]}]"""
+            )
+        }
+        val old = backend.filters().single()
+        val change = old.copy(
+            title = "New",
+            action = FilterAction.Blur,
+            keywords = old.keywords.take(1) + Filter.Keyword("c", wholeWord = false)
+        )
+        fun lastBody() = (requests.last().body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+        val words = """"keywords_attributes":[{"id":"1","keyword":"a","whole_word":true},""" +
+            """{"keyword":"c","whole_word":false},{"id":"2","_destroy":true}]}"""
+
+        backend.saveFilter(change, old)
+        assertEquals("PUT /api/v2/filters/5", requests.last().run { "${method.value} ${url.encodedPath}" })
+        assertEquals("""{"title":"New","context":["home"],"filter_action":"blur",$words""", lastBody())
+
+        backend.saveFilter(change.copy(expiresAt = null), old)
+        assertEquals(
+            """{"title":"New","context":["home"],"filter_action":"blur","expires_in":null,$words""",
+            lastBody()
+        )
+
+        backend.saveFilter(change, previous = null)
+        assertEquals("POST /api/v2/filters", requests.last().run { "${method.value} ${url.encodedPath}" })
     }
 
     @Test

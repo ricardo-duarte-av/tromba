@@ -33,6 +33,7 @@ import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
@@ -49,7 +50,7 @@ import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
-import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter
+import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter as PostFilter
 
 /** Creates backends that share one HTTP engine. */
 public class MastodonBackendFactory(httpClient: HttpClient) : BackendFactory {
@@ -73,6 +74,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         return Capabilities(
             localTimeline = feeds.local != DISABLED,
             federatedTimeline = feeds.remote != DISABLED,
+            blurFilters = instance.apiVersions.mastodon >= BLUR_FILTERS_VERSION,
             posting = mapping.postingRules(instance.configuration, defaultVisibility())
         )
     }
@@ -100,9 +102,9 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
                 TimelineSource.Local -> url.parameters["local"] = "true"
 
                 is TimelineSource.ProfilePosts -> when (source.filter) {
-                    Filter.Posts -> url.parameters["exclude_replies"] = "true"
-                    Filter.PostsAndReplies -> Unit
-                    Filter.Media -> url.parameters["only_media"] = "true"
+                    PostFilter.Posts -> url.parameters["exclude_replies"] = "true"
+                    PostFilter.PostsAndReplies -> Unit
+                    PostFilter.Media -> url.parameters["only_media"] = "true"
                 }
 
                 else -> Unit
@@ -229,6 +231,26 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         post<String>("api/v1/reports") { jsonBody(body) }
     }
 
+    override suspend fun filters(): List<Filter> = get<List<FilterDto>>("api/v2/filters").map(mapping::filter)
+
+    override suspend fun saveFilter(filter: Filter, previous: Filter?) {
+        val body = mapping.filter(filter, previous)
+        client.fetch<String> {
+            method = if (previous == null) HttpMethod.Post else HttpMethod.Put
+            serverUrl(credentials.host, "api/v2/filters" + previous?.id?.let { "/$it" }.orEmpty())
+            bearerAuth(credentials.accessToken)
+            jsonBody(body)
+        }
+    }
+
+    override suspend fun deleteFilter(id: String) {
+        client.fetch<String> {
+            method = HttpMethod.Delete
+            serverUrl(credentials.host, "api/v2/filters/$id")
+            bearerAuth(credentials.accessToken)
+        }
+    }
+
     private suspend inline fun <reified T> post(
         path: String,
         crossinline block: HttpRequestBuilder.() -> Unit = {}
@@ -258,6 +280,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
     private companion object {
         const val PAGE_SIZE = "40"
         const val DISABLED = "disabled"
+        const val BLUR_FILTERS_VERSION = 5
         const val UPLOAD_TIMEOUT = 600_000L
         const val PROCESSING_ATTEMPTS = 300
         val PROCESSING_INTERVAL = 1.seconds

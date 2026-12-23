@@ -44,10 +44,20 @@ internal data class FilterResultDto(val filter: FilterDto = FilterDto())
 
 @Serializable
 internal data class FilterDto(
+    val id: String = "",
     val title: String = "",
     val context: List<String> = emptyList(),
-    @SerialName("filter_action") val action: String? = null
-)
+    @SerialName("filter_action") val action: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    val keywords: List<KeywordDto> = emptyList()
+) {
+    @Serializable
+    data class KeywordDto(
+        val id: String,
+        val keyword: String = "",
+        @SerialName("whole_word") val wholeWord: Boolean = false
+    )
+}
 
 @Serializable
 internal data class StatusSourceDto(val text: String = "", @SerialName("spoiler_text") val spoilerText: String = "")
@@ -212,7 +222,14 @@ internal data class ContextDto(
 )
 
 @Serializable
-internal data class InstanceDto(val domain: String? = null, val configuration: ConfigurationDto = ConfigurationDto()) {
+internal data class InstanceDto(
+    val domain: String? = null,
+    val configuration: ConfigurationDto = ConfigurationDto(),
+    @SerialName("api_versions") val apiVersions: ApiVersionsDto = ApiVersionsDto()
+) {
+    @Serializable
+    data class ApiVersionsDto(val mastodon: Int = 0)
+
     @Serializable
     data class ConfigurationDto(
         @SerialName("timelines_access") val timelinesAccess: TimelinesAccessDto = TimelinesAccessDto(),

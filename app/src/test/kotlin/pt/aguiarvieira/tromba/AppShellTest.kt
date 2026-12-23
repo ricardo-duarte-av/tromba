@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -262,6 +263,37 @@ class AppShellTest {
         signIn()
         rule.onNodeWithText("Local").performClick()
         waitForText("Local news")
+    }
+
+    @Test
+    fun `adds, changes and deletes a filter`() {
+        signIn()
+        rule.onNodeWithText("Profile").performClick()
+        waitForText("About ana")
+        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        rule.onNodeWithText("Filters").performClick()
+        waitForText("New filter")
+        rule.onNodeWithText("New filter").performClick()
+        waitForText("Name")
+        rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Sports")
+        rule.onNodeWithText("Save filter").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction() and hasText("Word or phrase 1")).performTextInput("ball")
+        rule.onNodeWithText("Save filter").performScrollTo().performClick()
+
+        waitForText("Sports")
+        rule.onNodeWithText("Sports").performClick()
+        waitForText("Edit filter")
+        waitForText("ball")
+        rule.onNodeWithText("Leave them out completely").performScrollTo().performClick()
+        rule.onNodeWithText("Save filter").performScrollTo().performClick()
+        waitForText("Leave them out completely")
+
+        rule.onNodeWithText("Sports").performClick()
+        waitForDescription("Delete filter")
+        rule.onNodeWithContentDescription("Delete filter").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        waitForText("New filter")
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Sports")).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

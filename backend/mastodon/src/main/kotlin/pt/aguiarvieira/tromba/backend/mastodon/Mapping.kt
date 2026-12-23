@@ -1,9 +1,18 @@
 package pt.aguiarvieira.tromba.backend.mastodon
 
+import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.CustomEmoji
+import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
@@ -64,13 +73,62 @@ internal class Mapping(private val handleDomain: String) {
 
     private fun filterMatch(dto: FilterDto) = FilterMatch(
         title = dto.title,
-        action = when (dto.action) {
-            "hide" -> FilterAction.Hide
-            "blur" -> FilterAction.Blur
-            else -> FilterAction.Warn
-        },
-        contexts = dto.context.mapNotNullTo(mutableSetOf()) { CONTEXTS[it] }
+        action = filterAction(dto),
+        contexts = filterContexts(dto)
     )
+
+    private fun filterAction(dto: FilterDto) = when (dto.action) {
+        "hide" -> FilterAction.Hide
+        "blur" -> FilterAction.Blur
+        else -> FilterAction.Warn
+    }
+
+    private fun filterContexts(dto: FilterDto) = dto.context.mapNotNullTo(mutableSetOf()) { CONTEXTS[it] }
+
+    fun filter(dto: FilterDto) = Filter(
+        title = dto.title,
+        keywords = dto.keywords.map { Filter.Keyword(it.keyword, it.wholeWord, it.id) },
+        contexts = filterContexts(dto),
+        action = filterAction(dto),
+        expiresAt = instant(dto.expiresAt),
+        id = dto.id
+    )
+
+    /** Built by hand, because leaving out the expiry keeps the old one while null removes it. */
+    fun filter(filter: Filter, previous: Filter?): JsonObject = buildJsonObject {
+        put("title", filter.title)
+        putJsonArray("context") { CONTEXTS.filterValues { it in filter.contexts }.keys.forEach { add(it) } }
+        put(
+            "filter_action",
+            when (filter.action) {
+                FilterAction.Warn -> "warn"
+                FilterAction.Blur -> "blur"
+                FilterAction.Hide -> "hide"
+            }
+        )
+        val end = filter.expiresAt
+        when {
+            end == previous?.expiresAt -> Unit
+            end == null -> put("expires_in", JsonNull)
+            else -> put("expires_in", (end - Clock.System.now()).inWholeSeconds)
+        }
+        putJsonArray("keywords_attributes") {
+            filter.keywords.forEach { keyword ->
+                addJsonObject {
+                    keyword.id?.let { put("id", it) }
+                    put("keyword", keyword.text)
+                    put("whole_word", keyword.wholeWord)
+                }
+            }
+            val kept = filter.keywords.mapNotNull { it.id }
+            previous?.keywords.orEmpty().filter { it.id !in kept }.forEach { removed ->
+                addJsonObject {
+                    put("id", removed.id)
+                    put("_destroy", true)
+                }
+            }
+        }
+    }
 
     fun author(dto: AccountDto): Author = Author(
         id = ProfileId(dto.id),

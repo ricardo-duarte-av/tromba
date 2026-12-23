@@ -45,6 +45,13 @@ sealed interface Destination : NavKey {
     data class Report(val person: ProfileId, val handle: String, val post: PostId?) : Destination
 
     @Serializable
+    data object Filters : Destination
+
+    /** @property id null to add one. */
+    @Serializable
+    data class Filter(val id: String?) : Destination
+
+    @Serializable
     data object AddAccount : Destination
 }
 

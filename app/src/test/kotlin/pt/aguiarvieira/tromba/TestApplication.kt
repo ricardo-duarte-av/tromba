@@ -15,6 +15,7 @@ import pt.aguiarvieira.tromba.core.data.SecretBox
 import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
@@ -42,7 +43,7 @@ class TestApplication : TrombaApplication() {
     override val overrides: List<Module> = listOf(
         module {
             single<LoginProvider> { FakeLogin }
-            single<BackendFactory> { BackendFactory { FakeBackend } }
+            single<BackendFactory> { FakeBackend().let { backend -> BackendFactory { backend } } }
             single<SecretBox> { PlainSecretBox }
         }
     )
@@ -64,7 +65,7 @@ private object FakeLogin : LoginProvider {
     override suspend fun revoke(credentials: Credentials) = Unit
 }
 
-private object FakeBackend : FediverseBackend {
+private class FakeBackend : FediverseBackend {
     private val ana = Author(ProfileId("ana"), "ana@home.test", "Ana", avatarUrl = null)
     private val rui = Author(ProfileId("rui"), "rui@away.test", "Rui", avatarUrl = null, bot = true)
 
@@ -183,6 +184,18 @@ private object FakeBackend : FediverseBackend {
     )
 
     override suspend fun report(report: Report) = Unit
+
+    private var filters = emptyList<Filter>()
+
+    override suspend fun filters() = filters
+
+    override suspend fun saveFilter(filter: Filter, previous: Filter?) {
+        filters = filters - setOfNotNull(previous) + filter.copy(id = "filter")
+    }
+
+    override suspend fun deleteFilter(id: String) {
+        filters = filters.filterNot { it.id == id }
+    }
 
     override suspend fun thread(id: PostId) = PostThread(
         ancestors = emptyList(),

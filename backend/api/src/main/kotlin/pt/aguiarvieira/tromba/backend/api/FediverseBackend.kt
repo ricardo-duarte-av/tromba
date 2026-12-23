@@ -3,6 +3,7 @@ package pt.aguiarvieira.tromba.backend.api
 import java.io.InputStream
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
@@ -61,6 +62,13 @@ public interface FediverseBackend {
     public suspend fun change(id: ProfileId, change: RelationshipChange, on: Boolean): Relationship
 
     public suspend fun report(report: Report)
+
+    public suspend fun filters(): List<Filter>
+
+    /** @param previous the filter being changed, or null to add one. */
+    public suspend fun saveFilter(filter: Filter, previous: Filter?)
+
+    public suspend fun deleteFilter(id: String)
 }
 
 /** What the server can do. UI must ask this instead of looking at server software or version. */
@@ -68,6 +76,8 @@ public interface FediverseBackend {
 public data class Capabilities(
     val localTimeline: Boolean,
     val federatedTimeline: Boolean,
+    /** Whether filters can hide just the media of a post. */
+    val blurFilters: Boolean = false,
     val posting: PostingRules = PostingRules()
 )
 

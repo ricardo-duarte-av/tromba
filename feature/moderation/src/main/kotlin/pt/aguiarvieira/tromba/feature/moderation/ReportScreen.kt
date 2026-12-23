@@ -6,17 +6,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -29,9 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,10 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +76,8 @@ internal class ReportViewModel(private val interactions: Interactions) : ViewMod
 
 val moderationModule = module {
     viewModel { (session: Session) -> ReportViewModel(get<TimelineRepository>().interactions(session)) }
+    viewModel { (session: Session) -> FiltersViewModel(session.backend) }
+    viewModel { parameters -> parameters.get<FilterRequest>().run { FilterViewModel(session.backend, id) } }
 }
 
 @get:StringRes
@@ -142,7 +136,9 @@ fun ReportScreen(session: Session, person: ProfileId, handle: String, post: Post
                     label = { Text(stringResource(R.string.report_comment)) },
                     inputTransformation = InputTransformation.maxLengthTrim(Report.MAX_COMMENT_LENGTH)
                 )
-                if (domain != readerDomain) ForwardSwitch(domain, forward, onChange = { forward = it })
+                if (domain != readerDomain) {
+                    SwitchRow(stringResource(R.string.report_forward, domain), forward) { forward = it }
+                }
                 Button(
                     onClick = {
                         reason?.let {
@@ -165,34 +161,7 @@ private fun Reasons(selected: Report.Reason?, onSelect: (Report.Reason) -> Unit)
     Column(Modifier.selectableGroup()) {
         Text(stringResource(R.string.report_reason), style = MaterialTheme.typography.titleMediumEmphasized)
         Report.Reason.entries.forEach { reason ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .selectable(reason == selected, role = Role.RadioButton) { onSelect(reason) }
-                    .heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(reason == selected, onClick = null)
-                Text(stringResource(reason.label))
-            }
+            RadioRow(stringResource(reason.label), reason == selected) { onSelect(reason) }
         }
-    }
-}
-
-@Composable
-private fun ForwardSwitch(domain: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .toggleable(on, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(stringResource(R.string.report_forward, domain), Modifier.weight(1f))
-        Switch(on, onCheckedChange = null)
     }
 }

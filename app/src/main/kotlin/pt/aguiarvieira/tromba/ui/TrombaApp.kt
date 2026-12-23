@@ -68,6 +68,8 @@ import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
 import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
 import pt.aguiarvieira.tromba.feature.moderation.DeleteDialog
+import pt.aguiarvieira.tromba.feature.moderation.FilterScreen
+import pt.aguiarvieira.tromba.feature.moderation.FiltersScreen
 import pt.aguiarvieira.tromba.feature.moderation.HideDialog
 import pt.aguiarvieira.tromba.feature.moderation.ReportScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
@@ -113,7 +115,8 @@ private fun Login(viewModel: LoginViewModel, onBack: (() -> Unit)?) {
 private fun SignedIn(session: Session, login: LoginViewModel, navigator: Navigator = rememberNavigator()) {
     val suite = rememberNavigationSuiteScaffoldState()
     val fullScreen = when (navigator.top) {
-        is Destination.Media, is Destination.Report, is Destination.Compose, Destination.AddAccount -> true
+        is Destination.Media, is Destination.Report, is Destination.Compose -> true
+        is Destination.Filter, Destination.AddAccount -> true
         else -> false
     }
     LaunchedEffect(fullScreen) { if (fullScreen) suite.hide() else suite.show() }
@@ -249,6 +252,7 @@ private fun rememberEntries(
                         session.account.profileId,
                         actions,
                         onAddAccount = { navigator.open(Destination.AddAccount) },
+                        onOpenFilters = { navigator.open(Destination.Filters) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )
                 }
@@ -268,6 +272,14 @@ private fun rememberEntries(
             entry<Destination.Report> { report ->
                 ReportScreen(session, report.person, report.handle, report.post, onClose = navigator::back)
             }
+            entry<Destination.Filters> {
+                FiltersScreen(
+                    session,
+                    onOpen = { navigator.open(Destination.Filter(it)) },
+                    onBack = navigator::back
+                )
+            }
+            entry<Destination.Filter> { filter -> FilterScreen(session, filter.id, onClose = navigator::back) }
             entry<Destination.AddAccount> { Login(login, onBack = navigator::back) }
         }
     val entriesByTab =

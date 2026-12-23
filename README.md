@@ -3,8 +3,7 @@
 A Material 3 Expressive client for Mastodon and compatible fediverse servers. Android 13 and up.
 
 **Status:** you can sign in with several accounts, read timelines, threads, profiles and media, write and edit posts,
-replies and quotes, keep drafts, and favourite, boost, bookmark, vote, follow, mute, block and report. The filters you set
-up on your server apply. Notifications and search come next.
+replies and quotes, keep drafts, and favourite, boost, bookmark, vote, follow, mute, block, report and filter. Notifications and search come next.
 
 ## Servers
 

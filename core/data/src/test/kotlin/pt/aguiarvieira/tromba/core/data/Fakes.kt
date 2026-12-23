@@ -11,6 +11,7 @@ import pt.aguiarvieira.tromba.backend.api.PendingLogin
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
+import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.Poll
@@ -101,6 +102,12 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     }
 
     override suspend fun report(report: Report) = act("report")
+
+    override suspend fun filters(): List<Filter> = error("not used")
+
+    override suspend fun saveFilter(filter: Filter, previous: Filter?) = error("not used")
+
+    override suspend fun deleteFilter(id: String) = error("not used")
 }
 
 internal object FakeSecretBox : SecretBox {
