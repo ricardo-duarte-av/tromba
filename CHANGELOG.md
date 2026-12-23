@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.4.0
+
 - Notifications now arrive soon after they happen without another app: through Google, or through a UnifiedPush app such as ntfy if you have one. Change it with the settings button in Notifications
 
 ## 0.3.0
