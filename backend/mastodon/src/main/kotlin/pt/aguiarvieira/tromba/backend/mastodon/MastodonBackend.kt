@@ -35,6 +35,8 @@ import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
+import pt.aguiarvieira.tromba.core.model.Hashtag
+import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
@@ -49,6 +51,7 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -97,6 +100,8 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         val path = when (source) {
             TimelineSource.Home -> "api/v1/timelines/home"
             TimelineSource.Local, TimelineSource.Federated -> "api/v1/timelines/public"
+            TimelineSource.Trending -> "api/v1/trends/statuses"
+            is TimelineSource.Tagged -> "api/v1/timelines/tag/${source.hashtag}"
             is TimelineSource.ProfilePosts -> "api/v1/accounts/${source.id.value}/statuses"
         }
         val (statuses, response) = getWithResponse<List<StatusDto>>(path) {
@@ -283,6 +288,40 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship {
         val answer = if (accept) "authorize" else "reject"
         return mapping.relationship(post("api/v1/follow_requests/${from.value}/$answer"))
+    }
+
+    override suspend fun search(query: String, resolve: Boolean): SearchResults {
+        val (found) = getWithResponse<SearchDto>("api/v2/search") {
+            url.parameters["q"] = query
+            url.parameters["resolve"] = resolve.toString()
+        }
+        return SearchResults(
+            people = found.accounts.map(mapping::author),
+            hashtags = found.hashtags.map(mapping::hashtag),
+            posts = found.statuses.map(mapping::post)
+        )
+    }
+
+    override suspend fun trendingHashtags(): List<Hashtag> =
+        orEmpty { get<List<HashtagDto>>("api/v1/trends/tags").map(mapping::hashtag) }
+
+    override suspend fun trendingLinks(): List<LinkCard> =
+        orEmpty { get<List<CardDto>>("api/v1/trends/links").mapNotNull(mapping::card) }
+
+    override suspend fun followedHashtags(): List<Hashtag> =
+        orEmpty { get<List<HashtagDto>>("api/v1/followed_tags").map(mapping::hashtag) }
+
+    /** For things that not every server has. */
+    private inline fun <T> orEmpty(load: () -> List<T>): List<T> = try {
+        load()
+    } catch (_: BackendException.NotFound) {
+        emptyList()
+    }
+
+    override suspend fun hashtag(name: String): Hashtag = mapping.hashtag(get("api/v1/tags/$name"))
+
+    override suspend fun followHashtag(name: String, on: Boolean) {
+        post<String>("api/v1/tags/$name/${if (on) "follow" else "unfollow"}")
     }
 
     override suspend fun filters(): List<Filter> = get<List<FilterDto>>("api/v2/filters").map(mapping::filter)

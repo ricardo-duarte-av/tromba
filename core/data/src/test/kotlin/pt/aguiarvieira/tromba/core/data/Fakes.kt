@@ -13,6 +13,8 @@ import pt.aguiarvieira.tromba.backend.api.Upload
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
+import pt.aguiarvieira.tromba.core.model.Hashtag
+import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
@@ -27,6 +29,7 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -120,6 +123,18 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
         act("answer ${from.value} $accept")
         return Relationship(followedBy = accept)
     }
+
+    override suspend fun search(query: String, resolve: Boolean) = SearchResults(emptyList(), emptyList(), emptyList())
+
+    override suspend fun trendingHashtags() = listOf(Hashtag("caturday", recentPeople = 12))
+
+    override suspend fun trendingLinks() = emptyList<LinkCard>()
+
+    override suspend fun followedHashtags() = emptyList<Hashtag>()
+
+    override suspend fun hashtag(name: String) = Hashtag(name)
+
+    override suspend fun followHashtag(name: String, on: Boolean) = Unit
 
     override suspend fun filters(): List<Filter> = error("not used")
 

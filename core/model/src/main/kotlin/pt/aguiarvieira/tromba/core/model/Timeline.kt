@@ -15,6 +15,14 @@ public sealed interface TimelineSource {
     @Serializable
     public data object Federated : TimelineSource
 
+    /** Popular posts, best first instead of newest first. */
+    @Serializable
+    public data object Trending : TimelineSource
+
+    /** @property hashtag without the `#`. */
+    @Serializable
+    public data class Tagged(val hashtag: String) : TimelineSource
+
     @Serializable
     public data class ProfilePosts(val id: ProfileId, val filter: Filter = Filter.Posts) : TimelineSource {
         @Serializable

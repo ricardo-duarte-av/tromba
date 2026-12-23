@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_search">Search people, hashtags and posts</string>
+    <string name="explore_clear">Clear search</string>
+    <string name="explore_posts">Posts</string>
+    <string name="explore_hashtags">Hashtags</string>
+    <string name="explore_news">News</string>
+    <string name="explore_people">People</string>
+    <string name="explore_no_news">No news is trending right now</string>
+    <string name="explore_no_hashtags">No hashtags are trending right now</string>
+    <string name="explore_followed">Followed by you</string>
+    <string name="explore_trending">Trending</string>
+    <string name="explore_nothing">Nothing found. Press search on the keyboard to look on other servers too.</string>
+    <string name="explore_nothing_anywhere">Nothing found</string>
+    <string name="hashtag_name">#%1$s</string>
+    <string name="hashtag_follow">Follow</string>
+    <string name="hashtag_following">Following</string>
+    <string name="hashtag_back">Back</string>
+    <plurals name="hashtag_people">
+        <item quantity="one">%1$d person in the past 2 days</item>
+        <item quantity="other">%1$d people in the past 2 days</item>
+    </plurals>
+</resources>

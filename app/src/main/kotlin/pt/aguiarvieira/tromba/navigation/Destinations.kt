@@ -32,6 +32,10 @@ sealed interface Destination : NavKey {
     @Serializable
     data class Person(val id: ProfileId) : Destination
 
+    /** @property name without the `#`. */
+    @Serializable
+    data class Hashtag(val name: String) : Destination
+
     /** Covers the whole window. [sharedKey] belongs to the thumbnail that was tapped. */
     @Serializable
     data class Media(val post: PostId, val index: Int, val sharedKey: String) : Destination

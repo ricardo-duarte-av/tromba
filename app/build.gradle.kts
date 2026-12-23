@@ -68,6 +68,7 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.feature.auth)
     implementation(projects.feature.composer)
+    implementation(projects.feature.explore)
     implementation(projects.feature.moderation)
     implementation(projects.feature.notifications)
     implementation(projects.feature.post)

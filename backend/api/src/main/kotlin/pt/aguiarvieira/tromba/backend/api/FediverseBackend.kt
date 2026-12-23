@@ -4,6 +4,8 @@ import java.io.InputStream
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
+import pt.aguiarvieira.tromba.core.model.Hashtag
+import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.Page
@@ -19,6 +21,7 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineItem
@@ -80,6 +83,20 @@ public interface FediverseBackend {
     public suspend fun pushTo(subscription: PushSubscription?)
 
     public suspend fun answerFollowRequest(from: ProfileId, accept: Boolean): Relationship
+
+    /** @param resolve also asks other servers, for a full handle or the address of a post. */
+    public suspend fun search(query: String, resolve: Boolean): SearchResults
+
+    /** Empty when the server has no trends, as are [trendingLinks] and [followedHashtags]. */
+    public suspend fun trendingHashtags(): List<Hashtag>
+
+    public suspend fun trendingLinks(): List<LinkCard>
+
+    public suspend fun followedHashtags(): List<Hashtag>
+
+    public suspend fun hashtag(name: String): Hashtag
+
+    public suspend fun followHashtag(name: String, on: Boolean)
 
     public suspend fun filters(): List<Filter>
 

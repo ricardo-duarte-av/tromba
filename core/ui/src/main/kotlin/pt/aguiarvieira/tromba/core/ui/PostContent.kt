@@ -137,7 +137,7 @@ private fun PollOption(option: PollUi.Option) {
 }
 
 @Composable
-internal fun LinkCard(card: CardUi, modifier: Modifier = Modifier) {
+fun LinkCard(card: CardUi, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     OutlinedCard(
         onClick = { uriHandler.openUri(card.url) },

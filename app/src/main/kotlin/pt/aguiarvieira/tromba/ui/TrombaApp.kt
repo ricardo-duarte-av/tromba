@@ -78,6 +78,8 @@ import pt.aguiarvieira.tromba.core.ui.userMessage
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
 import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
+import pt.aguiarvieira.tromba.feature.explore.ExploreScreen
+import pt.aguiarvieira.tromba.feature.explore.HashtagScreen
 import pt.aguiarvieira.tromba.feature.moderation.DeleteDialog
 import pt.aguiarvieira.tromba.feature.moderation.FilterScreen
 import pt.aguiarvieira.tromba.feature.moderation.FiltersScreen
@@ -160,7 +162,11 @@ private fun SignedIn(
     LaunchedEffect(fullScreen) { if (fullScreen) suite.hide() else suite.show() }
     val context = LocalContext.current
     val uriHandler = remember(context, navigator) {
-        PostUriHandler(context) { navigator.open(Destination.Person(it)) }
+        PostUriHandler(
+            context,
+            openProfile = { navigator.open(Destination.Person(it)) },
+            openHashtag = { navigator.open(Destination.Hashtag(it)) }
+        )
     }
     val interactions = koinInject<TimelineRepository>().interactions(session)
     val accounts = koinInject<AccountRepository>()
@@ -314,7 +320,23 @@ private fun rememberEntries(
                     MediaScreen(session, media.post, media.index, media.sharedKey, navigator::back)
                 }
             }
-            entry<Destination.Explore> { PlaceholderScreen(TopLevelDestination.Explore) }
+            entry<Destination.Explore>(
+                metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoPostSelected() })
+            ) {
+                WithSharedMedia(transitionScope) {
+                    ExploreScreen(
+                        session,
+                        listActions,
+                        onOpenHashtag = { navigator.openFromRoot(Destination.Hashtag(it)) },
+                        scrollToTop = navigator.reselected(TopLevelDestination.Explore)
+                    )
+                }
+            }
+            entry<Destination.Hashtag>(metadata = ListDetailSceneStrategy.detailPane()) { hashtag ->
+                WithSharedMedia(transitionScope) {
+                    HashtagScreen(session, hashtag.name, actions, onBack = navigator::back)
+                }
+            }
             entry<Destination.Notifications> {
                 WithSharedMedia(transitionScope) {
                     NotificationsScreen(session, actions, navigator.reselected(TopLevelDestination.Notifications))

@@ -53,6 +53,18 @@ class RichTextTest {
     }
 
     @Test
+    fun `hashtags open in the app, but only if they look like one`() {
+        val rich = htmlRichText(
+            """<a href="https://home.test/tags/cafe" class="mention hashtag" rel="tag">#<span>Café</span></a> """ +
+                """<a href="https://away.test/tag/x" rel="tag">#../x</a>"""
+        )
+        val (hashtag, other) = links(rich).map { it.first }
+        assertEquals("Café", hashtagFromLink(hashtag))
+        assertEquals("https://away.test/tag/x", other)
+        assertNull(hashtagFromLink(other))
+    }
+
+    @Test
     fun `replaces only known emojis`() {
         val rich = plainRichText("Hi :cat: :dog: 12:30:45", listOf(CustomEmoji("cat", "u", "static")))
         assertEquals(mapOf("cat" to "static"), rich.emojis)

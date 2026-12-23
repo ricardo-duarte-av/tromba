@@ -16,6 +16,7 @@ import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
+import pt.aguiarvieira.tromba.core.model.Hashtag
 import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.Mention
 import pt.aguiarvieira.tromba.core.model.NewPoll
@@ -263,7 +264,14 @@ internal class Mapping(private val handleDomain: String) {
         ownVotes = dto.ownVotes
     )
 
-    private fun card(dto: CardDto): LinkCard? {
+    fun hashtag(dto: HashtagDto) = Hashtag(
+        name = dto.name,
+        // Today has often only just begun.
+        recentPeople = dto.history.take(2).sumOf { it.accounts.toIntOrNull() ?: 0 },
+        following = dto.following
+    )
+
+    fun card(dto: CardDto): LinkCard? {
         val url = webUrl(dto.url) ?: return null
         return LinkCard(
             url = url,

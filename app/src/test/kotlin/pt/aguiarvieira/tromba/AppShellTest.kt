@@ -89,7 +89,7 @@ class AppShellTest {
         waitForText("A reply")
 
         rule.onNodeWithText("Explore").performClick()
-        waitForText("Not built yet")
+        waitForText("News")
         rule.onNodeWithText("Home", useUnmergedTree = true).performClick()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Ana boosted").assertIsDisplayed()
@@ -268,6 +268,25 @@ class AppShellTest {
         signIn()
         rule.onNodeWithText("Local").performClick()
         waitForText("Local news")
+    }
+
+    @Test
+    fun `searches, and follows a trending hashtag`() {
+        signIn()
+        rule.onNodeWithText("Explore").performClick()
+        waitForText("News")
+        rule.onNode(hasSetTextAction()).performTextInput("cats")
+        waitForText("Found cats")
+        rule.onNodeWithText("People").assertExists()
+        rule.onNodeWithContentDescription("Clear search").performClick()
+
+        waitForText("Hashtags")
+        rule.onNodeWithText("Hashtags").performClick()
+        waitForText("12 people in the past 2 days")
+        rule.onNodeWithText("#caturday").performClick()
+        waitForText("Follow")
+        rule.onNodeWithText("Follow").performClick()
+        waitForText("Following")
     }
 
     @Test

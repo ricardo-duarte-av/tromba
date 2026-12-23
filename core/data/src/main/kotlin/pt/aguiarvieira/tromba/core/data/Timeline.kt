@@ -45,6 +45,7 @@ class Timeline internal constructor(
     private val filterContext = when (source) {
         TimelineSource.Home -> FilterContext.Home
         TimelineSource.Local, TimelineSource.Federated -> FilterContext.Public
+        TimelineSource.Trending, is TimelineSource.Tagged -> FilterContext.Public
         is TimelineSource.ProfilePosts -> FilterContext.Profile
     }
 
@@ -59,7 +60,9 @@ class Timeline internal constructor(
 
     suspend fun refresh() = mutex.withLock {
         val page = backend.timeline(source)
-        update(state.value.orEmpty().withNewestPage(page).trimmed(MAX_ENTRIES))
+        // A ranking changes as a whole. Everything else only grows at the top.
+        val before = if (source == TimelineSource.Trending) emptyList() else state.value.orEmpty()
+        update(before.withNewestPage(page).trimmed(MAX_ENTRIES))
     }
 
     suspend fun fill(gap: TimelineEntry.Gap) = mutex.withLock {
@@ -110,6 +113,7 @@ class Timeline internal constructor(
     private fun TimelineSource.includes(own: Post) = when (this) {
         TimelineSource.Home -> true
         TimelineSource.Local, TimelineSource.Federated -> own.visibility == Visibility.Public
+        TimelineSource.Trending, is TimelineSource.Tagged -> false
         is TimelineSource.ProfilePosts -> id == own.author.id
     }
 

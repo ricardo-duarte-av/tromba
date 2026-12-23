@@ -28,6 +28,7 @@ import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
+import pt.aguiarvieira.tromba.core.model.Hashtag
 import pt.aguiarvieira.tromba.core.model.NewPoll
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationKind
@@ -266,6 +267,31 @@ class MastodonBackendTest {
         }
         assertEquals("5", backend.notifications(mentionsOnly = false).items.single().newestId)
         assertEquals(null, backend.unreadNotifications(mentionsOnly = false))
+    }
+
+    @Test
+    fun `searches and reads hashtags`() = runTest {
+        val backend = backend {
+            when {
+                "search" in it.url.encodedPath ->
+                    json(
+                        """{"accounts":[{"id":"1","acct":"ana"}],"statuses":[$FULL_STATUS],"hashtags":[{"name":"a"}]}"""
+                    )
+
+                "trends" in it.url.encodedPath -> respond("", HttpStatusCode.NotFound)
+
+                else -> json(
+                    """{"name":"Café","following":true,
+                        "history":[{"accounts":"3"},{"accounts":"4"},{"accounts":"100"}]}"""
+                )
+            }
+        }
+        val found = backend.search("a & b", resolve = true)
+        assertEquals("a & b", requests.last().url.parameters["q"])
+        assertEquals(listOf(1, 1, 1), listOf(found.people.size, found.hashtags.size, found.posts.size))
+        assertEquals(emptyList<Hashtag>(), backend.trendingHashtags())
+        assertEquals(Hashtag("Café", recentPeople = 7, following = true), backend.hashtag("Café"))
+        assertEquals("/api/v1/tags/Caf%C3%A9", requests.last().url.encodedPath)
     }
 
     @Test

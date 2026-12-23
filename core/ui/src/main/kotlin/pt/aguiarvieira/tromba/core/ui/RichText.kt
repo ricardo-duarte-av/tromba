@@ -45,6 +45,13 @@ private const val PROFILE_SCHEME = "tromba-profile:"
 fun profileIdFromLink(uri: String): ProfileId? =
     if (uri.startsWith(PROFILE_SCHEME)) ProfileId(uri.removePrefix(PROFILE_SCHEME)) else null
 
+/** Hashtags open inside the app too. */
+private const val HASHTAG_SCHEME = "tromba-hashtag:"
+
+/** @return the name without the `#`. */
+fun hashtagFromLink(uri: String): String? =
+    if (uri.startsWith(HASHTAG_SCHEME)) uri.removePrefix(HASHTAG_SCHEME) else null
+
 /** Plain text with custom emojis, such as a display name. */
 fun plainRichText(text: String, emojis: List<CustomEmoji>): RichText =
     RichTextBuilder(emojis, emptyList(), hideQuoteLink = false).fromPlain(text)
@@ -161,6 +168,7 @@ private class RichTextBuilder(emojis: List<CustomEmoji>, mentions: List<Mention>
     private fun AnnotatedString.Builder.appendLink(element: Element) {
         val href = element.attr("href")
         val target = mentionsByUrl[href]?.let { PROFILE_SCHEME + it.value }
+            ?: hashtag(element)?.let { HASHTAG_SCHEME + it }
             // Never lets a post open anything but a web page.
             ?: href.takeIf(::isWebLink)
         if (target == null) {
@@ -170,12 +178,19 @@ private class RichTextBuilder(emojis: List<CustomEmoji>, mentions: List<Mention>
         }
     }
 
+    /** Servers mark hashtags in different ways. The text decides, so that a link is never disguised as a hashtag. */
+    private fun hashtag(element: Element): String? {
+        if (!element.hasClass("hashtag") && element.attr("rel") != "tag") return null
+        return HASHTAG.matchEntire(element.text().trim())?.groupValues?.get(1)
+    }
+
     private fun isWebLink(href: String) = href.startsWith("https://", true) || href.startsWith("http://", true)
 
     private fun TextNode.isInPre() = generateSequence(parent()) { it.parent() }.any { it.nodeName() == "pre" }
 
     private companion object {
         val SHORTCODE = Regex(":([A-Za-z0-9_]+):")
+        val HASHTAG = Regex("""#([\p{L}\p{M}\p{N}_·・\u200c]+)""")
     }
 }
 

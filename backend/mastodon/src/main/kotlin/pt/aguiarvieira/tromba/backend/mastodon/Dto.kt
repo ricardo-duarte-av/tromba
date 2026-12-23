@@ -259,6 +259,23 @@ internal data class PushDto(val subscription: SubscriptionDto, val data: DataDto
 }
 
 @Serializable
+internal data class HashtagDto(
+    val name: String,
+    val history: List<DayDto> = emptyList(),
+    val following: Boolean = false
+) {
+    @Serializable
+    data class DayDto(val accounts: String = "0")
+}
+
+@Serializable
+internal data class SearchDto(
+    val accounts: List<AccountDto> = emptyList(),
+    val statuses: List<StatusDto> = emptyList(),
+    val hashtags: List<HashtagDto> = emptyList()
+)
+
+@Serializable
 internal data class UnreadCountDto(val count: Int = 0)
 
 @Serializable

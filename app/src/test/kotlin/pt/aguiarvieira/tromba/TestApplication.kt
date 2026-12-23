@@ -21,6 +21,8 @@ import pt.aguiarvieira.tromba.core.model.Filter
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterContext
 import pt.aguiarvieira.tromba.core.model.FilterMatch
+import pt.aguiarvieira.tromba.core.model.Hashtag
+import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.NewPost
 import pt.aguiarvieira.tromba.core.model.NotificationGroup
 import pt.aguiarvieira.tromba.core.model.NotificationKind
@@ -38,6 +40,7 @@ import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -223,6 +226,22 @@ private class FakeBackend : FediverseBackend {
     override suspend fun answerFollowRequest(from: ProfileId, accept: Boolean) = Relationship(followedBy = accept)
 
     private var filters = emptyList<Filter>()
+
+    override suspend fun search(query: String, resolve: Boolean) = SearchResults(
+        people = listOf(rui),
+        hashtags = emptyList(),
+        posts = listOf(post("found", rui, "<p>Found $query</p>"))
+    )
+
+    override suspend fun trendingHashtags() = listOf(Hashtag("caturday", recentPeople = 12))
+
+    override suspend fun trendingLinks() = emptyList<LinkCard>()
+
+    override suspend fun followedHashtags() = emptyList<Hashtag>()
+
+    override suspend fun hashtag(name: String) = Hashtag(name)
+
+    override suspend fun followHashtag(name: String, on: Boolean) = Unit
 
     override suspend fun filters() = filters
 

@@ -12,6 +12,7 @@ import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.FilterAction
 import pt.aguiarvieira.tromba.core.model.FilterMatch
+import pt.aguiarvieira.tromba.core.model.LinkCard
 import pt.aguiarvieira.tromba.core.model.Poll
 import pt.aguiarvieira.tromba.core.model.Post
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -110,6 +111,8 @@ sealed interface QuoteUi {
     data object Unavailable : QuoteUi
 }
 
+fun LinkCard.toUi() = CardUi(url, title.ifBlank { url }, provider.ifBlank { host(url) }, imageUrl, aspectRatio)
+
 fun TimelineItem.toUi(filtersOn: (Post) -> List<FilterMatch>): PostUi = post.toUi(boostedBy, filtersOn)
 
 /** @param filtersOn which filters apply to a post where it is shown. Also asked about the post it quotes. */
@@ -133,17 +136,7 @@ fun Post.toUi(
         mediaHidden = sensitive || filters.any { it.action == FilterAction.Blur },
         poll = poll?.toUi(this),
         // A card would only repeat what the media or the quote already shows.
-        card = card?.takeIf { attachments.isEmpty() && quote == null }?.let {
-            CardUi(
-                it.url,
-                it.title.ifBlank {
-                    it.url
-                },
-                it.provider.ifBlank { host(it.url) },
-                it.imageUrl,
-                it.aspectRatio
-            )
-        },
+        card = card?.takeIf { attachments.isEmpty() && quote == null }?.toUi(),
         quote = when (quote) {
             null -> null
 
