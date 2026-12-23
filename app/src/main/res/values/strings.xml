@@ -6,6 +6,7 @@
     <string name="destination_notifications">Notifications</string>
     <string name="destination_profile">Profile</string>
     <string name="post_none_selected">Select a post</string>
+    <string name="link_opening">Opening the link</string>
     <string name="message_followed">Followed</string>
     <string name="message_unfollowed">Unfollowed</string>
     <string name="message_muted">Muted</string>

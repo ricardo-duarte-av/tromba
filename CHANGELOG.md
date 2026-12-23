@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- Links to posts and profiles on other fediverse servers open in Tromba instead of the browser
+
 ## 0.4.1
 
 - The notification settings and other panels with choices open all the way

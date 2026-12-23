@@ -175,7 +175,10 @@ internal open class FakeBackend : FediverseBackend {
         url = null,
         headerUrl = "https://home.test/banner.png",
         noteHtml = "<p>About ${id.value}</p>",
-        fields = listOf(Profile.Field("Site", "<a href=\"https://home.test\">home.test</a>", verified = true)),
+        fields = listOf(
+            Profile.Field("Site", "<a href=\"https://home.test\">home.test</a>", verified = true),
+            Profile.Field("Best post", "<a href=\"https://away.test/@ana/1234567890\">my best</a>", verified = false)
+        ),
         posts = 12,
         followers = 3_400,
         following = 56
@@ -314,7 +317,7 @@ internal open class FakeBackend : FediverseBackend {
 
     override suspend fun thread(id: PostId) = PostThread(
         ancestors = emptyList(),
-        post = posts.map { it.post }.first { it.id == id },
+        post = posts.map { it.post }.find { it.id == id } ?: post(id.value, rui, "<p>From another server</p>"),
         descendants = listOf(post("reply", rui, "<p>A reply</p>"))
     )
 }

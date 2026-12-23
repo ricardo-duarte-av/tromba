@@ -5,6 +5,7 @@
     <string name="destination_notifications">Notificações</string>
     <string name="destination_profile">Perfil</string>
     <string name="post_none_selected">Seleciona uma publicação</string>
+    <string name="link_opening">A abrir a ligação</string>
     <string name="message_followed">Passaste a seguir</string>
     <string name="message_unfollowed">Deixaste de seguir</string>
     <string name="message_muted">Silenciado</string>

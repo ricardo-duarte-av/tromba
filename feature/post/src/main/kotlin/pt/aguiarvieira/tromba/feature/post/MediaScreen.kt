@@ -55,6 +55,7 @@ import pt.aguiarvieira.tromba.core.ui.ErrorPane
 import pt.aguiarvieira.tromba.core.ui.LoadingPane
 import pt.aguiarvieira.tromba.core.ui.MediaUi
 import pt.aguiarvieira.tromba.core.ui.accessibleDescription
+import pt.aguiarvieira.tromba.core.ui.browserLink
 import pt.aguiarvieira.tromba.core.ui.sharedMedia
 
 /** Shows a post's media full screen. @param sharedKey of the thumbnail that was tapped. */
@@ -158,7 +159,7 @@ private fun Description(text: String, modifier: Modifier) {
 private fun OpenInBrowser(url: String) {
     val uriHandler = LocalUriHandler.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Button(onClick = { uriHandler.openUri(url) }) { Text(stringResource(R.string.media_open_browser)) }
+        Button(onClick = { uriHandler.openUri(browserLink(url)) }) { Text(stringResource(R.string.media_open_browser)) }
     }
 }
 

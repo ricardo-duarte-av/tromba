@@ -52,6 +52,14 @@ private const val HASHTAG_SCHEME = "tromba-hashtag:"
 fun hashtagFromLink(uri: String): String? =
     if (uri.startsWith(HASHTAG_SCHEME)) uri.removePrefix(HASHTAG_SCHEME) else null
 
+private const val BROWSER_SCHEME = "tromba-browser:"
+
+/** For when the reader asked for the browser: opens there even what the app could show itself. */
+fun browserLink(page: String): String = BROWSER_SCHEME + page
+
+fun pageFromBrowserLink(uri: String): String? =
+    if (uri.startsWith(BROWSER_SCHEME)) uri.removePrefix(BROWSER_SCHEME) else null
+
 /** Plain text with custom emojis, such as a display name. */
 fun plainRichText(text: String, emojis: List<CustomEmoji>): RichText =
     RichTextBuilder(emojis, emptyList(), hideQuoteLink = false).fromPlain(text)

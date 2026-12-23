@@ -11,7 +11,8 @@ crash reporting.
 ## Who gets your data
 
 - **Your server.** Everything you do in the app goes to the server you signed in to, such as your posts, follows, votes,
-  searches and reports. That server's own privacy policy applies. Posts can reach other servers and be public.
+  searches and reports. That server's own privacy policy applies. Posts can reach other servers and be public. When you
+  tap a link that looks like a post or profile on another server, the app asks your server to look it up.
 - **The address you enter to sign in.** The app asks that domain where its server is. You type your password only on your
   server's own web page, so the app never sees it.
 - **Servers that host pictures and video.** They are usually loaded from your own server, sometimes from others. As with

@@ -183,7 +183,9 @@ fun PersonMenu(
             extras?.invoke(item)
             if (url != null) {
                 item(TrombaIcons.Share, stringResource(R.string.menu_share)) { context.share(url) }
-                item(TrombaIcons.OpenInBrowser, stringResource(R.string.menu_open_browser)) { uriHandler.openUri(url) }
+                item(TrombaIcons.OpenInBrowser, stringResource(R.string.menu_open_browser)) {
+                    uriHandler.openUri(browserLink(url))
+                }
             }
             if (!isReader) {
                 if (url != null) HorizontalDivider()

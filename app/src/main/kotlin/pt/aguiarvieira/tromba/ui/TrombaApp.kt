@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -168,12 +169,9 @@ private fun SignedIn(
     }
     LaunchedEffect(fullScreen) { if (fullScreen) suite.hide() else suite.show() }
     val context = LocalContext.current
-    val uriHandler = remember(context, navigator) {
-        PostUriHandler(
-            context,
-            openProfile = { navigator.open(Destination.Person(it)) },
-            openHashtag = { navigator.open(Destination.Hashtag(it)) }
-        )
+    val scope = rememberCoroutineScope()
+    val uriHandler = remember(context, scope, session, navigator) {
+        PostUriHandler(context, scope, session, navigator)
     }
     val interactions = koinInject<TimelineRepository>().interactions(session)
     val accounts = koinInject<AccountRepository>()
@@ -205,6 +203,7 @@ private fun SignedIn(
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             Box {
                 SharedTransitionLayout { Screens(session, interactions, login, navigator, this) }
+                LinkProgress(uriHandler.lookingUp, Modifier.align(Alignment.Center))
                 SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
             }
         }

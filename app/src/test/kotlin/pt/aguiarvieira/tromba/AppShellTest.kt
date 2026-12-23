@@ -20,11 +20,14 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -276,6 +279,20 @@ class AppShellTest {
         waitForText("Follow")
         rule.onNodeWithText("Follow").performClick()
         waitForText("Following")
+    }
+
+    @Test
+    fun `opens links to posts in the app and others in the browser`() {
+        signIn()
+        rule.onAllNodes(hasContentDescription("Profile of Rui")).onFirst().performClick()
+        waitForText("home.test")
+        rule.onNodeWithText("home.test").performScrollTo().performFirstLinkClick()
+        rule.waitForIdle()
+        assertEquals("https://home.test", shadowOf(rule.activity).nextStartedActivity.dataString)
+
+        rule.onNodeWithText("my best").performScrollTo().performFirstLinkClick()
+        waitForText("From another server")
+        assertNull(shadowOf(rule.activity).nextStartedActivity)
     }
 
     @Test
