@@ -1,0 +1,77 @@
+Language: English (United States) [en-US]
+
+App name:
+Tromba for Mastodon
+
+Short description:
+A fast, elegant Mastodon app in Material 3 Expressive. Free and open source.
+
+Full description:
+Tromba is a native Android app for Mastodon. It follows Material 3 Expressive throughout, takes its colours from your wallpaper, and is built to stay smooth on high refresh rate screens.
+
+READ
+• Home, local and federated timelines that remember your place
+• Threads, profiles, photos, video and polls
+• Search, trends, hashtags and your own lists
+• A two-pane layout on tablets and foldables
+
+TAKE PART
+• Posts, replies, quotes and polls, with media, alt text and content warnings
+• Edit posts and keep drafts
+• Favourite, boost, bookmark and follow
+• Several accounts
+
+STAY IN CONTROL
+• Grouped notifications, instant through UnifiedPush or checked regularly
+• Report, mute and block from any post
+• Filters that hide what you would rather not see
+• Sensitive media stays hidden until you tap it
+
+PRIVATE
+• No ads, no tracking, no analytics
+• You sign in on your own server's page, so the app never sees your password
+• Free software under the GPL 3.0
+
+You need an account on a Mastodon server. Tromba is an independent project and not affiliated with Mastodon gGmbH.
+
+The app is in English and Portuguese.
+
+========================================
+
+Language: Português (Portugal) [pt-PT]
+
+Nome da app:
+Tromba for Mastodon
+
+Breve descrição:
+App para Mastodon rápida e elegante, em Material 3 Expressive. Livre e gratuita.
+
+Descrição completa:
+Tromba é uma app Android nativa para o Mastodon. Segue o Material 3 Expressive em todos os ecrãs, adapta as cores ao teu fundo de ecrã e foi feita para ser fluida em ecrãs de alta frequência.
+
+LER
+• Cronologias inicial, local e federada, que guardam o ponto onde ficaste
+• Conversas, perfis, fotos, vídeos e sondagens
+• Pesquisa, tendências, hashtags e as tuas listas
+• Dois painéis lado a lado em tablets e dobráveis
+
+PARTICIPAR
+• Publicações, respostas, citações e sondagens, com multimédia, texto alternativo e avisos de conteúdo
+• Edição de publicações e rascunhos
+• Favoritos, partilhas, marcadores e seguir pessoas
+• Várias contas
+
+TER O CONTROLO
+• Notificações agrupadas, imediatas através do UnifiedPush ou verificadas regularmente
+• Denunciar, silenciar e bloquear a partir de qualquer publicação
+• Filtros para esconder o que preferes não ver
+• O conteúdo multimédia sensível fica escondido até lhe tocares
+
+PRIVACIDADE
+• Sem anúncios, sem rastreio e sem estatísticas de utilização
+• Inicias sessão na página do teu próprio servidor, por isso a app nunca vê a tua palavra-passe
+• Software livre, com licença GPL 3.0
+
+Precisas de uma conta num servidor Mastodon. A app está em português e em inglês.
+
+O Tromba é um projeto independente, sem ligação à Mastodon gGmbH.

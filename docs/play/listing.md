@@ -38,6 +38,8 @@ PRIVATE
 
 You need an account on a Mastodon server. Tromba is an independent project and not affiliated with Mastodon gGmbH.
 
+The app is in English and Portuguese.
+
 ## Graphics
 
 Everything to upload is in `graphics/`. CI draws the screenshots on every push, with invented people and posts
