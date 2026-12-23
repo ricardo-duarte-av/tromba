@@ -6,8 +6,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -270,7 +272,8 @@ class AppShellTest {
         signIn()
         rule.onNodeWithText("Profile").performClick()
         waitForText("About ana")
-        rule.onAllNodes(hasContentDescription("More actions")).onFirst().performClick()
+        // The one in the top bar. Every post has its own.
+        rule.onNode(hasContentDescription("More actions") and !hasAnyAncestor(hasScrollAction())).performClick()
         rule.onNodeWithText("Filters").performClick()
         waitForText("New filter")
         rule.onNodeWithText("New filter").performClick()
