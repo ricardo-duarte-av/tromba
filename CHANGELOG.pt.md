@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.4.1
+
 - As definições de notificações e outros painéis com opções abrem por completo
 - As definições de notificações indicam quando o teu servidor tem as notificações push desligadas
 - As notificações através da Google também funcionam com servidores Mastodon mais antigos

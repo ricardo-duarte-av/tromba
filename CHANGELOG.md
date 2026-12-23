@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.4.1
+
 - The notification settings and other panels with choices open all the way
 - The notification settings say when your server has push notifications turned off
 - Notifications through Google also work with older Mastodon servers
