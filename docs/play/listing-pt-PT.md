@@ -35,6 +35,6 @@ PRIVACIDADE
 • Inicias sessão na página do teu próprio servidor, por isso a app nunca vê a tua palavra-passe
 • Software livre, com licença GPL 3.0
 
-Precisas de uma conta num servidor Mastodon. Por enquanto, a app está em inglês.
+Precisas de uma conta num servidor Mastodon. A app está em português e em inglês.
 
 O Tromba é um projeto independente, sem ligação à Mastodon gGmbH.

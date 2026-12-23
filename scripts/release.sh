@@ -12,9 +12,9 @@ if git rev-parse --quiet --verify "refs/tags/v$version" >/dev/null; then
   echo "v$version exists already." >&2
   exit 1
 fi
-scripts/release-notes.sh vUnreleased >/dev/null
-sed -i "s/^## Unreleased$/## Unreleased\n\n## $version/" CHANGELOG.md
+for changelog in CHANGELOG.md CHANGELOG.pt.md; do scripts/release-notes.sh vUnreleased play "$changelog" >/dev/null; done
+sed -i "s/^## Unreleased$/## Unreleased\n\n## $version/" CHANGELOG.md CHANGELOG.pt.md
 scripts/release-notes.sh "v$version"
-git commit --quiet -m "Release $version" -m "${RELEASE_TRAILERS:-}" CHANGELOG.md
+git commit --quiet -m "Release $version" -m "${RELEASE_TRAILERS:-}" CHANGELOG.md CHANGELOG.pt.md
 git tag -a "v$version" -m "Tromba $version"
 git push --quiet --atomic origin main "v$version"
