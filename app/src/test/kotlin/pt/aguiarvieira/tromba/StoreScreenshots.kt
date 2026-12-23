@@ -10,8 +10,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import java.io.File
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Draws the pictures of the store listing into `app/build/screenshots`. Google Play wants 9:16 or 16:9. */
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = PHONE, application = ShowcaseApplication::class)
@@ -28,8 +33,19 @@ class StoreScreenshots {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    /** Coil keeps one loader per process, which could be that of an earlier test. */
+    @Before
+    fun setUp() = SingletonImageLoader.setUnsafe(ApplicationProvider.getApplicationContext<ShowcaseApplication>())
+
     @After
-    fun tearDown() = stopKoin()
+    fun tearDown() {
+        SingletonImageLoader.reset()
+        stopKoin()
+    }
+
+    /** By its text, because a tap on the middle of the post would open the picture. */
+    private fun openFirstPost() =
+        rule.onNodeWithText(FIRST_POST, substring = true, useUnmergedTree = true).performClick()
 
     private fun save(name: String) {
         rule.waitForIdle()
@@ -48,7 +64,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w405dp-h720dp-night-480dpi")
     fun thread() {
         rule.signIn(FIRST_POST)
-        rule.onNodeWithText(FIRST_POST, substring = true).performClick()
+        openFirstPost()
         rule.waitForText("That little boat")
         save("phone-2-thread")
     }
@@ -82,7 +98,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w1280dp-h720dp-xhdpi")
     fun tablet() {
         rule.signIn(FIRST_POST)
-        rule.onNodeWithText(FIRST_POST, substring = true).performClick()
+        openFirstPost()
         rule.waitForText("That little boat")
         save("tablet-1-thread")
     }

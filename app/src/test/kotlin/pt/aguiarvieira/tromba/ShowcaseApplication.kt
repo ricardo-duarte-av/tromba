@@ -51,10 +51,10 @@ class ShowcaseApplication : TrombaApplication() {
 }
 
 private object Showcase : FakeBackend() {
-    private fun person(id: String, name: String) =
-        Author(ProfileId(id), "$id@example.social", name, "https://home.test/$id")
+    private fun person(id: String, name: String, user: String = id) =
+        Author(ProfileId(id), "$user@example.social", name, "https://home.test/$id")
 
-    private val ines = person("ana", "Inês Moreira")
+    private val ines = person("ana", "Inês Moreira", user = "ines")
     private val tomas = person("tomas", "Tomás")
     private val kira = person("kira", "Kira Holm")
     private val lighthouse = person("lighthouse", "Lighthouse Letters")
