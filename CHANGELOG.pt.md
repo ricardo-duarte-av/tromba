@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.4.2
+
 - As ligações para publicações e perfis noutros servidores do fediverso abrem no Tromba, em vez do navegador
 
 ## 0.4.1
