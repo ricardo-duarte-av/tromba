@@ -1,0 +1,42 @@
+# Tromba
+
+Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application ID `pt.aguiarvieira.tromba`.
+
+## Commands
+
+- Check everything: `./gradlew ktlintCheck lint test assembleDebug assembleRelease --continue`
+- Fix formatting: `./gradlew ktlintFormat`
+- Installable release build: `./gradlew assembleRelease -Ptromba.debugSignRelease`
+- Compose stability reports: `./gradlew assembleRelease -Ptromba.composeReports`
+
+## Structure
+
+- `build-logic/`: convention plugins (`tromba.*`). SDK levels and lint policy live in `AndroidConventions.kt`.
+- `app`: entry point, navigation (`Navigator` holds one back stack per tab), debug-only component gallery.
+- `core/model`: pure Kotlin domain types. `core/designsystem`: theme and icons.
+- Planned: `core/ui`, `core/data`, `backend/api`, `backend/mastodon`, `backend/misskey`, `feature/*`, `benchmark`.
+  Create a module when something first needs it.
+
+## Design
+
+- Use stock Material 3 components first, expressive variants where they exist.
+- Colours, shapes, type and motion come from `MaterialTheme`. Never hard-code them.
+- Compose and Material are alphas. Upgrade them in a separate commit and check the gallery afterwards.
+- `BrandColorSchemes.kt` is generated. Do not edit it by hand.
+- Done includes: TalkBack labels, 48 dp targets, 200% font scale, large-window layout, predictive back.
+
+## Architecture
+
+- One ViewModel per screen exposing an immutable `StateFlow`. Events flow up.
+- UI asks for server capabilities and never checks server names.
+- Post IDs are opaque strings scoped to an account. Page with `Link` headers, not ID arithmetic.
+- Home timeline: Room is the source of truth, with a custom cursor loader rather than Paging 3.
+- Tokens are encrypted with an Android Keystore key and never backed up.
+
+## Performance
+
+Budget is 8.3 ms per frame (120 Hz).
+
+- Parse HTML, emoji and blurhash off the main thread, once.
+- Give every lazy list stable keys and a `contentType`, and reserve media size before it loads.
+- Measure on a physical device with a release build. Debug builds and emulators are not evidence.

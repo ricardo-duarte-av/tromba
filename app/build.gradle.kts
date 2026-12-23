@@ -1,0 +1,75 @@
+plugins {
+    id("tromba.android.application")
+    id("tromba.compose")
+    id("tromba.serialization")
+}
+
+fun git(vararg args: String): Provider<String> = providers.exec {
+    commandLine("git", *args)
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim() }
+
+// Play needs an ever-increasing code. Release tags must sit on main, and CI must check out full history.
+val gitVersionCode = git("rev-list", "--count", "HEAD").map { it.toIntOrNull() ?: 1 }
+val gitVersionName =
+    git("describe", "--tags", "--match", "v[0-9]*").zip(git("rev-parse", "--short", "HEAD")) { tag, sha ->
+        if (tag.isNotEmpty()) tag.removePrefix("v") else "0.0.0-$sha"
+    }
+
+val uploadKeystore = providers.environmentVariable("TROMBA_KEYSTORE_FILE").filter { it.isNotBlank() }
+
+android {
+    namespace = "pt.aguiarvieira.tromba"
+
+    defaultConfig {
+        applicationId = "pt.aguiarvieira.tromba"
+        versionCode = gitVersionCode.get()
+        versionName = gitVersionName.get()
+    }
+
+    signingConfigs {
+        if (uploadKeystore.isPresent) {
+            create("upload") {
+                storeFile = file(uploadKeystore.get())
+                storePassword = providers.environmentVariable("TROMBA_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("TROMBA_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("TROMBA_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Without the upload key the APK stays unsigned. -Ptromba.debugSignRelease makes it installable locally.
+            signingConfig =
+                when {
+                    uploadKeystore.isPresent -> signingConfigs.getByName("upload")
+                    providers.gradleProperty("tromba.debugSignRelease").isPresent -> signingConfigs.getByName("debug")
+                    else -> null
+                }
+        }
+    }
+}
+
+dependencies {
+    implementation(projects.core.designsystem)
+    implementation(projects.core.model)
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.compose.material3.adaptive)
+    implementation(libs.compose.material3.adaptive.navigation3)
+    implementation(libs.compose.material3.navigationSuite)
+
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.compose.ui.test.manifest)
+}
