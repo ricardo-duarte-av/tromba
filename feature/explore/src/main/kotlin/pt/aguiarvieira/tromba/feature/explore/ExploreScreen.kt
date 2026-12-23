@@ -342,7 +342,7 @@ internal fun PersonRow(person: AuthorUi, index: Int, count: Int, onClick: () -> 
 
 /** For where tapping the person does nothing. */
 @Composable
-internal fun PersonRow(person: AuthorUi, index: Int, count: Int, action: @Composable () -> Unit) {
+internal fun MemberRow(person: AuthorUi, index: Int, count: Int, action: @Composable () -> Unit) {
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         leadingContent = { Avatar(person.avatarUrl, 40.dp) },

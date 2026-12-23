@@ -225,7 +225,7 @@ private fun MembersSheet(viewModel: ListViewModel, onDismiss: () -> Unit) {
                 members.isEmpty() -> Text(stringResource(R.string.list_members_none), Modifier.padding(8.dp))
             }
             members?.forEachIndexed { index, person ->
-                PersonRow(person, index, members.size) {
+                MemberRow(person, index, members.size) {
                     IconButton(onClick = { viewModel.remove(person.id) }) {
                         Icon(
                             painterResource(TrombaIcons.Close),

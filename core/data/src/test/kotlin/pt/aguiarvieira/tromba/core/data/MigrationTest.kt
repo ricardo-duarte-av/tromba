@@ -31,7 +31,10 @@ class MigrationTest {
         val connection = AndroidSQLiteDriver().open(file.path)
         database.getValue("entities").jsonArray.map { it.jsonObject }.forEach { entity ->
             val table = entity.getValue("tableName").jsonPrimitive.content
-            connection.execSQL(entity.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+            val indices = entity["indices"]?.jsonArray.orEmpty().map { it.jsonObject }
+            (listOf(entity) + indices).forEach {
+                connection.execSQL(it.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+            }
         }
         database.getValue("setupQueries").jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
         connection.execSQL("INSERT INTO account VALUES ('k', '@me', 'Me', NULL, '1', x'00', '{}', 1)")
