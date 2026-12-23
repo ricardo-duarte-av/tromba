@@ -403,6 +403,22 @@ class MastodonBackendTest {
     }
 
     @Test
+    fun `finds the push key of older servers, and none where it is empty`() = runTest {
+        val key = "B".repeat(87)
+        suspend fun pushKey(instance: String, app: String) = backend {
+            when {
+                it.url.encodedPath.endsWith("/apps/verify_credentials") -> json("""{"vapid_key":"$app"}""")
+                it.url.encodedPath.endsWith("/instance") -> json(instance)
+                else -> json("{}")
+            }
+        }.capabilities().pushKey
+
+        assertEquals(key, pushKey("""{"configuration":{"vapid":{"public_key":"$key="}}}""", app = ""))
+        assertEquals(key, pushKey("""{"configuration":{}}""", app = "$key="))
+        assertNull(pushKey("""{"configuration":{"vapid":{"public_key":""}}}""", app = ""))
+    }
+
+    @Test
     fun `translates failures`() {
         fun failure(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
             assertThrows(BackendException::class.java) { runTest { backend(handler).ownProfile() } }

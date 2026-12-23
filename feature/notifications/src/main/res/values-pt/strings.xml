@@ -51,7 +51,8 @@
     <string name="delivery_checks">Verificar a cada 15 minutos, mais ou menos</string>
     <string name="delivery_hint_no_app">Para notificações imediatas, instala uma app UnifiedPush, como o ntfy, e volta aqui.</string>
     <string name="delivery_hint_google">A Google vê que chega uma notificação, mas não o que diz. Enquanto o telemóvel está parado, o Android pode atrasá-la algum tempo.</string>
-    <string name="delivery_hint_connecting">Sem ligação, por isso o Tromba verifica a cada 15 minutos, mais ou menos. Alguns servidores têm as notificações push desligadas.</string>
+    <string name="delivery_hint_connecting">Ainda sem ligação, por isso o Tromba verifica a cada 15 minutos, mais ou menos.</string>
+    <string name="delivery_hint_server">As notificações push estão desligadas em %1$s, por isso o Tromba verifica a cada 15 minutos, mais ou menos. Só quem gere o servidor as pode ligar.</string>
     <string name="delivery_kinds">Escolher tipos e sons</string>
     <string name="delivery_off">As notificações do Tromba estão desligadas.</string>
     <string name="delivery_turn_on">Ligar nas definições</string>

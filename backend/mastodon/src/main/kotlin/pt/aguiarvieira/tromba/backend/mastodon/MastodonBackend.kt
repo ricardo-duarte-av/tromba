@@ -84,9 +84,19 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             localTimeline = feeds.local != DISABLED,
             federatedTimeline = feeds.remote != DISABLED,
             blurFilters = instance.apiVersions.mastodon >= BLUR_FILTERS_VERSION,
-            pushKey = instance.configuration.vapid.publicKey?.trimEnd('=')?.takeIf(VAPID_KEY::matches),
+            pushKey = pushKey(instance),
             posting = mapping.postingRules(instance.configuration, defaultVisibility())
         )
+    }
+
+    /** Servers before Mastodon 4.3, and some others, only tell the app itself. */
+    private suspend fun pushKey(instance: InstanceDto): String? {
+        fun valid(key: String?) = key?.trimEnd('=')?.takeIf(VAPID_KEY::matches)
+        return valid(instance.configuration.vapid.publicKey) ?: try {
+            valid(get<ApplicationDto>("api/v1/apps/verify_credentials").vapidKey)
+        } catch (_: BackendException) {
+            null
+        }
     }
 
     private suspend fun defaultVisibility(): String? = try {

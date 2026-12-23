@@ -62,6 +62,14 @@ class Delivery internal constructor(
         accounts.isNotEmpty() && accounts.all { it.key in pushed }
     }
 
+    /** Domains of servers that have no key to sign pushes with. They cannot push, whatever the reader chooses. */
+    internal val withoutPush: Flow<List<String>> =
+        combine(accounts.accounts, notifications.pushed) { accounts, pushed ->
+            accounts.filter { it.capabilities.pushKey == null && it.key !in pushed }
+                .map { it.handle.substringAfterLast('@') }
+                .distinct()
+        }
+
     /** Registers accounts that sign in and forgets those that sign out. Run it while the app is open. */
     suspend fun followAccounts(): Nothing {
         accounts.accounts

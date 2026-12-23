@@ -27,6 +27,7 @@ import pt.aguiarvieira.tromba.core.data.SavedDraft
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.WritingTask
 import pt.aguiarvieira.tromba.core.ui.relative
+import pt.aguiarvieira.tromba.core.ui.rememberFullSheetState
 
 @Composable
 internal fun DraftSheet(
@@ -35,7 +36,7 @@ internal fun DraftSheet(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)

@@ -47,7 +47,8 @@
     <string name="delivery_checks">Check every 15 minutes or so</string>
     <string name="delivery_hint_no_app">For instant notifications, install a UnifiedPush app such as ntfy and come back here.</string>
     <string name="delivery_hint_google">Google can see that a notification arrives, but not what it says. While your phone lies unused, Android may hold it back for some time.</string>
-    <string name="delivery_hint_connecting">Not connected, so Tromba checks every 15 minutes or so instead. Some servers have push turned off.</string>
+    <string name="delivery_hint_connecting">Not connected yet, so Tromba checks every 15 minutes or so instead.</string>
+    <string name="delivery_hint_server">Push notifications are turned off on %1$s, so Tromba checks every 15 minutes or so instead. Only the people who run the server can turn them on.</string>
     <string name="delivery_kinds">Choose kinds and sounds</string>
     <string name="delivery_off">Notifications are turned off for Tromba.</string>
     <string name="delivery_turn_on">Turn on in settings</string>

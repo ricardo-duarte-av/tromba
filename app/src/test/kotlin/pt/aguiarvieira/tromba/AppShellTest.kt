@@ -290,6 +290,9 @@ class AppShellTest {
         rule.onNodeWithContentDescription("Notification settings").performClick()
         waitForText("Through Google, without another app")
         rule.onNodeWithText("Through Google, without another app").assertIsSelected()
+        // The invented server has no push key.
+        val reason = hasText("Push notifications are turned off on", substring = true)
+        rule.waitUntil(10_000) { rule.onAllNodes(reason).fetchSemanticsNodes().isNotEmpty() }
 
         rule.onNodeWithText("Check every 15 minutes or so").performClick().assertIsSelected()
         rule.onNodeWithText("Through Google, without another app").assertIsNotSelected()

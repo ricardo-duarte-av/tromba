@@ -65,6 +65,7 @@ import pt.aguiarvieira.tromba.core.feed.PostFeed
 import pt.aguiarvieira.tromba.core.model.PersonList
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.ui.PostActions
+import pt.aguiarvieira.tromba.core.ui.rememberFullSheetState
 
 /** The reader's lists, as a tab of Explore. */
 @Composable
@@ -207,7 +208,7 @@ private fun ListMenu(canChange: Boolean, onSelect: (ListPopup) -> Unit) {
 private fun MembersSheet(viewModel: ListViewModel, onDismiss: () -> Unit) {
     LaunchedEffect(viewModel) { viewModel.members.load() }
     val state by viewModel.members.state.collectAsStateWithLifecycle()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)

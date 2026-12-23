@@ -5,6 +5,10 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- The notification settings and other panels with choices open all the way
+- The notification settings say when your server has push notifications turned off
+- Notifications through Google also work with older Mastodon servers
+
 ## 0.4.0
 
 - Notifications now arrive soon after they happen without another app: through Google, or through a UnifiedPush app such as ntfy if you have one. Change it with the settings button in Notifications

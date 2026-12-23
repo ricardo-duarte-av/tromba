@@ -32,13 +32,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import pt.aguiarvieira.tromba.core.data.Account
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.ui.Avatar
+import pt.aguiarvieira.tromba.core.ui.rememberFullSheetState
 
 @Composable
 internal fun AccountSheet(active: Account, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val viewModel = koinViewModel<AccountsViewModel>()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle(emptyList())
     var signingOut by remember { mutableStateOf<Account?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)

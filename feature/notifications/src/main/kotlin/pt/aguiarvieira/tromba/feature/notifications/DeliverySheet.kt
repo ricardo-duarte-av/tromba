@@ -53,37 +53,49 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import pt.aguiarvieira.tromba.core.ui.rememberFullSheetState
 
-/** @property selected package name of the UnifiedPush app in use. @property connected whether pushes arrive by it. */
+/**
+ * @property selected package name of the UnifiedPush app in use.
+ * @property connected whether pushes arrive by it.
+ * @property withoutPush domains of servers that cannot push at all.
+ */
 @Immutable
 internal data class DeliveryUiState(
     val allowed: Boolean,
     val distributors: List<Distributor>,
     val selected: String?,
-    val connected: Boolean = false
+    val connected: Boolean = false,
+    val withoutPush: List<String> = emptyList()
 )
 
 internal class DeliveryViewModel(private val delivery: Delivery) : ViewModel() {
-    private val mutableState = MutableStateFlow(read(connected = false))
+    private val mutableState = MutableStateFlow(read(DeliveryUiState(false, emptyList(), null)))
     val state: StateFlow<DeliveryUiState> = mutableState.asStateFlow()
 
     init {
         viewModelScope.launch {
             delivery.connected.collect { connected -> mutableState.update { it.copy(connected = connected) } }
         }
+        viewModelScope.launch {
+            delivery.withoutPush.collect { servers -> mutableState.update { it.copy(withoutPush = servers) } }
+        }
     }
 
-    private fun read(connected: Boolean) =
-        DeliveryUiState(delivery.allowed, delivery.distributors(), delivery.distributor, connected)
+    private fun read(before: DeliveryUiState) = before.copy(
+        allowed = delivery.allowed,
+        distributors = delivery.distributors(),
+        selected = delivery.distributor
+    )
 
     /** The reader may have changed settings or installed a push app in the meantime. */
     fun refresh() {
         val before = mutableState.value.allowed
-        mutableState.update { read(it.connected) }
+        mutableState.update(::read)
         if (mutableState.value.allowed == before) return
         viewModelScope.launch {
             if (delivery.allowed) delivery.allowed() else delivery.reschedule()
-            mutableState.update { read(it.connected) }
+            mutableState.update(::read)
         }
     }
 
@@ -91,7 +103,7 @@ internal class DeliveryViewModel(private val delivery: Delivery) : ViewModel() {
         mutableState.update { it.copy(selected = distributor) }
         viewModelScope.launch {
             delivery.choose(distributor)
-            mutableState.update { read(it.connected) }
+            mutableState.update(::read)
         }
     }
 }
@@ -120,7 +132,7 @@ internal fun DeliverySheet(onDismiss: () -> Unit, viewModel: DeliveryViewModel =
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -166,13 +178,20 @@ private fun Choices(state: DeliveryUiState, onChoose: (String?) -> Unit) {
         )
     }
     val hint = when {
-        state.distributors.isEmpty() -> R.string.delivery_hint_no_app
-        state.selected != null && !state.connected -> R.string.delivery_hint_connecting
-        state.distributors.any { it.google && it.packageName == state.selected } -> R.string.delivery_hint_google
+        state.distributors.isEmpty() -> stringResource(R.string.delivery_hint_no_app)
+
+        state.selected != null && state.withoutPush.isNotEmpty() ->
+            stringResource(R.string.delivery_hint_server, state.withoutPush.joinToString())
+
+        state.selected != null && !state.connected -> stringResource(R.string.delivery_hint_connecting)
+
+        state.distributors.any { it.google && it.packageName == state.selected } ->
+            stringResource(R.string.delivery_hint_google)
+
         else -> return
     }
     Text(
-        stringResource(hint),
+        hint,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

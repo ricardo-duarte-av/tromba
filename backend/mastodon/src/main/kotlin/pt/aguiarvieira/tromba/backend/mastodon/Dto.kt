@@ -384,3 +384,6 @@ internal data class TokenDto(@SerialName("access_token") val accessToken: String
 internal data class OAuthMetadataDto(
     @SerialName("code_challenge_methods_supported") val codeChallengeMethods: List<String> = emptyList()
 )
+
+@Serializable
+internal data class ApplicationDto(@SerialName("vapid_key") val vapidKey: String? = null)
