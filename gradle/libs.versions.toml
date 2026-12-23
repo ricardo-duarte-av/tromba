@@ -25,6 +25,7 @@ sqlite = "2.7.1"
 telephoto = "0.19.0"
 turbine = "1.2.1"
 unifiedpush = "3.3.6"
+unifiedpush-embedded = "3.1.0"
 work = "2.12.0"
 
 junit = "4.13.2"
@@ -76,6 +77,7 @@ koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 unifiedpush-connector = { module = "org.unifiedpush.android:connector", version.ref = "unifiedpush" }
+unifiedpush-embedded = { module = "org.unifiedpush.android:embedded-fcm-distributor", version.ref = "unifiedpush-embedded" }
 telephoto = { module = "me.saket.telephoto:zoomable-image-coil3", version.ref = "telephoto" }
 
 ktor-client-contentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }

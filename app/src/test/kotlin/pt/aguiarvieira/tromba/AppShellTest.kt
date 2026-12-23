@@ -1,8 +1,11 @@
 package pt.aguiarvieira.tromba
 
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -27,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.tromba.core.model.PostId
@@ -272,6 +276,33 @@ class AppShellTest {
         waitForText("Follow")
         rule.onNodeWithText("Follow").performClick()
         waitForText("Following")
+    }
+
+    @Test
+    fun `gets notifications through Google until told otherwise`() {
+        val playServices = PackageInfo().apply {
+            packageName = "com.google.android.gms"
+            applicationInfo = ApplicationInfo().also { it.packageName = packageName }
+        }
+        shadowOf(rule.activity.packageManager).installPackage(playServices)
+        signIn()
+        rule.onNodeWithText("Notifications").performClick()
+        rule.onNodeWithContentDescription("Notification settings").performClick()
+        waitForText("Through Google, without another app")
+        rule.onNodeWithText("Through Google, without another app").assertIsSelected()
+
+        rule.onNodeWithText("Check every 15 minutes or so").performClick().assertIsSelected()
+        rule.onNodeWithText("Through Google, without another app").assertIsNotSelected()
+    }
+
+    @Test
+    fun `offers no Google without Play Services`() {
+        signIn()
+        rule.onNodeWithText("Notifications").performClick()
+        rule.onNodeWithContentDescription("Notification settings").performClick()
+        waitForText("Check every 15 minutes or so")
+        rule.onNodeWithText("Check every 15 minutes or so").assertIsSelected()
+        rule.onNodeWithText("Through Google, without another app").assertDoesNotExist()
     }
 
     @Test

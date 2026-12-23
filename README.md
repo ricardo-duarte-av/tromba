@@ -4,8 +4,8 @@ A Material 3 Expressive client for Mastodon and compatible fediverse servers. An
 
 **Status:** you can sign in with several accounts, read timelines, threads, profiles and media, write and edit posts,
 replies and quotes, keep drafts, and favourite, boost, bookmark, vote, follow, mute, block, report and filter.
-See what happened in the Notifications tab, or as Android notifications through [UnifiedPush](https://unifiedpush.org)
-or regular checks. Search, browse trends and hashtags, and keep lists.
+See what happened in the Notifications tab, or as Android notifications through
+[UnifiedPush](https://unifiedpush.org), Google or regular checks. Search, browse trends and hashtags, and keep lists.
 
 ## Servers
 

@@ -150,7 +150,11 @@ private fun Choices(state: DeliveryUiState, onChoose: (String?) -> Unit) {
     Column(Modifier.selectableGroup()) {
         state.distributors.forEach { distributor ->
             Choice(
-                stringResource(R.string.delivery_push, distributor.label),
+                if (distributor.google) {
+                    stringResource(R.string.delivery_google)
+                } else {
+                    stringResource(R.string.delivery_push, distributor.label)
+                },
                 selected = distributor.packageName == state.selected,
                 onSelect = { onChoose(distributor.packageName) }
             )
@@ -164,6 +168,7 @@ private fun Choices(state: DeliveryUiState, onChoose: (String?) -> Unit) {
     val hint = when {
         state.distributors.isEmpty() -> R.string.delivery_hint_no_app
         state.selected != null && !state.connected -> R.string.delivery_hint_connecting
+        state.distributors.any { it.google && it.packageName == state.selected } -> R.string.delivery_hint_google
         else -> return
     }
     Text(

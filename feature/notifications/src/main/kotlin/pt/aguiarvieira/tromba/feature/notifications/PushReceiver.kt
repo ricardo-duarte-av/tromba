@@ -11,7 +11,7 @@ import pt.aguiarvieira.tromba.backend.api.PushSubscription
 import pt.aguiarvieira.tromba.core.data.NotificationRepository
 
 /**
- * What the reader's UnifiedPush app passes on. Each account registers with its key as the instance.
+ * What the reader's UnifiedPush app or Google passes on. Each account registers with its key as the instance.
  *
  * A message only wakes the app, which then asks the server. So pushed and regular checks show the same, filters and
  * grouping included, and servers with the old encryption work too.

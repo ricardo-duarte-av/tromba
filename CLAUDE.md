@@ -48,6 +48,8 @@ CI builds every push to `main` and publishes the APKs as a `build-N` pre-release
 - Home timeline: Room is the source of truth, with a custom cursor loader rather than Paging 3.
 - What the reader does goes through `Interactions`: it shows at once and is undone if the server refuses. Screens with
   their own copies of posts follow `PostCache.changes`.
+- Pushes come through a UnifiedPush app, or through Play Services by the library that `feature/notifications` embeds. Each
+  account registers with its server's own VAPID key, so there is no Firebase project or relay, and none may be needed.
 - A push only wakes the app: `NotificationRepository.check` then asks the server, the same as regular checks do. Use
   `BackgroundChecks` for work outside the app, so that tests can replace it.
 - The composer writes to a `Draft`, saved whenever the screen stops and deleted once the server has the post.

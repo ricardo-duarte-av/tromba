@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- As notificações chegam agora pouco depois de acontecerem, sem outra app: através da Google, ou de uma app UnifiedPush, como o ntfy, se tiveres uma. Podes mudar isso no botão de definições em Notificações
+
 ## 0.3.0
 
 - O Tromba já fala português. Podes também escolher o idioma nas definições do Android

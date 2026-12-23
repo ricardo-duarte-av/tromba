@@ -43,8 +43,10 @@
     <string name="delivery_open">Notification settings</string>
     <string name="delivery_title">When the app is closed</string>
     <string name="delivery_push">Instantly, through %1$s</string>
+    <string name="delivery_google">Through Google, without another app</string>
     <string name="delivery_checks">Check every 15 minutes or so</string>
     <string name="delivery_hint_no_app">For instant notifications, install a UnifiedPush app such as ntfy and come back here.</string>
+    <string name="delivery_hint_google">Google can see that a notification arrives, but not what it says. While your phone lies unused, Android may hold it back for some time.</string>
     <string name="delivery_hint_connecting">Not connected, so Tromba checks every 15 minutes or so instead. Some servers have push turned off.</string>
     <string name="delivery_kinds">Choose kinds and sounds</string>
     <string name="delivery_off">Notifications are turned off for Tromba.</string>

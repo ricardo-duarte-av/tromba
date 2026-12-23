@@ -18,6 +18,10 @@ crash reporting.
   any web page, whoever hosts them sees your IP address.
 - **A push app, only if you choose one.** Notifications then pass through your UnifiedPush app and its server. Their
   content is encrypted on the way, but the push server can see when one arrives.
+- **Google, from version 0.4.0 on, unless you choose otherwise.** If you have not set up a push app and your device has
+  Google Play Services, your server sends notifications through Google's push service. Their content is encrypted on the way,
+  but Google can see when one arrives, for which app and device, and from which server. To stop this, choose a push app or
+  regular checks in the notification settings. The Tromba project has no part in the delivery and sees nothing.
 - **Your browser**, when you open a link.
 
 ## What stays on your device

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- For pushes through Google, as Firebase's own library asks for. -->
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
 
     <application>
         <service
