@@ -7,6 +7,8 @@ Material 3 Expressive fediverse client. Kotlin, Compose, minSdk 33. Application 
 - Check everything: `./gradlew ktlintCheck lint test assembleDebug assembleRelease --continue`
 - Fix formatting: `./gradlew ktlintFormat`
 - Installable release build: `./gradlew assembleRelease -Ptromba.debugSignRelease`
+- Try the requests on a real server: `scripts/gotosocial.sh DIRECTORY`, then `TROMBA_TEST_SERVER=http://localhost:8080
+  ./gradlew :backend:mastodon:test --tests '*LiveServerTest' --rerun`
 - Compose stability reports: `./gradlew assembleRelease -Ptromba.composeReports`
 
 The app is tested from Play, so changes reach the tester only in a release. With every change people notice, add a line to

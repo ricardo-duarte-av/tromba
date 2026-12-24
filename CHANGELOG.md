@@ -8,6 +8,7 @@ What people notice, in their words. Each version's section becomes the text of i
 - Boost your own followers-only posts. Only your followers see the boost
 - See emoji reactions on posts, on servers that have them
 - Works better with Sharkey: quoted posts show, posts can be as long as your server allows, and filters only appear where they exist
+- Lists with nobody in them open on GoToSocial servers
 
 ## 0.4.2
 

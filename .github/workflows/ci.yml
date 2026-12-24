@@ -52,6 +52,33 @@ jobs:
           path: app/build/screenshots/
           if-no-files-found: warn
 
+  # Tromba's own requests against a real server other than Mastodon. Releases do not wait for it.
+  server:
+    name: GoToSocial
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: scripts/gotosocial.sh "$RUNNER_TEMP/gotosocial"
+      - run: ./gradlew :backend:mastodon:test --tests '*LiveServerTest' --rerun
+        env:
+          TROMBA_TEST_SERVER: http://localhost:8080
+      - run: cat "$RUNNER_TEMP/gotosocial/server.log"
+        if: failure()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reports-server
+          path: backend/mastodon/build/reports/
+
   build:
     name: APKs
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository

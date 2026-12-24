@@ -7,6 +7,7 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 - Partilha as tuas próprias publicações só para seguidores. Só os teus seguidores veem a partilha
 - Vê as reações com emojis às publicações, nos servidores que as têm
 - Funciona melhor com o Sharkey: as publicações citadas aparecem, podes escrever até ao limite do teu servidor e os filtros só aparecem onde existem
+- As listas sem ninguém abrem nos servidores GoToSocial
 
 ## 0.4.2
 

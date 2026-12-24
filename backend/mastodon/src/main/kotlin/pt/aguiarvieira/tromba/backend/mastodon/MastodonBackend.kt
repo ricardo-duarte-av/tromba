@@ -127,7 +127,15 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
 
     override suspend fun profile(id: ProfileId): Profile = mapping.profile(get("api/v1/accounts/${id.value}"))
 
-    override suspend fun timeline(source: TimelineSource, cursor: Cursor?): Page<TimelineItem> {
+    override suspend fun timeline(source: TimelineSource, cursor: Cursor?): Page<TimelineItem> = try {
+        load(source, cursor)
+    } catch (e: BackendException.Offline) {
+        // GoToSocial breaks the connection when asked for the posts of a list with nobody in it.
+        if (source !is TimelineSource.Listed || listMembers(source.list).isNotEmpty()) throw e
+        Page(emptyList(), next = null)
+    }
+
+    private suspend fun load(source: TimelineSource, cursor: Cursor?): Page<TimelineItem> {
         val path = when (source) {
             TimelineSource.Home -> "api/v1/timelines/home"
             TimelineSource.Local, TimelineSource.Federated -> "api/v1/timelines/public"
