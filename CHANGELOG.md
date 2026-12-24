@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- Boost your own followers-only posts. Only your followers see the boost
+
 ## 0.4.2
 
 - Links to posts and profiles on other fediverse servers open in Tromba instead of the browser

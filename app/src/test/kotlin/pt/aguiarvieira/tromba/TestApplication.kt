@@ -49,6 +49,7 @@ import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.Visibility
 import pt.aguiarvieira.tromba.feature.notifications.BackgroundChecks
 
 /** The app with an invented server instead of the network. */
@@ -147,10 +148,17 @@ internal open class FakeBackend : FediverseBackend {
                 )
             )
         ),
-        TimelineItem(PostId("3"), post("3", rui, "<p>The ending</p>").copy(contentWarning = "Spoiler")),
+        TimelineItem(
+            PostId("3"),
+            post("3", rui, "<p>The ending</p>").copy(
+                contentWarning = "Spoiler",
+                visibility = Visibility.Followers
+            )
+        ),
         TimelineItem(
             PostId("4"),
             post("4", ana, "<p>Tea or coffee?</p>").copy(
+                visibility = Visibility.Followers,
                 poll = Poll(
                     "p",
                     listOf(Poll.Option("Tea", 3), Poll.Option("Coffee", 1)),

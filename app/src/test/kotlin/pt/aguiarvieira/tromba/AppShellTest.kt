@@ -4,6 +4,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -279,6 +282,23 @@ class AppShellTest {
         waitForText("Follow")
         rule.onNodeWithText("Follow").performClick()
         waitForText("Following")
+    }
+
+    @Test
+    fun `boosts followers-only posts of the reader, but not of others`() {
+        signIn()
+        val boost = hasContentDescription("Boost, ", substring = true)
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Tea or coffee?"))
+        rule.onNodeWithText("Tea or coffee?").performClick()
+        waitForText("A reply")
+        rule.onAllNodes(boost).onFirst().assertIsEnabled().performClick().assertIsOn()
+        rule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("Tea or coffee?")
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Spoiler"))
+        rule.onNodeWithText("Spoiler").performClick()
+        waitForText("A reply")
+        rule.onAllNodes(boost).onFirst().assertIsNotEnabled()
     }
 
     @Test

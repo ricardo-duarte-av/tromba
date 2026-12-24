@@ -56,7 +56,7 @@ internal fun PostToolbar(post: PostUi, actions: PostActions) {
             description = stringResource(R.string.post_boost, post.boosts),
             on = post.boosted,
             count = post.boosts,
-            enabled = post.canBoost,
+            enabled = post.canBoost(actions.reader),
             onChange = { actions.mark(post.id, PostMark.Boost, it) }
         )
         MarkButton(

@@ -44,7 +44,6 @@ data class PostUi(
     val boosted: Boolean,
     val favourited: Boolean,
     val bookmarked: Boolean,
-    val canBoost: Boolean,
     /** Its web page, for sharing. */
     val url: String?,
     val quoting: QuotePermission,
@@ -52,7 +51,14 @@ data class PostUi(
     val canEdit: Boolean,
     /** Names of the filters that collapse it, or null to show it. */
     val filteredBy: String?
-)
+) {
+    /** Boosts of followers-only posts stay among the followers, so only the author can make them. */
+    fun canBoost(reader: ProfileId): Boolean = when (visibility) {
+        Visibility.Public, Visibility.Unlisted -> true
+        Visibility.Followers -> author.id == reader
+        Visibility.Direct -> false
+    }
+}
 
 @Immutable
 data class AuthorUi(
@@ -160,7 +166,6 @@ fun Post.toUi(
         boosted = boosted,
         favourited = favourited,
         bookmarked = bookmarked,
-        canBoost = visibility == Visibility.Public || visibility == Visibility.Unlisted,
         url = url,
         quoting = quoting,
         canEdit = poll?.canBeKept ?: true,
