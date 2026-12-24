@@ -102,7 +102,8 @@ class LiveServerTest {
         assertNotNull(changed.editedAt)
         assertEquals("Good morning", ana.source(answer.id).text)
         ana.delete(answer.id)
-        assertEquals(emptyList<Any>(), rui.thread(post.id).descendants)
+        // GoToSocial can leave a note there that something was deleted.
+        assertFalse(rui.thread(post.id).descendants.any { "Good morning" in it.contentHtml })
     }
 
     @Test
