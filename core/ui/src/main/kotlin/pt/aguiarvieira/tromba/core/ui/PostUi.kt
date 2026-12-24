@@ -50,7 +50,8 @@ data class PostUi(
     /** Whether its author may change it now. */
     val canEdit: Boolean,
     /** Names of the filters that collapse it, or null to show it. */
-    val filteredBy: String?
+    val filteredBy: String?,
+    val reactions: List<ReactionUi>
 ) {
     /** Boosts of followers-only posts stay among the followers, so only the author can make them. */
     fun canBoost(reader: ProfileId): Boolean = when (visibility) {
@@ -69,6 +70,10 @@ data class AuthorUi(
     val bot: Boolean,
     val locked: Boolean
 )
+
+/** @property emoji the emoji itself, or the name of a custom one, which [imageUrl] shows. */
+@Immutable
+data class ReactionUi(val emoji: String, val imageUrl: String?, val count: String, val own: Boolean)
 
 /** @property aspectRatio always known, so that the row has its final height before anything loads. */
 @Immutable
@@ -170,7 +175,8 @@ fun Post.toUi(
         quoting = quoting,
         canEdit = poll?.canBeKept ?: true,
         filteredBy = filters.filter { it.action != FilterAction.Blur }.map { it.title }.distinct()
-            .takeIf { it.isNotEmpty() }?.joinToString()
+            .takeIf { it.isNotEmpty() }?.joinToString(),
+        reactions = reactions.map { ReactionUi(it.emoji, it.imageUrl, compactNumber(it.count), it.own) }
     )
 }
 

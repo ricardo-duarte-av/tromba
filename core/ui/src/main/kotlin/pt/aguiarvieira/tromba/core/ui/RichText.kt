@@ -213,7 +213,7 @@ fun RichText(
     val inlineContent = remember(richText.emojis) {
         richText.emojis.mapValues { (shortcode, url) ->
             InlineTextContent(Placeholder(1.25.em, 1.25.em, PlaceholderVerticalAlign.TextCenter)) {
-                AsyncImage(model = url, contentDescription = shortcode)
+                AsyncImage(model = stillImage(url), contentDescription = shortcode)
             }
         }
     }

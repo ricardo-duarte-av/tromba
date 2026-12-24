@@ -2,7 +2,10 @@ package pt.aguiarvieira.tromba.backend.mastodon
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 // Mastodon-compatible servers omit or null many fields that Mastodon always sends. Only fields without which an object
 // is meaningless are required; everything else has a default.
@@ -26,7 +29,7 @@ internal data class StatusDto(
     @SerialName("media_attachments") val mediaAttachments: List<AttachmentDto> = emptyList(),
     val poll: PollDto? = null,
     val card: CardDto? = null,
-    val quote: QuoteDto? = null,
+    @Serializable(QuoteSerializer::class) val quote: QuoteDto? = null,
     @SerialName("replies_count") val repliesCount: Int = 0,
     @SerialName("reblogs_count") val reblogsCount: Int = 0,
     @SerialName("favourites_count") val favouritesCount: Int = 0,
@@ -34,7 +37,21 @@ internal data class StatusDto(
     val favourited: Boolean = false,
     val bookmarked: Boolean = false,
     @SerialName("quote_approval") val quoteApproval: QuoteApprovalDto? = null,
-    val filtered: List<FilterResultDto> = emptyList()
+    val filtered: List<FilterResultDto> = emptyList(),
+    val reactions: List<ReactionDto> = emptyList()
+)
+
+/**
+ * @property name an emoji, or the name of a custom one, with `@` and its server if it is from elsewhere.
+ * @property url missing for the custom emojis of the server itself, at least on Sharkey.
+ */
+@Serializable
+internal data class ReactionDto(
+    val name: String,
+    val count: Int = 0,
+    val me: Boolean = false,
+    val url: String? = null,
+    @SerialName("static_url") val staticUrl: String? = null
 )
 
 @Serializable
@@ -219,6 +236,12 @@ internal data class QuoteDto(
     @SerialName("quoted_status") val quotedStatus: StatusDto? = null,
     @SerialName("quoted_status_id") val quotedStatusId: String? = null
 )
+
+/** Sharkey and others send the quoted post itself, without the quote around it. */
+internal object QuoteSerializer : JsonTransformingSerializer<QuoteDto>(QuoteDto.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonObject && "account" in element) JsonObject(mapOf("quoted_status" to element)) else element
+}
 
 @Serializable
 internal data class NotificationGroupsDto(

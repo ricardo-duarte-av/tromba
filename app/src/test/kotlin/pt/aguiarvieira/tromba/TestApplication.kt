@@ -40,6 +40,7 @@ import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
 import pt.aguiarvieira.tromba.core.model.QuotePermission
+import pt.aguiarvieira.tromba.core.model.Reaction
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
@@ -129,7 +130,10 @@ internal open class FakeBackend : FediverseBackend {
     private val posts = listOf(
         TimelineItem(
             PostId("b"),
-            post("1", rui, "<p>Boosted by a friend</p>").copy(quoting = QuotePermission.Yes),
+            post("1", rui, "<p>Boosted by a friend</p>").copy(
+                quoting = QuotePermission.Yes,
+                reactions = listOf(Reaction("🎉", null, 3), Reaction("nya", "https://home.test/nya.png", 1, own = true))
+            ),
             ana
         ),
         TimelineItem(

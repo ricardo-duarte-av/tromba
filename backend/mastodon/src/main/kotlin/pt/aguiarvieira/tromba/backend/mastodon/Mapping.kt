@@ -32,12 +32,17 @@ import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
 import pt.aguiarvieira.tromba.core.model.QuotePermission
+import pt.aguiarvieira.tromba.core.model.Reaction
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.Visibility
 
 /** Turns Mastodon entities into domain types. Local handles arrive without a domain, so it has to be supplied. */
 internal class Mapping(private val handleDomain: String) {
+    /** Images of the server's own emojis by shortcode, once a reaction needed one. */
+    @Volatile
+    var serverEmojis: Map<String, String>? = null
+
     fun timelineItem(dto: StatusDto): TimelineItem = TimelineItem(
         id = PostId(dto.id),
         post = post(dto.reblog ?: dto),
@@ -72,8 +77,29 @@ internal class Mapping(private val handleDomain: String) {
             "manual" -> QuotePermission.AfterApproval
             else -> QuotePermission.No
         },
-        filters = dto.filtered.map { filterMatch(it.filter) }
+        filters = dto.filtered.map { filterMatch(it.filter) },
+        reactions = reactions(dto)
     )
+
+    private fun reactions(dto: StatusDto): List<Reaction> {
+        // Sharkey counts every reaction as a favourite too, and sends plain favourites as hearts.
+        val only = dto.reactions.singleOrNull()
+        if (only != null && only.name.startsWith(HEART) && only.count == dto.favouritesCount) return emptyList()
+        return dto.reactions.filter { it.count > 0 }.sortedByDescending { it.count }.map {
+            val name = it.name.trim(':').substringBefore('@')
+            Reaction(name, webUrl(it.staticUrl) ?: webUrl(it.url) ?: serverEmojis?.get(name), it.count, it.me)
+        }
+    }
+
+    /** Whether [dto] has reactions with images that only [serverEmojis] can tell. */
+    fun needsServerEmojis(dto: StatusDto): Boolean =
+        (dto.reblog ?: dto).let { it.reactions + it.quote?.quotedStatus?.reactions.orEmpty() }
+            .any { it.url == null && CUSTOM_EMOJI.matches(it.name) }
+
+    /** Keeps those that can be shown. */
+    fun serverEmojis(emojis: List<EmojiDto>): Map<String, String> = buildMap {
+        emojis.forEach { emoji -> webUrl(emoji.staticUrl ?: emoji.url)?.let { put(emoji.shortcode, it) } }
+    }
 
     private fun filterMatch(dto: FilterDto) = FilterMatch(
         title = dto.title,
@@ -317,6 +343,10 @@ internal class Mapping(private val handleDomain: String) {
         value?.takeIf { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
 
     companion object {
+        private const val HEART = "❤"
+
+        /** Leaves out emojis from other servers, whose names say where they are from. */
+        private val CUSTOM_EMOJI = Regex(":?[A-Za-z0-9_+-]+(@\\.)?:?")
         private val CONTEXTS = mapOf(
             "home" to FilterContext.Home,
             "notifications" to FilterContext.Notifications,

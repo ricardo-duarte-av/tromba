@@ -76,17 +76,34 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         val instance = try {
             get<InstanceDto>("api/v2/instance")
         } catch (_: BackendException.NotFound) {
-            // Servers with only the older API have no way to turn feeds off.
-            InstanceDto()
+            olderInstance()
         }
         val feeds = instance.configuration.timelinesAccess.liveFeeds
         return Capabilities(
             localTimeline = feeds.local != DISABLED,
             federatedTimeline = feeds.remote != DISABLED,
+            filters = hasFilters(),
             blurFilters = instance.apiVersions.mastodon >= BLUR_FILTERS_VERSION,
             pushKey = pushKey(instance),
             posting = mapping.postingRules(instance.configuration, defaultVisibility())
         )
+    }
+
+    /** Has the same limits, but no way to say that feeds are turned off. */
+    private suspend fun olderInstance(): InstanceDto = try {
+        get("api/v1/instance")
+    } catch (_: BackendException.NotFound) {
+        InstanceDto()
+    }
+
+    private suspend fun hasFilters(): Boolean = try {
+        get<String>("api/v2/filters")
+        true
+    } catch (_: BackendException.NotFound) {
+        false
+    } catch (_: BackendException) {
+        // It exists, or this is only a hiccup. The screen has its own way to show errors.
+        true
     }
 
     /** Servers before Mastodon 4.3, and some others, only tell the app itself. */
@@ -134,17 +151,29 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             }
             startAt(cursor)
         }
+        prepare(statuses)
         return Page(statuses.map(mapping::timelineItem), response.nextCursor())
     }
 
     override suspend fun thread(id: PostId): PostThread = coroutineScope {
         val post = async { get<StatusDto>("api/v1/statuses/${id.value}") }
         val context = async { get<ContextDto>("api/v1/statuses/${id.value}/context") }
+        prepare(context.await().run { ancestors + descendants } + post.await())
         PostThread(
             ancestors = context.await().ancestors.map(mapping::post),
             post = mapping.post(post.await()),
             descendants = context.await().descendants.map(mapping::post)
         )
+    }
+
+    /** Asks for the server's emojis, once, if a reaction to these posts needs one. Without them it shows the name. */
+    private suspend fun prepare(statuses: List<StatusDto>) {
+        if (mapping.serverEmojis != null || statuses.none(mapping::needsServerEmojis)) return
+        try {
+            mapping.serverEmojis = mapping.serverEmojis(get("api/v1/custom_emojis"))
+        } catch (_: BackendException) {
+            // Asked again with the next posts.
+        }
     }
 
     override suspend fun upload(file: Upload): String {
@@ -264,10 +293,12 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         }
         return try {
             val (groups, response) = getWithResponse<NotificationGroupsDto>("api/v2/notifications", query)
+            prepare(groups.statuses)
             Page(mapping.notifications(groups), response.nextCursor())
         } catch (_: BackendException.NotFound) {
             // Before Mastodon 4.3, and on most other servers.
             val (single, response) = getWithResponse<List<NotificationDto>>("api/v1/notifications", query)
+            prepare(single.mapNotNull { it.status })
             Page(single.mapNotNull(mapping::notification), response.nextCursor())
         }
     }
@@ -333,13 +364,16 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         return found.toResults()
     }
 
-    private fun SearchDto.toResults() = SearchResults(
-        people = accounts.map(mapping::author),
-        hashtags = hashtags.map(mapping::hashtag),
-        posts = statuses.map(mapping::post),
-        morePeople = accounts.size >= SEARCH_PAGE,
-        morePosts = statuses.size >= SEARCH_PAGE
-    )
+    private suspend fun SearchDto.toResults(): SearchResults {
+        prepare(statuses)
+        return SearchResults(
+            people = accounts.map(mapping::author),
+            hashtags = hashtags.map(mapping::hashtag),
+            posts = statuses.map(mapping::post),
+            morePeople = accounts.size >= SEARCH_PAGE,
+            morePosts = statuses.size >= SEARCH_PAGE
+        )
+    }
 
     override suspend fun suggestedPeople(): List<Author> {
         val suggested = orEmpty { get<List<SuggestionDto>>("api/v2/suggestions").map { it.account } }

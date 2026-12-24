@@ -142,6 +142,8 @@ public interface FediverseBackend {
 public data class Capabilities(
     val localTimeline: Boolean,
     val federatedTimeline: Boolean,
+    /** Whether the server keeps filters. */
+    val filters: Boolean = true,
     /** Whether filters can hide just the media of a post. */
     val blurFilters: Boolean = false,
     /** The key the server signs its pushes with (VAPID), when it says. */

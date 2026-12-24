@@ -79,7 +79,8 @@ private val Filter.label
  * @param onBack null for the reader's own profile tab.
  * @param onAddAccount enables the account switcher.
  * @param onOpenLists offers to put someone the reader follows into lists.
- * @param onOpenFilters offers the reader's filters in the menu, along with [onOpenAbout].
+ * @param onOpenFilters offers the reader's filters in the menu.
+ * @param onOpenAbout offers to tell about the app there.
  */
 @Composable
 fun ProfileScreen(
@@ -90,7 +91,7 @@ fun ProfileScreen(
     onAddAccount: (() -> Unit)? = null,
     onOpenFilters: (() -> Unit)? = null,
     onOpenLists: (() -> Unit)? = null,
-    onOpenAbout: () -> Unit = {},
+    onOpenAbout: (() -> Unit)? = null,
     scrollToTop: Flow<Unit> = emptyFlow()
 ) {
     val viewModel = koinViewModel<ProfileViewModel>(key = "${session.account.key}/${id.value}") {
@@ -141,8 +142,11 @@ fun ProfileScreen(
                             onReport = { actions.report(profile.author, post = null) },
                             relationship = state.relationship,
                             extras = when {
-                                onOpenFilters != null -> { item ->
-                                    item(TrombaIcons.Filter, stringResource(R.string.profile_filters), onOpenFilters)
+                                onOpenAbout != null -> { item ->
+                                    if (onOpenFilters != null) {
+                                        val label = stringResource(R.string.profile_filters)
+                                        item(TrombaIcons.Filter, label, onOpenFilters)
+                                    }
                                     item(TrombaIcons.Info, stringResource(R.string.profile_about), onOpenAbout)
                                 }
 

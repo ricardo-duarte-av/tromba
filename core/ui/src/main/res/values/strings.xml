@@ -9,6 +9,10 @@
     <string name="post_reply">Reply, %1$s so far</string>
     <string name="post_boost">Boost, %1$s so far</string>
     <string name="post_favourite">Favourite, %1$s so far</string>
+    <string name="post_reactions">Reactions: %1$s</string>
+    <!-- An emoji or its name, and how many people used it. -->
+    <string name="post_reaction">%1$s %2$s</string>
+    <string name="post_reaction_own">%1$s %2$s, including you</string>
     <string name="post_bookmark">Bookmark</string>
     <string name="menu_more">More actions</string>
     <string name="menu_share">Share</string>

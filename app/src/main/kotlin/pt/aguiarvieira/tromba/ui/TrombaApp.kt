@@ -374,7 +374,8 @@ private fun rememberEntries(
                         session.account.profileId,
                         actions,
                         onAddAccount = { navigator.open(Destination.AddAccount) },
-                        onOpenFilters = { navigator.open(Destination.Filters) },
+                        onOpenFilters = { navigator.open(Destination.Filters) }
+                            .takeIf { session.account.capabilities.filters },
                         onOpenAbout = { navigator.open(Destination.About) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )

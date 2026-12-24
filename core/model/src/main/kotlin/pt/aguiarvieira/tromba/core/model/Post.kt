@@ -39,8 +39,18 @@ public data class Post(
     /** Whether the reader may quote it. */
     val quoting: QuotePermission = QuotePermission.No,
     /** The reader's own filters that match it, wherever they apply. See [filtersIn]. */
-    val filters: List<FilterMatch> = emptyList()
+    val filters: List<FilterMatch> = emptyList(),
+    /** On servers where people answer with emojis. Left out while they would only repeat [favourites]. */
+    val reactions: List<Reaction> = emptyList()
 )
+
+/**
+ * @property emoji the emoji itself, or the name of a custom one.
+ * @property imageUrl a still image of a custom emoji, if it is known.
+ * @property own whether the reader is among them.
+ */
+@Serializable
+public data class Reaction(val emoji: String, val imageUrl: String?, val count: Int, val own: Boolean = false)
 
 @Serializable
 public enum class QuotePermission { No, AfterApproval, Yes }

@@ -5,6 +5,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 ## Unreleased
 
 - Partilha as tuas próprias publicações só para seguidores. Só os teus seguidores veem a partilha
+- Vê as reações com emojis às publicações, nos servidores que as têm
+- Funciona melhor com o Sharkey: as publicações citadas aparecem, podes escrever até ao limite do teu servidor e os filtros só aparecem onde existem
 
 ## 0.4.2
 

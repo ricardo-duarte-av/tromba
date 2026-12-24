@@ -74,6 +74,8 @@ class AppShellTest {
     fun `signs in and reads`() {
         signIn()
         rule.onNodeWithText("Ana boosted").assertIsDisplayed()
+        val reactions = "Reactions: 🎉 3, nya 1, including you"
+        rule.onNodeWithContentDescription(reactions, useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("A red boat", useUnmergedTree = true).assertExists()
 
         rule.onNodeWithText("Boosted by a friend").performClick()

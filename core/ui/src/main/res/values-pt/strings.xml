@@ -9,6 +9,9 @@
     <string name="post_reply">Responder, %1$s até agora</string>
     <string name="post_boost">Partilhar, %1$s até agora</string>
     <string name="post_favourite">Favorito, %1$s até agora</string>
+    <string name="post_reactions">Reações: %1$s</string>
+    <string name="post_reaction">%1$s %2$s</string>
+    <string name="post_reaction_own">%1$s %2$s, contigo incluído</string>
     <string name="post_bookmark">Guardar nos marcadores</string>
     <string name="menu_more">Mais ações</string>
     <string name="menu_share">Enviar para…</string>

@@ -40,6 +40,7 @@ import pt.aguiarvieira.tromba.core.model.PostSource
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
 import pt.aguiarvieira.tromba.core.model.QuotePermission
+import pt.aguiarvieira.tromba.core.model.Reaction
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.ServerHost
@@ -400,6 +401,80 @@ class MastodonBackendTest {
         assertEquals(10, rules.maxPollOptions)
         assertEquals(4, rules.maxMedia)
         assertEquals(Visibility.Unlisted, rules.defaultVisibility)
+    }
+
+    @Test
+    fun `reads the limits of servers with only the older API, and that they have no filters`() = runTest {
+        val capabilities = backend {
+            if (it.url.encodedPath == "/api/v1/instance") {
+                json(
+                    """{"uri":"home.test","configuration":{"statuses":{"max_characters":8192,"max_media_attachments":16,
+                        "characters_reserved_per_url":28},"polls":{"max_options":10,"max_characters_per_option":150},
+                        "reactions":{"max_reactions":1}},"rules":[]}"""
+                )
+            } else {
+                respond("", HttpStatusCode.NotFound)
+            }
+        }.capabilities()
+
+        assertEquals(8_192, capabilities.posting.maxCharacters)
+        assertEquals(16, capabilities.posting.maxMedia)
+        assertEquals(28, capabilities.posting.charactersPerLink)
+        assertEquals(10, capabilities.posting.maxPollOptions)
+        assertFalse(capabilities.filters)
+        assertTrue(capabilities.localTimeline)
+    }
+
+    @Test
+    fun `keeps offering filters when asking for them fails`() = runTest {
+        val capabilities = backend {
+            if ("filters" in it.url.encodedPath) respond("", HttpStatusCode.BadGateway) else json("{}")
+        }.capabilities()
+        assertTrue(capabilities.filters)
+    }
+
+    @Test
+    fun `reads reactions, with images for the server's own emojis`() = runTest {
+        fun status(id: String, favourites: Int, reactions: String) =
+            """{"id":"$id","created_at":"2026-01-01T00:00:00Z","account":{"id":"1","acct":"b"},
+                "favourites_count":$favourites,"reactions":$reactions}"""
+        val backend = backend {
+            if (it.url.encodedPath.endsWith("/custom_emojis")) {
+                json(
+                    """[{"shortcode":"nya","url":"https://home.test/nya.gif","static_url":"https://home.test/nya.png"}]"""
+                )
+            } else {
+                val mixed = """[{"count":1,"me":true,"name":"nya"},{"count":3,"me":false,"name":"❤"},
+                    {"count":1,"me":false,"name":"wave@away.test","url":"https://away.test/wave.gif"}]"""
+                val hearts = """[{"count":2,"me":false,"name":"❤"}]"""
+                json("[${status("1", 5, mixed)},${status("2", 2, hearts)}]")
+            }
+        }
+        val posts = backend.timeline(TimelineSource.Home).items.map { it.post }
+        backend.timeline(TimelineSource.Home)
+
+        assertEquals(
+            listOf(
+                Reaction("❤", null, 3),
+                Reaction("nya", "https://home.test/nya.png", 1, own = true),
+                Reaction("wave", "https://away.test/wave.gif", 1)
+            ),
+            posts[0].reactions
+        )
+        // The favourites already say it.
+        assertEquals(emptyList<Reaction>(), posts[1].reactions)
+        assertEquals(1, requests.count { it.url.encodedPath.endsWith("/custom_emojis") })
+    }
+
+    @Test
+    fun `reads a quote that is just the quoted post`() = runTest {
+        val post = backend {
+            json(
+                """[{"id":"1","created_at":"2026-01-01T00:00:00Z","account":{"id":"1","acct":"b"},"quote":
+                    {"id":"2","created_at":"2026-01-01T00:00:00Z","account":{"id":"1","acct":"b"},"quote":null}}]"""
+            )
+        }.timeline(TimelineSource.Home).items.single().post
+        assertEquals("2", (post.quote as Quote.Shown).post.id.value)
     }
 
     @Test

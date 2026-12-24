@@ -173,7 +173,10 @@ internal fun PostBody(
                 post.card?.let { LinkCard(it) }
             }
         }
-        if (!compact) PostToolbar(post, actions)
+        if (!compact) {
+            if (post.reactions.isNotEmpty()) Reactions(post.reactions, all = focused)
+            PostToolbar(post, actions)
+        }
     }
 }
 
