@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -291,7 +292,8 @@ class AppShellTest {
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Tea or coffee?"))
         rule.onNodeWithText("Tea or coffee?").performClick()
         waitForText("A reply")
-        rule.onAllNodes(boost).onFirst().assertIsEnabled().performClick().assertIsOn()
+        rule.onAllNodes(boost).onFirst().assertIsEnabled().performClick()
+        rule.waitUntil(10_000) { rule.onAllNodes(boost and isOn()).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Back").performClick()
 
         waitForText("Tea or coffee?")
