@@ -17,6 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerHost
 
 class MastodonLoginTest {
     private val address = ServerAddress.parse("home.test")!!
@@ -78,6 +79,17 @@ class MastodonLoginTest {
         oauthMetadata = null
         val pending = login.begin(address, REDIRECT)
         assertNull(Url(pending.authorizeUrl).parameters["code_challenge"])
+    }
+
+    @Test
+    fun `asks who is signing in when the server already has an account here`() = runTest {
+        suspend fun forced(vararg hosts: String): String? {
+            val pending = login.begin(address, REDIRECT, hosts.mapNotNull(ServerHost::parse).toSet())
+            return Url(pending.authorizeUrl).parameters["force_login"]
+        }
+        assertNull(forced())
+        assertNull(forced("away.test"))
+        assertEquals("true", forced("away.test", "home.test"))
     }
 
     @Test

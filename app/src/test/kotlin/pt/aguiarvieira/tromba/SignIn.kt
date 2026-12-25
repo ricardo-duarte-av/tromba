@@ -28,17 +28,23 @@ internal fun MainActivity.startActivityForNewIntent(intent: Intent) =
 internal fun AppRule.signIn(firstPost: String, acceptTerms: Boolean = true) {
     if (acceptTerms) GlobalContext.get().get<Terms>().accept()
     waitForText(activity.getString(AuthR.string.login_title))
-    onNode(hasSetTextAction()).performTextInput("@ana@home.test")
-    onNodeWithText(activity.getString(AuthR.string.login_continue)).performScrollTo().performClick()
+    signInAs("@ana@home.test")
+    waitForText(firstPost)
+}
+
+/** From the open sign-in screen to the callback of the browser. */
+internal fun AppRule.signInAs(handle: String) {
     val shadow = shadowOf(activity)
+    shadow.clearNextStartedActivities()
+    onNode(hasSetTextAction()).performTextInput(handle)
+    onNodeWithText(activity.getString(AuthR.string.login_continue)).performScrollTo().performClick()
     waitUntil(10_000) {
         // Unlike looking for a node, reading the shadow does not let the main thread run.
         waitForIdle()
-        shadow.peekNextStartedActivity()?.dataString == "https://home.test/authorize"
+        shadow.peekNextStartedActivity()?.dataString == "https://${handle.substringAfterLast('@')}/authorize"
     }
     val callback = Intent(Intent.ACTION_VIEW, "${activity.packageName}://oauth?code=1".toUri())
     activityRule.scenario.onActivity {
         it.startActivityForNewIntent(callback)
     }
-    waitForText(firstPost)
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -24,22 +25,27 @@ class NotificationRepository internal constructor(
     private val checking = Mutex()
     private val counts = ConcurrentHashMap<String, MutableStateFlow<Int>>()
 
-    private fun count(session: Session) = counts.getOrPut(session.account.key) { MutableStateFlow(0) }
+    private fun count(account: Account) = counts.getOrPut(account.key) { MutableStateFlow(0) }
 
     /** How many notifications the reader has not seen, on any device. */
-    fun unread(session: Session): StateFlow<Int> = count(session).asStateFlow()
+    fun unread(account: Account): StateFlow<Int> = count(account).asStateFlow()
+
+    /** Asks every server at once, so that a slow one does not hold up the others. */
+    suspend fun refreshUnread(sessions: List<Session>) = coroutineScope {
+        sessions.forEach { launch { refreshUnread(it) } }
+    }
 
     /** Fine to fail: it is asked again soon. */
-    suspend fun refreshUnread(session: Session) {
+    private suspend fun refreshUnread(session: Session) {
         try {
-            count(session).value = session.backend.unreadNotifications(mentionsOnly = false) ?: 0
+            count(session.account).value = session.backend.unreadNotifications(mentionsOnly = false) ?: 0
         } catch (_: BackendException) {
             // Keep the last count.
         }
     }
 
     fun list(session: Session, mentionsOnly: Boolean): NotificationList =
-        NotificationList(session.backend, timelines.posts(session), mentionsOnly, count(session))
+        NotificationList(session.backend, timelines.posts(session), mentionsOnly, count(session.account))
 
     /**
      * Looks for unread notifications that no earlier check has found, and passes them to [announce], newest first. The
@@ -59,7 +65,7 @@ class NotificationRepository internal constructor(
         if (known == null || newest.isNotEmpty()) {
             dao.saveAnnounced(key, Json.encodeToString(newest.map { it.newestId }))
         }
-        count(session).value = unread ?: 0
+        count(session.account).value = unread ?: 0
     }
 
     /** Keys of the accounts whose server pushes to this device. */

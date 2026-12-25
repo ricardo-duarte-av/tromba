@@ -4,10 +4,16 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -17,6 +23,7 @@ import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.Account
 import pt.aguiarvieira.tromba.core.data.AccountChange
 import pt.aguiarvieira.tromba.core.data.AccountRepository
+import pt.aguiarvieira.tromba.core.data.NotificationRepository
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
 import pt.aguiarvieira.tromba.core.feed.FeedController
@@ -133,8 +140,24 @@ internal class ProfileViewModel(
     }
 }
 
-internal class AccountsViewModel(private val repository: AccountRepository) : ViewModel() {
-    val accounts: Flow<List<Account>> = repository.accounts
+/** @property unread how many notifications wait there. */
+@Immutable
+internal data class AccountItem(val account: Account, val unread: Int)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class AccountsViewModel(
+    private val repository: AccountRepository,
+    private val notifications: NotificationRepository
+) : ViewModel() {
+    val accounts: StateFlow<List<AccountItem>> = repository.accounts
+        .flatMapLatest { accounts ->
+            // Combining nothing would never emit.
+            if (accounts.isEmpty()) return@flatMapLatest flowOf(emptyList())
+            combine(accounts.map { account -> notifications.unread(account).map { AccountItem(account, it) } }) {
+                it.toList()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun switchTo(account: Account) {
         viewModelScope.launch { repository.switchTo(account) }
@@ -147,5 +170,5 @@ internal class AccountsViewModel(private val repository: AccountRepository) : Vi
 
 val profileModule = module {
     viewModel { (session: Session, id: ProfileId) -> ProfileViewModel(session, id, get()) }
-    viewModel { AccountsViewModel(get()) }
+    viewModel { AccountsViewModel(get(), get()) }
 }

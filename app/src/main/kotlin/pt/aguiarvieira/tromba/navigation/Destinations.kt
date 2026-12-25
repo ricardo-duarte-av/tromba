@@ -48,9 +48,16 @@ sealed interface Destination : NavKey {
     @Serializable
     data class Picture(val url: String, val description: String, val sharedKey: String) : Destination
 
-    /** @property draft a saved draft to go on with, whatever its task was. */
+    /**
+     * @property draft a saved draft to go on with, whatever its task was.
+     * @property author the key of the account that writes, or null for the active one.
+     */
     @Serializable
-    data class Compose(val task: WritingTask = WritingTask.New, val draft: String? = null) : Destination
+    data class Compose(
+        val task: WritingTask = WritingTask.New,
+        val draft: String? = null,
+        val author: String? = null
+    ) : Destination
 
     /** @property post null to report the person as a whole. */
     @Serializable

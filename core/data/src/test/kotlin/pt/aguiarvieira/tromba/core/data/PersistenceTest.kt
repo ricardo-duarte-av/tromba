@@ -28,6 +28,7 @@ import pt.aguiarvieira.tromba.core.model.NotificationKind
 import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.Visibility
 import pt.aguiarvieira.tromba.core.model.WritingTask
@@ -84,7 +85,7 @@ class PersistenceTest {
         assertEquals("what was there before is not news", emptyList<String>(), announced)
         check(unread = 3, "3", "2", "1")
         assertEquals(listOf("3", "2"), announced)
-        assertEquals(3, notifications.unread(session).value)
+        assertEquals(3, notifications.unread(session.account).value)
         check(unread = 3, "3", "2", "1")
         assertEquals(emptyList<String>(), announced)
         check(unread = 1, "5", "4", "3")
@@ -114,8 +115,12 @@ class PersistenceTest {
     @Test
     fun `signs in, switches and signs out`() = runBlocking {
         val ana = signIn("ana")
+        assertEquals(emptySet<ServerHost>(), login.signedInTo)
         signIn("rui")
-        assertEquals(listOf("ana@home.test", "rui@home.test"), accounts.accounts.first().map { it.handle })
+        assertEquals(setOf(ServerHost.parse("home.test")), login.signedInTo)
+        val handles = listOf("ana@home.test", "rui@home.test")
+        assertEquals(handles, accounts.accounts.first().map { it.handle })
+        assertEquals(handles, accounts.sessions.first().map { it.account.handle })
 
         accounts.switchTo(ana.account)
         activeSession("ana")
@@ -124,6 +129,16 @@ class PersistenceTest {
         accounts.signOut(rui.account)
         accounts.session.first { it == SessionState.SignedOut }
         Unit
+    }
+
+    @Test
+    fun `counts what is unread on every account`() = runBlocking {
+        val sessions = listOf(signIn("ana"), signIn("rui"))
+        backends.getValue("ana").unread = 2
+        backends.getValue("rui").unread = 5
+        val notifications = NotificationRepository(timelines, database.delivery())
+        notifications.refreshUnread(sessions)
+        assertEquals(listOf(2, 5), sessions.map { notifications.unread(it.account).value })
     }
 
     @Test
@@ -177,6 +192,10 @@ class PersistenceTest {
 
         val rui = signIn("rui")
         assertEquals(emptyList<SavedDraft>(), drafts.all(rui).first())
+        drafts.save(ana, "moved", draft)
+        drafts.save(rui, "moved", draft).join()
+        assertEquals(listOf("1"), drafts.all(ana).first().map { it.id })
+        assertEquals(listOf("moved"), drafts.all(rui).first().map { it.id })
         accounts.signOut(ana.account)
         assertNull(drafts.find("1"))
         // Leaving the composer can be slower than signing out.

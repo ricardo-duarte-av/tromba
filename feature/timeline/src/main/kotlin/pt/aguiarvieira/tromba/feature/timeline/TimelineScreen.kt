@@ -65,9 +65,19 @@ private fun Capabilities.feeds() = buildList {
     if (federatedTimeline) add(Feed.Federated)
 }
 
-/** The reader's home timeline, and the public ones their server offers. */
+/**
+ * The reader's home timeline, and the public ones their server offers.
+ *
+ * @param accountButton shows whose timeline it is and leads to the other accounts.
+ */
 @Composable
-fun TimelineScreen(session: Session, actions: PostActions, scrollToTop: Flow<Unit>, onCompose: () -> Unit) {
+fun TimelineScreen(
+    session: Session,
+    actions: PostActions,
+    scrollToTop: Flow<Unit>,
+    accountButton: @Composable () -> Unit,
+    onCompose: () -> Unit
+) {
     val feeds = session.account.capabilities.feeds()
     var selected by rememberSaveable { mutableStateOf(Feed.Home) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -88,6 +98,7 @@ fun TimelineScreen(session: Session, actions: PostActions, scrollToTop: Flow<Uni
                         Text(stringResource(Feed.Home.label))
                     }
                 },
+                actions = { accountButton() },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer

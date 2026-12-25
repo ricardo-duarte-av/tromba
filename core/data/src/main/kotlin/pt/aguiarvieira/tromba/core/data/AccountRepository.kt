@@ -2,10 +2,12 @@ package pt.aguiarvieira.tromba.core.data
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -48,7 +50,7 @@ class AccountRepository internal constructor(
     private val backends: BackendFactory,
     private val scope: CoroutineScope
 ) {
-    private val sessions = ConcurrentHashMap<String, Pair<ByteArray, FediverseBackend>>()
+    private val connections = ConcurrentHashMap<String, Pair<ByteArray, FediverseBackend>>()
 
     val accounts: Flow<List<Account>> = dao.all().map { rows -> rows.map { it.toAccount() }.sortedBy { it.handle } }
 
@@ -58,12 +60,15 @@ class AccountRepository internal constructor(
         .map { if (it == null) SessionState.SignedOut else SessionState.Active(it) }
         .stateIn(scope, SharingStarted.Eagerly, SessionState.Loading)
 
-    /** Every account, for work in the background. */
-    suspend fun sessions(): List<Session> = dao.all().first().mapNotNull { it.toSession() }
+    /** Every account with its connection, in the order of [accounts], whichever is active. */
+    val sessions: Flow<List<Session>> = dao.all()
+        .map { rows -> rows.mapNotNull { it.toSession() }.sortedBy { it.account.handle } }
+        .flowOn(Dispatchers.Default)
 
     /** @return the page to open in a browser. */
     suspend fun beginLogin(address: ServerAddress, redirectUri: String): String {
-        val pending = login.begin(address, redirectUri)
+        val signedInTo = dao.all().first().mapNotNull { it.openCredentials()?.host }.toSet()
+        val pending = login.begin(address, redirectUri, signedInTo)
         dao.savePending(PendingLoginRow(0, secrets.seal(json.encodeToString(pending).encodeToByteArray())))
         return pending.authorizeUrl
     }
@@ -130,10 +135,12 @@ class AccountRepository internal constructor(
 
     private fun AccountRow.toSession(): Session? {
         // Rows are re-read on every change. Keep the backend unless its credentials were replaced by a new sign-in.
-        val known = sessions[key]?.takeIf { it.first.contentEquals(credentials) }?.second
-        val backend = known ?: backends.create(openCredentials() ?: return null)
-        sessions[key] = credentials to backend
-        return Session(toAccount(), backend)
+        // In one step, because several readers of the same change must end up with the same one.
+        val connection = connections.compute(key) { _, known ->
+            known?.takeIf { it.first.contentEquals(credentials) }
+                ?: openCredentials()?.let { credentials to backends.create(it) }
+        }
+        return connection?.let { Session(toAccount(), it.second) }
     }
 
     private fun AccountRow.openCredentials(): Credentials? =

@@ -57,4 +57,5 @@ object TrombaIcons {
     val Search = R.drawable.ic_search
     val List = R.drawable.ic_list
     val Info = R.drawable.ic_info
+    val DropDown = R.drawable.ic_arrow_drop_down
 }

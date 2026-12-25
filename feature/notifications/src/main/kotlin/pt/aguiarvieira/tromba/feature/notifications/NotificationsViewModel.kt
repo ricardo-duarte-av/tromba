@@ -71,7 +71,7 @@ internal class NotificationsViewModel(
     private val mutableState = MutableStateFlow(NotificationsUiState())
     val state: StateFlow<NotificationsUiState> = mutableState.asStateFlow()
 
-    val unread: StateFlow<Int> = notifications.unread(session)
+    val unread: StateFlow<Int> = notifications.unread(session.account)
 
     private var converted = emptyMap<NotificationGroup, NotificationUi>()
 

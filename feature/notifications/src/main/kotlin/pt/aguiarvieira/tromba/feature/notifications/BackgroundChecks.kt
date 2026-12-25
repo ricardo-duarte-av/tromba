@@ -17,6 +17,7 @@ import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
+import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import pt.aguiarvieira.tromba.backend.api.BackendException
@@ -97,7 +98,7 @@ internal class CheckWorker(context: Context, parameters: WorkerParameters) :
             return Result.success()
         }
         val only = inputData.getString(ACCOUNT)
-        val sessions = accounts.sessions()
+        val sessions = accounts.sessions.first()
         var failed = false
         sessions.filter { only == null || it.account.key == only }.forEach { session ->
             try {
@@ -120,7 +121,7 @@ internal class SubscribeWorker(context: Context, parameters: WorkerParameters) :
     private val delivery by inject<Delivery>()
 
     override suspend fun doWork(): Result {
-        val session = accounts.sessions().find { it.account.key == inputData.getString(ACCOUNT) }
+        val session = accounts.sessions.first().find { it.account.key == inputData.getString(ACCOUNT) }
             ?: return Result.success()
         val subscription = PushSubscription(
             endpoint = inputData.getString(ENDPOINT).orEmpty(),

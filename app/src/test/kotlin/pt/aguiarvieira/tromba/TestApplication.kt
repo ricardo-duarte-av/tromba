@@ -47,22 +47,25 @@ import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.Visibility
 import pt.aguiarvieira.tromba.feature.notifications.BackgroundChecks
 
-/** The app with an invented server instead of the network. */
+/** The app with two invented servers instead of the network. */
 class TestApplication : TrombaApplication() {
-    override val overrides = fakes(FakeBackend())
+    internal val home = FakeBackend()
+    internal val second = SecondBackend()
+    override val overrides = fakes(home, second)
 }
 
 /** Robolectric has no Android Keystore either. */
-internal fun fakes(backend: FediverseBackend): List<Module> = listOf(
+internal fun fakes(backend: FediverseBackend, second: FediverseBackend = SecondBackend()): List<Module> = listOf(
     module {
         single<LoginProvider> { FakeLogin }
-        single<BackendFactory> { BackendFactory { backend } }
+        single<BackendFactory> { BackendFactory { if (it.host.value == SECOND_SERVER) second else backend } }
         single<SecretBox> { PlainSecretBox }
         single<BackgroundChecks> { NoChecks }
         single<KeyManager> { MemoryKeyManager() }
@@ -103,13 +106,23 @@ private object PlainSecretBox : SecretBox {
 }
 
 private object FakeLogin : LoginProvider {
-    override suspend fun begin(address: ServerAddress, redirectUri: String) =
+    override suspend fun begin(address: ServerAddress, redirectUri: String, signedInTo: Set<ServerHost>) =
         PendingLogin(address.domain, "https://${address.domain}/authorize", emptyMap())
 
     override suspend fun complete(pending: PendingLogin, callbackUrl: String) =
         Credentials(pending.host, pending.host.value, "token")
 
     override suspend fun revoke(credentials: Credentials) = Unit
+}
+
+internal const val SECOND_SERVER = "second.test"
+
+/** Where the reader is called Rui, and only the local news is on. */
+internal class SecondBackend : FakeBackend() {
+    override suspend fun ownProfile() = profile(ProfileId("rui"))
+
+    override suspend fun timeline(source: TimelineSource, cursor: Cursor?) =
+        super.timeline(TimelineSource.Local, cursor)
 }
 
 internal open class FakeBackend : FediverseBackend {
@@ -219,10 +232,16 @@ internal open class FakeBackend : FediverseBackend {
 
     override suspend fun upload(file: Upload) = "upload"
 
-    override suspend fun publish(post: NewPost, attemptKey: String) = post("new", ana, "<p>${post.text}</p>").copy(
-        replyToId = post.replyTo,
-        quote = post.quote?.let { id -> Quote.Shown(posts.first { it.post.id == id }.post) }
-    )
+    /** What was written here, oldest first. */
+    val published = mutableListOf<String>()
+
+    override suspend fun publish(post: NewPost, attemptKey: String): Post {
+        published += post.text
+        return post("new", ana, "<p>${post.text}</p>").copy(
+            replyToId = post.replyTo,
+            quote = post.quote?.let { id -> Quote.Shown(posts.first { it.post.id == id }.post) }
+        )
+    }
 
     override suspend fun source(id: PostId) = PostSource("With a picture", contentWarning = "")
 

@@ -77,7 +77,7 @@ private val Filter.label
 
 /**
  * @param onBack null for the reader's own profile tab.
- * @param onAddAccount enables the account switcher.
+ * @param onOpenAccounts opens the account switcher, for the reader's own profile.
  * @param onOpenLists offers to put someone the reader follows into lists.
  * @param onOpenFilters offers the reader's filters in the menu.
  * @param onOpenAbout offers to tell about the app there.
@@ -88,7 +88,7 @@ fun ProfileScreen(
     id: ProfileId,
     actions: PostActions,
     onBack: (() -> Unit)? = null,
-    onAddAccount: (() -> Unit)? = null,
+    onOpenAccounts: (() -> Unit)? = null,
     onOpenFilters: (() -> Unit)? = null,
     onOpenLists: (() -> Unit)? = null,
     onOpenAbout: (() -> Unit)? = null,
@@ -99,7 +99,6 @@ fun ProfileScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(Filter.Posts) }
-    var showAccounts by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val container = MaterialTheme.colorScheme.surfaceContainer
     Scaffold(
@@ -158,11 +157,7 @@ fun ProfileScreen(
                             }
                         )
                     }
-                    if (onAddAccount != null) {
-                        IconButton(onClick = { showAccounts = true }) {
-                            Icon(painterResource(TrombaIcons.Accounts), stringResource(R.string.profile_accounts))
-                        }
-                    }
+                    if (onOpenAccounts != null) AccountButton(session.account, onOpenAccounts)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = container,
@@ -192,16 +187,6 @@ fun ProfileScreen(
 
             else -> LoadingPane(Modifier.padding(padding))
         }
-    }
-    if (showAccounts && onAddAccount != null) {
-        AccountSheet(
-            active = session.account,
-            onAdd = {
-                showAccounts = false
-                onAddAccount()
-            },
-            onDismiss = { showAccounts = false }
-        )
     }
 }
 

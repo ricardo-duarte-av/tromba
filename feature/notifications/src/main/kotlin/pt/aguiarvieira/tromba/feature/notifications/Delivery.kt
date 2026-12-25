@@ -119,7 +119,7 @@ class Delivery internal constructor(
         if (distributor == this.distributor) return
         if (this.distributor != null) {
             UnifiedPush.removeDistributor(context, keys)
-            accounts.sessions().forEach { notifications.stopPush(it) }
+            accounts.sessions.first().forEach { notifications.stopPush(it) }
         }
         if (distributor != null) {
             UnifiedPush.saveDistributor(context, distributor)

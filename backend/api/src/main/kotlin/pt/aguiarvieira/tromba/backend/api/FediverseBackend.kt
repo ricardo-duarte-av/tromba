@@ -167,8 +167,15 @@ public class Upload(
 public interface LoginProvider {
     /**
      * Prepares sign-in, following delegation from the entered domain to the host that runs the server. Open [PendingLogin.authorizeUrl] in a browser and keep the result until it calls back.
+     *
+     * @param signedInTo servers that already have an account in the app. Their page has to ask who is signing in,
+     *   because the browser still knows the previous account and would sign that one in again.
      */
-    public suspend fun begin(address: ServerAddress, redirectUri: String): PendingLogin
+    public suspend fun begin(
+        address: ServerAddress,
+        redirectUri: String,
+        signedInTo: Set<ServerHost> = emptySet()
+    ): PendingLogin
 
     public suspend fun complete(pending: PendingLogin, callbackUrl: String): Credentials
 

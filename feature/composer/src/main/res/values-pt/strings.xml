@@ -4,6 +4,7 @@
     <string name="compose_reply_title">Responder</string>
     <string name="compose_quote_title">Citar</string>
     <string name="compose_edit_title">Editar publicação</string>
+    <string name="compose_author">A publicar como @%1$s</string>
     <string name="compose_close">Fechar</string>
     <string name="compose_send">Publicar</string>
     <string name="compose_save">Guardar</string>

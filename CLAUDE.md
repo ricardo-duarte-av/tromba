@@ -46,6 +46,8 @@ CI builds every push to `main` and publishes the APKs as a `build-N` pre-release
 - A handle's domain and the server's host can differ (`me@example.social` on `mastodon.example.social`). Take an
   entered domain through `ServerDiscovery`, build local handles from `Credentials.handleDomain`, and never assume they
   match. Some domains delegate only through WebFinger redirects.
+- Several accounts can be signed in. `AccountRepository.session` is the one on screen, and screens start afresh when it
+  changes. Only new posts can go out as another account: the composer hands the draft over and uploads media anew.
 - Post IDs are opaque strings scoped to an account. Page with `Link` headers, not ID arithmetic.
 - Home timeline: Room is the source of truth, with a custom cursor loader rather than Paging 3.
 - What the reader does goes through `Interactions`: it shows at once and is undone if the server refuses. Screens with

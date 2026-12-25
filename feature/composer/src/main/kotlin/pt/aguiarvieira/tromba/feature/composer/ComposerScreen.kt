@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -51,6 +52,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,7 +67,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -74,6 +78,7 @@ import coil3.compose.AsyncImage
 import java.util.UUID
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import pt.aguiarvieira.tromba.core.data.Account
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.Visibility
@@ -85,20 +90,32 @@ import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.RichText
 
 /**
+ * @param sessions every account the reader can post as.
+ * @param author the key of the one to start with. A [draft] has to be one of theirs.
  * @param draft a saved draft to go on with. It knows its own task, so [task] only counts without one.
- * @param onOpenDraft called with the ID of a draft to open instead of this screen.
+ * @param onOpenDraft called with the ID of a draft to open instead of this screen, and the key of its author.
  */
 @Composable
 fun ComposerScreen(
-    session: Session,
+    sessions: List<Session>,
+    author: String,
     task: WritingTask,
     draft: String?,
-    onOpenDraft: (String) -> Unit,
+    onOpenDraft: (draft: String, author: String) -> Unit,
     onClose: () -> Unit
 ) {
     // Saved, so that this screen finds its draft again when Android ended the app meanwhile.
     val draftId = rememberSaveable { draft ?: UUID.randomUUID().toString() }
-    val viewModel = koinViewModel<ComposerViewModel>(key = "${session.account.key}/compose/$draftId") {
+    var writer by rememberSaveable { mutableStateOf(author) }
+    // Going back to an earlier author takes a new view model too: the old one has handed over its draft.
+    var turn by rememberSaveable { mutableIntStateOf(0) }
+    val session = sessions.find { it.account.key == writer }
+    if (session == null) {
+        // The other accounts are not known yet.
+        LoadingPane()
+        return
+    }
+    val viewModel = koinViewModel<ComposerViewModel>(key = "$writer/compose/$draftId/$turn") {
         parametersOf(ComposerRequest(session, task, draftId))
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -107,7 +124,21 @@ fun ComposerScreen(
     val editor = state.editor
     val error = state.error
     when {
-        editor != null -> Editor(session, state, editor, viewModel, onOpenDraft, onClose)
+        editor != null -> Editor(
+            session,
+            sessions,
+            state,
+            editor,
+            viewModel,
+            onChangeAuthor = {
+                if (viewModel.handOver(it)) {
+                    writer = it.account.key
+                    turn++
+                }
+            },
+            onOpenDraft = { onOpenDraft(it, writer) },
+            onClose
+        )
 
         error != null -> Scaffold(
             topBar = { TopAppBar(title = {}, navigationIcon = { CloseButton(onClose) }) }
@@ -125,9 +156,11 @@ private fun CloseButton(onClick: () -> Unit) {
 @Composable
 private fun Editor(
     session: Session,
+    sessions: List<Session>,
     state: ComposerState,
     editor: EditorState,
     viewModel: ComposerViewModel,
+    onChangeAuthor: (Session) -> Unit,
     onOpenDraft: (String) -> Unit,
     onClose: () -> Unit
 ) {
@@ -190,6 +223,11 @@ private fun Editor(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (state.sending) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                if (sessions.size > 1) {
+                    // Other posts only make sense to the account they started from.
+                    val free = state.task == WritingTask.New && !state.sending
+                    AuthorPicker(session.account, sessions, enabled = free, onChangeAuthor)
+                }
                 // An answer goes below what it answers, and a quoted post below the words about it.
                 val isReply = state.task is WritingTask.Reply
                 if (isReply) state.target?.let { Target(it) }
@@ -289,6 +327,46 @@ private fun DraftsButton(viewModel: ComposerViewModel, onOpen: (String) -> Unit)
             onDelete = viewModel::deleteDraft,
             onDismiss = { open = false }
         )
+    }
+}
+
+/** Shows who the post will be from. */
+@Composable
+private fun AuthorPicker(author: Account, sessions: List<Session>, enabled: Boolean, onChange: (Session) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val description = stringResource(R.string.compose_author, author.handle)
+    Box {
+        AssistChip(
+            onClick = { open = true },
+            label = { Text("@${author.handle}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            modifier = Modifier.semantics { contentDescription = description },
+            enabled = enabled,
+            leadingIcon = { Avatar(author.avatarUrl, 24.dp) },
+            trailingIcon = if (enabled) {
+                { Icon(painterResource(TrombaIcons.DropDown), contentDescription = null) }
+            } else {
+                null
+            }
+        )
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            sessions.forEach { session ->
+                val isAuthor = session.account.key == author.key
+                DropdownMenuItem(
+                    text = { Text("@${session.account.handle}") },
+                    onClick = {
+                        open = false
+                        if (!isAuthor) onChange(session)
+                    },
+                    modifier = Modifier.semantics { selected = isAuthor },
+                    leadingIcon = { Avatar(session.account.avatarUrl, 32.dp) },
+                    trailingIcon = if (isAuthor) {
+                        { Icon(painterResource(TrombaIcons.Check), contentDescription = null) }
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
     }
 }
 

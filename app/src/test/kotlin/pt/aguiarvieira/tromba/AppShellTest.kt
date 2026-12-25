@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -491,10 +492,66 @@ class AppShellTest {
 
         rule.onNodeWithContentDescription("Accounts").performClick()
         waitForText("Add account")
-        rule.onNodeWithContentDescription("Sign out").performClick()
+        rule.onNodeWithContentDescription("Sign out of @ana@home.test").performClick()
         waitForText("Sign out of @ana@home.test?")
         rule.onNode(hasText("Sign out") and hasClickAction()).performClick()
         waitForText("Welcome to Tromba")
+    }
+
+    private fun addSecondAccount() {
+        rule.onNodeWithContentDescription("Accounts").performClick()
+        waitForText("Add account")
+        rule.onNodeWithText("Add account").performClick()
+        rule.signInAs("@rui@$SECOND_SERVER")
+        waitForText("Local news")
+    }
+
+    @Test
+    fun `switches between accounts and signs out of one`() {
+        signIn()
+        addSecondAccount()
+        rule.onNodeWithText("Ana boosted").assertDoesNotExist()
+
+        waitForDescription("Accounts, with new notifications in another one")
+        rule.onNodeWithContentDescription("Accounts, with new notifications in another one").performClick()
+        val ana = hasText("@ana@home.test") and isNotSelected()
+        rule.waitUntil(10_000) { rule.onAllNodes(ana).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(ana).performClick()
+        waitForText("Ana boosted")
+        rule.onNodeWithText("Local news").assertDoesNotExist()
+        rule.onNodeWithText("Add account").assertDoesNotExist()
+
+        rule.onNodeWithContentDescription("Accounts, with new notifications in another one").performClick()
+        waitForDescription("Sign out of @rui@away.test")
+        rule.onNodeWithContentDescription("Sign out of @rui@away.test").performClick()
+        rule.onNode(hasText("Sign out") and hasClickAction()).performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasContentDescription("Sign out of @rui@away.test")).fetchSemanticsNodes().isEmpty()
+        }
+        rule.onNodeWithContentDescription("Sign out of @ana@home.test").assertExists()
+    }
+
+    @Test
+    fun `writes a post as another account`() {
+        signIn()
+        addSecondAccount()
+        rule.onNodeWithContentDescription("New post").performClick()
+        waitForDescription("Posting as @rui@away.test")
+        rule.onNode(hasSetTextAction()).performTextInput("Hello from home")
+        rule.onNodeWithContentDescription("Posting as @rui@away.test").performClick()
+        rule.onNode(hasText("@ana@home.test") and isNotSelected()).performClick()
+        waitForDescription("Posting as @ana@home.test")
+        // What was written comes along.
+        val written = hasSetTextAction() and hasText("Hello from home")
+        rule.waitUntil(10_000) { rule.onAllNodes(written).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Post").performClick()
+        waitForText("Posted")
+
+        val app = rule.activity.application as TestApplication
+        assertEquals(listOf("Hello from home"), app.home.published)
+        assertEquals(emptyList<String>(), app.second.published)
+        // Still where the reader was.
+        waitForText("Local news")
     }
 
     @Test

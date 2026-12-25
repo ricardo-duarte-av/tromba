@@ -4,6 +4,7 @@
     <string name="compose_reply_title">Reply</string>
     <string name="compose_quote_title">Quote</string>
     <string name="compose_edit_title">Edit post</string>
+    <string name="compose_author">Posting as @%1$s</string>
     <string name="compose_close">Close</string>
     <string name="compose_send">Post</string>
     <string name="compose_save">Save</string>

@@ -189,6 +189,30 @@ internal class ComposerViewModel(
         drafts.delete(draftId)
     }
 
+    /**
+     * Leaves what was written to another account of the reader's. A screen for that account finds it under the same
+     * draft, and uploads the media anew. This one is of no more use then.
+     *
+     * @return whether that was possible.
+     */
+    fun handOver(to: Session): Boolean {
+        val state = mutableState.value
+        if (settled || state.sending || state.task != WritingTask.New) return false
+        val content = content() ?: return false
+        settled = true
+        uploads.values.forEach { it.cancel() }
+        // Changes to drafts happen in order, so the other screen cannot look too early.
+        if (content == blank) {
+            drafts.delete(draftId)
+        } else {
+            // Unless the reader chose one here, who can see posts is up to the settings of each account.
+            val visibility = content.visibility.takeIf { it != blank?.visibility }
+                ?: to.account.capabilities.posting.defaultVisibility
+            drafts.save(to, draftId, content.copy(visibility = visibility))
+        }
+        return true
+    }
+
     fun deleteDraft(id: String) {
         drafts.delete(id)
     }

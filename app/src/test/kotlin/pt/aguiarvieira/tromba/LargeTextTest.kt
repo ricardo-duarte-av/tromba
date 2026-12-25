@@ -11,11 +11,12 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -36,9 +37,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.tromba.core.ui.R as UiR
 import pt.aguiarvieira.tromba.feature.about.R as AboutR
+import pt.aguiarvieira.tromba.feature.composer.R as ComposerR
 import pt.aguiarvieira.tromba.feature.explore.R as ExploreR
 import pt.aguiarvieira.tromba.feature.moderation.R as ModerationR
 import pt.aguiarvieira.tromba.feature.post.R as PostR
+import pt.aguiarvieira.tromba.feature.profile.R as ProfileR
 import pt.aguiarvieira.tromba.feature.timeline.R as TimelineR
 
 /**
@@ -74,7 +77,8 @@ class LargeTextTest {
     private fun save(name: String) {
         rule.waitForIdle()
         val file = File("build/screenshots/checks/$name.png").apply { parentFile!!.mkdirs() }
-        val picture = rule.onRoot().captureToImage().asAndroidBitmap()
+        // The last one is on top: a sheet or a menu, if one is open.
+        val picture = rule.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap()
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -101,6 +105,29 @@ class LargeTextTest {
         rule.onNodeWithText(text(AboutR.string.about_title)).performClick()
         rule.waitForText(text(AboutR.string.about_problem))
         save("about")
+    }
+
+    @Test
+    fun `has several accounts`() {
+        rule.signIn(FIRST_POST)
+        rule.onNodeWithContentDescription(text(ProfileR.string.profile_accounts)).performClick()
+        rule.waitForText(text(ProfileR.string.accounts_add))
+        rule.onNodeWithText(text(ProfileR.string.accounts_add)).performScrollTo().performClick()
+        rule.signInAs("@rui@$SECOND_SERVER")
+        rule.waitForText("Local news")
+        save("home-second-account")
+        val news = hasContentDescription(text(ProfileR.string.accounts_news))
+        rule.waitUntil(10_000) { rule.onAllNodes(news).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(news).performClick()
+        rule.waitForText("Inês Moreira")
+        save("accounts")
+        rule.onNodeWithText("Inês Moreira").performScrollTo().performClick()
+        rule.waitForText(FIRST_POST)
+        rule.onNodeWithContentDescription(text(TimelineR.string.timeline_compose)).performClick()
+        val author = hasContentDescription(rule.activity.getString(ComposerR.string.compose_author, INES))
+        rule.waitUntil(10_000) { rule.onAllNodes(author).fetchSemanticsNodes().isNotEmpty() }
+        save("composer-several-accounts")
+        rule.onNode(author).assertIsDisplayed()
     }
 
     @Test
@@ -134,5 +161,6 @@ class LargeTextTest {
 
     private companion object {
         const val FIRST_POST = "First light over the harbour"
+        const val INES = "ines@example.social"
     }
 }

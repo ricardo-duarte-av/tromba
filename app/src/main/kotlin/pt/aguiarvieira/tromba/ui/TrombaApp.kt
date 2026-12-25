@@ -3,11 +3,13 @@
 package pt.aguiarvieira.tromba.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Badge
+import androidx.compose.material3.FadeThroughNavigationTransitions
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
@@ -23,11 +25,13 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +102,8 @@ import pt.aguiarvieira.tromba.feature.notifications.NotificationsScreen
 import pt.aguiarvieira.tromba.feature.post.MediaScreen
 import pt.aguiarvieira.tromba.feature.post.PictureScreen
 import pt.aguiarvieira.tromba.feature.post.ThreadScreen
+import pt.aguiarvieira.tromba.feature.profile.AccountButton
+import pt.aguiarvieira.tromba.feature.profile.AccountSheet
 import pt.aguiarvieira.tromba.feature.profile.ProfileScreen
 import pt.aguiarvieira.tromba.feature.timeline.TimelineScreen
 import pt.aguiarvieira.tromba.navigation.Destination
@@ -124,9 +130,14 @@ fun TrombaApp(login: LoginViewModel, tapped: NotificationTarget?, onNotification
         SessionState.SignedOut -> Login(login, onBack = null)
 
         is SessionState.Active -> ProvideNow {
-            // Another account starts afresh: nothing on screen may mix two accounts.
-            key(session.session.account.key) {
-                SignedIn(session.session, login, tapped.takeIf { it?.account == active }, onNotificationOpened)
+            // Another account starts afresh: no screen may mix two accounts.
+            AnimatedContent(
+                targetState = session.session,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { FadeThroughNavigationTransitions.transform() },
+                contentKey = { it.account.key }
+            ) { shown ->
+                SignedIn(shown, login, tapped.takeIf { it?.account == shown.account.key }, onNotificationOpened)
             }
         }
     }
@@ -173,12 +184,28 @@ private fun SignedIn(
     val uriHandler = remember(context, scope, session, navigator) {
         PostUriHandler(context, scope, session, navigator)
     }
-    val interactions = koinInject<TimelineRepository>().interactions(session)
+    val timelines = koinInject<TimelineRepository>()
+    val interactions = timelines.interactions(session)
     val accounts = koinInject<AccountRepository>()
     LaunchedEffect(session.account.key) { accounts.refresh(session) }
-    val unread = unreadNotifications(session)
+    val sessions = accounts.sessions.collectAsStateWithLifecycle(listOf(session))
+    val unread = unreadNotifications(session, sessions.value)
     val snackbars = remember { SnackbarHostState() }
-    InteractionMessages(interactions, snackbars)
+    // Of every account, because the reader can post as another one.
+    sessions.value.forEach {
+        key(it.account.key) { InteractionMessages(timelines.interactions(it), snackbars) }
+    }
+    var showAccounts by rememberSaveable { mutableStateOf(false) }
+    if (showAccounts) {
+        AccountSheet(
+            active = session.account,
+            onAdd = {
+                showAccounts = false
+                navigator.open(Destination.AddAccount)
+            },
+            onDismiss = { showAccounts = false }
+        )
+    }
     NavigationSuiteScaffold(
         state = suite,
         navigationItems = {
@@ -202,7 +229,11 @@ private fun SignedIn(
     ) {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             Box {
-                SharedTransitionLayout { Screens(session, interactions, login, navigator, this) }
+                SharedTransitionLayout {
+                    Screens(session, sessions, interactions, login, navigator, this, onOpenAccounts = {
+                        showAccounts = true
+                    })
+                }
                 LinkProgress(uriHandler.lookingUp, Modifier.align(Alignment.Center))
                 SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
             }
@@ -210,20 +241,20 @@ private fun SignedIn(
     }
 }
 
-/** Checks once a minute, but only while the app is on screen. */
+/** Checks every account once a minute, but only while the app is on screen. @return the count of the active one. */
 @Composable
-private fun unreadNotifications(session: Session): Int {
+private fun unreadNotifications(session: Session, sessions: List<Session>): Int {
     val notifications = koinInject<NotificationRepository>()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(session.account.key, lifecycle) {
+    LaunchedEffect(sessions.map { it.backend }, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                notifications.refreshUnread(session)
+                notifications.refreshUnread(sessions)
                 delay(1.minutes)
             }
         }
     }
-    val unread by notifications.unread(session).collectAsStateWithLifecycle()
+    val unread by notifications.unread(session.account).collectAsStateWithLifecycle()
     return unread
 }
 
@@ -240,15 +271,17 @@ private const val MAX_BADGE = 99
 @Composable
 private fun Screens(
     session: Session,
+    sessions: State<List<Session>>,
     interactions: Interactions,
     login: LoginViewModel,
     navigator: Navigator,
-    transitionScope: SharedTransitionScope
+    transitionScope: SharedTransitionScope,
+    onOpenAccounts: () -> Unit
 ) {
     val density = LocalDensity.current
     val scrim = HorizontalSharedAxisNavigationTransitions.scrimColor
     NavDisplay(
-        entries = rememberEntries(session, interactions, login, navigator, transitionScope),
+        entries = rememberEntries(session, sessions, interactions, login, navigator, transitionScope, onOpenAccounts),
         sceneStrategies = listOf(rememberListDetailSceneStrategy()),
         transitionSpec = { HorizontalSharedAxisNavigationTransitions.forwardTransform() },
         popTransitionSpec = { HorizontalSharedAxisNavigationTransitions.backwardTransform() },
@@ -263,10 +296,12 @@ private fun Screens(
 @Composable
 private fun rememberEntries(
     session: Session,
+    sessions: State<List<Session>>,
     interactions: Interactions,
     login: LoginViewModel,
     navigator: Navigator,
-    transitionScope: SharedTransitionScope
+    transitionScope: SharedTransitionScope,
+    onOpenAccounts: () -> Unit
 ): List<NavEntry<Destination>> {
     var deleting by remember { mutableStateOf<PostId?>(null) }
     var hiding by remember { mutableStateOf<HideRequest?>(null) }
@@ -310,9 +345,13 @@ private fun rememberEntries(
                 metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoPostSelected() })
             ) {
                 WithSharedMedia(transitionScope, it) {
-                    TimelineScreen(session, listActions, navigator.reselected(TopLevelDestination.Home)) {
-                        navigator.open(Destination.Compose())
-                    }
+                    TimelineScreen(
+                        session,
+                        listActions,
+                        navigator.reselected(TopLevelDestination.Home),
+                        accountButton = { AccountButton(session.account, onOpenAccounts) },
+                        onCompose = { navigator.open(Destination.Compose()) }
+                    )
                 }
             }
             entry<Destination.Post>(metadata = ListDetailSceneStrategy.detailPane()) { post ->
@@ -373,7 +412,7 @@ private fun rememberEntries(
                         session,
                         session.account.profileId,
                         actions,
-                        onAddAccount = { navigator.open(Destination.AddAccount) },
+                        onOpenAccounts = onOpenAccounts,
                         onOpenFilters = { navigator.open(Destination.Filters) }
                             .takeIf { session.account.capabilities.filters },
                         onOpenAbout = { navigator.open(Destination.About) },
@@ -393,12 +432,13 @@ private fun rememberEntries(
                     return@entry
                 }
                 ComposerScreen(
-                    session,
+                    sessions.value,
+                    compose.author ?: session.account.key,
                     compose.task,
                     compose.draft,
-                    onOpenDraft = {
+                    onOpenDraft = { draft, author ->
                         navigator.back()
-                        navigator.open(Destination.Compose(draft = it))
+                        navigator.open(Destination.Compose(draft = draft, author = author))
                     },
                     onClose = navigator::back
                 )

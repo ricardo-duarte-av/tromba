@@ -31,4 +31,10 @@
     <string name="accounts_cancel">Cancel</string>
     <string name="profile_lists">Add to lists</string>
     <string name="profile_about">About Tromba</string>
+    <string name="accounts_news">Accounts, with new notifications in another one</string>
+    <string name="accounts_sign_out_of">Sign out of @%1$s</string>
+    <plurals name="accounts_unread">
+        <item quantity="one">%1$d new notification</item>
+        <item quantity="other">%1$d new notifications</item>
+    </plurals>
 </resources>

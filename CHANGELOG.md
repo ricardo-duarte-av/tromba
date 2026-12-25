@@ -5,6 +5,10 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- Switch between your accounts from your picture at the top of Home, or add another one there. A dot tells you when another account has new notifications, and the list shows how many
+- Choose which of your accounts a new post comes from while you write it
+- Adding a second account from the same server now asks who is signing in, instead of adding the first one again
+
 ## 0.4.3
 
 - Boost your own followers-only posts. Only your followers see the boost

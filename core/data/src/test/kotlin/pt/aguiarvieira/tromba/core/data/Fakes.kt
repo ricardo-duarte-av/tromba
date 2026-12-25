@@ -33,6 +33,7 @@ import pt.aguiarvieira.tromba.core.model.Report
 import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
+import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
@@ -48,8 +49,17 @@ internal fun item(id: String) = TimelineItem(
 internal class FakeLogin : LoginProvider {
     val revoked = mutableListOf<String>()
 
-    override suspend fun begin(address: ServerAddress, redirectUri: String) =
-        PendingLogin(address.domain, "https://${address.domain}/authorize", mapOf("secret" to "s"))
+    /** What the latest sign-in was told about other accounts. */
+    var signedInTo = emptySet<ServerHost>()
+
+    override suspend fun begin(
+        address: ServerAddress,
+        redirectUri: String,
+        signedInTo: Set<ServerHost>
+    ): PendingLogin {
+        this.signedInTo = signedInTo
+        return PendingLogin(address.domain, "https://${address.domain}/authorize", mapOf("secret" to "s"))
+    }
 
     override suspend fun complete(pending: PendingLogin, callbackUrl: String) =
         Credentials(pending.host, pending.host.value, accessToken = callbackUrl)
