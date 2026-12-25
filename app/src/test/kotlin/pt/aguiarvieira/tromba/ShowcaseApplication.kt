@@ -36,7 +36,7 @@ import pt.aguiarvieira.tromba.core.model.TimelineSource
 
 /** The app as the store shows it. Every person, post and picture is invented. */
 class ShowcaseApplication : TrombaApplication() {
-    override val overrides = fakes(Showcase)
+    override val overrides = fakes(Showcase())
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         .components {
@@ -50,7 +50,7 @@ class ShowcaseApplication : TrombaApplication() {
         Fetcher { ImageFetchResult(draw(name).asImage(), isSampled = false, DataSource.MEMORY) }
 }
 
-private object Showcase : FakeBackend() {
+private class Showcase : FakeBackend() {
     private fun person(id: String, name: String, user: String = id) =
         Author(ProfileId(id), "$user@example.social", name, "https://home.test/$id")
 

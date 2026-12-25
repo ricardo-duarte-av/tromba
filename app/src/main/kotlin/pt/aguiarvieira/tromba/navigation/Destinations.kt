@@ -53,11 +53,8 @@ sealed interface Destination : NavKey {
      * @property author the key of the account that writes, or null for the active one.
      */
     @Serializable
-    data class Compose(
-        val task: WritingTask = WritingTask.New,
-        val draft: String? = null,
-        val author: String? = null
-    ) : Destination
+    data class Compose(val task: WritingTask = WritingTask.New, val draft: String? = null, val author: String? = null) :
+        Destination
 
     /** @property post null to report the person as a whole. */
     @Serializable

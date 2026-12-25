@@ -52,11 +52,7 @@ internal class FakeLogin : LoginProvider {
     /** What the latest sign-in was told about other accounts. */
     var signedInTo = emptySet<ServerHost>()
 
-    override suspend fun begin(
-        address: ServerAddress,
-        redirectUri: String,
-        signedInTo: Set<ServerHost>
-    ): PendingLogin {
+    override suspend fun begin(address: ServerAddress, redirectUri: String, signedInTo: Set<ServerHost>): PendingLogin {
         this.signedInTo = signedInTo
         return PendingLogin(address.domain, "https://${address.domain}/authorize", mapOf("secret" to "s"))
     }

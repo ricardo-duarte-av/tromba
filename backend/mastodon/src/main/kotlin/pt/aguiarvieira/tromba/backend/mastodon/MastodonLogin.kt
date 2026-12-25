@@ -28,11 +28,7 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
     private val discovery = ServerDiscovery(client)
     private val random = SecureRandom()
 
-    override suspend fun begin(
-        address: ServerAddress,
-        redirectUri: String,
-        signedInTo: Set<ServerHost>
-    ): PendingLogin {
+    override suspend fun begin(address: ServerAddress, redirectUri: String, signedInTo: Set<ServerHost>): PendingLogin {
         val host = discovery.find(address)
         val app = client.fetch<AppDto> {
             method = HttpMethod.Post
