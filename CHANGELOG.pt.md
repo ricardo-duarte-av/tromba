@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.5.0
+
 - Muda de conta na tua imagem, no topo do Início, ou adiciona lá outra. Um ponto avisa quando outra conta tem notificações novas, e a lista mostra quantas
 - Escolhe de qual das tuas contas sai uma nova publicação enquanto a escreves
 - Ao adicionar uma segunda conta do mesmo servidor, este pergunta agora quem está a entrar, em vez de voltar a adicionar a primeira
