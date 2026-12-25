@@ -5,6 +5,7 @@ package pt.aguiarvieira.tromba.feature.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -51,8 +52,9 @@ fun AccountButton(active: Account, onClick: () -> Unit) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val news = accounts.any { it.unread > 0 && it.account.key != active.key }
     val description = stringResource(if (news) R.string.accounts_news else R.string.profile_accounts)
-    IconButton(onClick, Modifier.semantics { contentDescription = description }) {
-        BadgedBox(badge = { if (news) Badge() }) { Avatar(active.avatarUrl, 32.dp) }
+    // Around the button, which would clip the dot. The offset is the room between the picture and the edge of the button.
+    BadgedBox(badge = { if (news) Badge(Modifier.offset((-8).dp, 8.dp)) }) {
+        IconButton(onClick, Modifier.semantics { contentDescription = description }) { Avatar(active.avatarUrl, 32.dp) }
     }
 }
 

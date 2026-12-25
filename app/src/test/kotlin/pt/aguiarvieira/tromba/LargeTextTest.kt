@@ -4,17 +4,18 @@ import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -74,11 +75,12 @@ class LargeTextTest {
 
     private fun text(@StringRes id: Int) = rule.activity.getString(id)
 
-    private fun save(name: String) {
+    /** @param window something in the window to show, when a sheet lies over the screen. */
+    private fun save(name: String, window: SemanticsMatcher? = null) {
         rule.waitForIdle()
         val file = File("build/screenshots/checks/$name.png").apply { parentFile!!.mkdirs() }
-        // The last one is on top: a sheet or a menu, if one is open.
-        val picture = rule.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap()
+        val root = if (window == null) isRoot() else isRoot() and hasAnyDescendant(window)
+        val picture = rule.onNode(root).captureToImage().asAndroidBitmap()
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -120,7 +122,7 @@ class LargeTextTest {
         rule.waitUntil(10_000) { rule.onAllNodes(news).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(news).performClick()
         rule.waitForText("Inês Moreira")
-        save("accounts")
+        save("accounts", hasText(text(ProfileR.string.accounts_add)))
         rule.onNodeWithText("Inês Moreira").performScrollTo().performClick()
         rule.waitForText(FIRST_POST)
         rule.onNodeWithContentDescription(text(TimelineR.string.timeline_compose)).performClick()
