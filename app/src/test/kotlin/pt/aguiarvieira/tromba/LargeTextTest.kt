@@ -4,23 +4,22 @@ import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.drawToBitmap
 import androidx.test.core.app.ApplicationProvider
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
@@ -36,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import pt.aguiarvieira.tromba.core.ui.R as UiR
 import pt.aguiarvieira.tromba.feature.about.R as AboutR
 import pt.aguiarvieira.tromba.feature.composer.R as ComposerR
@@ -75,12 +75,17 @@ class LargeTextTest {
 
     private fun text(@StringRes id: Int) = rule.activity.getString(id)
 
-    /** @param window something in the window to show, when a sheet lies over the screen. */
-    private fun save(name: String, window: SemanticsMatcher? = null) {
+    private fun save(name: String) {
         rule.waitForIdle()
+        write(name, rule.onRoot().captureToImage().asAndroidBitmap())
+    }
+
+    /** For a sheet, which has a window of its own. */
+    private fun saveSheet(name: String) =
+        write(name, rule.runOnIdle { ShadowDialog.getLatestDialog().window!!.decorView.drawToBitmap() })
+
+    private fun write(name: String, picture: Bitmap) {
         val file = File("build/screenshots/checks/$name.png").apply { parentFile!!.mkdirs() }
-        val root = if (window == null) isRoot() else isRoot() and hasAnyDescendant(window)
-        val picture = rule.onNode(root).captureToImage().asAndroidBitmap()
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -122,7 +127,7 @@ class LargeTextTest {
         rule.waitUntil(10_000) { rule.onAllNodes(news).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(news).performClick()
         rule.waitForText("Inês Moreira")
-        save("accounts", hasText(text(ProfileR.string.accounts_add)))
+        saveSheet("accounts")
         rule.onNodeWithText("Inês Moreira").performScrollTo().performClick()
         rule.waitForText(FIRST_POST)
         rule.onNodeWithContentDescription(text(TimelineR.string.timeline_compose)).performClick()
