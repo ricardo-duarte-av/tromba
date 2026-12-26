@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- Hashtags in posts from Misskey and Sharkey servers open in Tromba instead of the browser
+
 ## 0.5.0
 
 - Switch between your accounts from your picture at the top of Home, or add another one there. A dot tells you when another account has new notifications, and the list shows how many

@@ -65,6 +65,19 @@ class RichTextTest {
     }
 
     @Test
+    fun `recognises hashtags from Misskey, which arrive unmarked`() {
+        val rich = htmlRichText(
+            """<a href="https://away.test/tags/39c3" rel="nofollow noopener" target="_blank">#39c3</a> """ +
+                """<a href="https://away.test/tags/caf%C3%A9" rel="nofollow noopener">#Café</a> """ +
+                """<a href="https://away.test/tags/dogs" rel="nofollow noopener">#cats</a> """ +
+                """<a href="https://away.test/issues/12" rel="nofollow noopener">#12</a>"""
+        )
+        val targets = links(rich).map { it.first }
+        assertEquals(listOf("39c3", "Café", null, null), targets.map(::hashtagFromLink))
+        assertEquals(listOf("https://away.test/tags/dogs", "https://away.test/issues/12"), targets.drop(2))
+    }
+
+    @Test
     fun `replaces only known emojis`() {
         val rich = plainRichText("Hi :cat: :dog: 12:30:45", listOf(CustomEmoji("cat", "u", "static")))
         assertEquals(mapOf("cat" to "static"), rich.emojis)

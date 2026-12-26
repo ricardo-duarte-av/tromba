@@ -1,5 +1,6 @@
 package pt.aguiarvieira.tromba.core.ui
 
+import android.net.Uri
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.LocalTextStyle
@@ -188,8 +189,16 @@ private class RichTextBuilder(emojis: List<CustomEmoji>, mentions: List<Mention>
 
     /** Servers mark hashtags in different ways. The text decides, so that a link is never disguised as a hashtag. */
     private fun hashtag(element: Element): String? {
-        if (!element.hasClass("hashtag") && element.attr("rel") != "tag") return null
-        return HASHTAG.matchEntire(element.text().trim())?.groupValues?.get(1)
+        val name = HASHTAG.matchEntire(element.text().trim())?.groupValues?.get(1) ?: return null
+        val marked = element.hasClass("hashtag") || element.attr("rel") == "tag"
+        return name.takeIf { marked || isHashtagPage(element.attr("href"), name) }
+    }
+
+    /** Misskey marks hashtags only with `rel`, which Mastodon replaces when it passes the post on. */
+    private fun isHashtagPage(href: String, name: String): Boolean {
+        if (!isWebLink(href)) return false
+        val path = Uri.parse(href).pathSegments.takeLast(2)
+        return path.size == 2 && path[0] in HASHTAG_PATHS && path[1].equals(name, ignoreCase = true)
     }
 
     private fun isWebLink(href: String) = href.startsWith("https://", true) || href.startsWith("http://", true)
@@ -199,6 +208,7 @@ private class RichTextBuilder(emojis: List<CustomEmoji>, mentions: List<Mention>
     private companion object {
         val SHORTCODE = Regex(":([A-Za-z0-9_]+):")
         val HASHTAG = Regex("""#([\p{L}\p{M}\p{N}_·・\u200c]+)""")
+        val HASHTAG_PATHS = setOf("tag", "tags")
     }
 }
 

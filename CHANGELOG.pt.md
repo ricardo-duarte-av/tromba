@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- As hashtags em publicações de servidores Misskey e Sharkey abrem no Tromba, em vez do navegador
+
 ## 0.5.0
 
 - Muda de conta na tua imagem, no topo do Início, ou adiciona lá outra. Um ponto avisa quando outra conta tem notificações novas, e a lista mostra quantas
