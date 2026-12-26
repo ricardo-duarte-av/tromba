@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.5.1
+
 - Hashtags in posts from Misskey and Sharkey servers open in Tromba instead of the browser
 
 ## 0.5.0

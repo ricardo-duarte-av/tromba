@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.5.1
+
 - As hashtags em publicações de servidores Misskey e Sharkey abrem no Tromba, em vez do navegador
 
 ## 0.5.0
