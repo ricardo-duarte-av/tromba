@@ -40,7 +40,7 @@
                     android:scheme="${loginScheme}" />
             </intent-filter>
             <!--
-                Profiles and posts on the developer's own server. The server's assetlinks.json makes them open here by
+                Profiles, posts and hashtags on the developer's own server. The server's assetlinks.json makes them open here by
                 default. Only those paths, so that sign-in and the server's other pages stay in the browser.
             -->
             <intent-filter android:autoVerify="true">
@@ -51,6 +51,7 @@
                 <data android:host="mastodon.aguiarvieira.pt" />
                 <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/users/" />
+                <data android:pathPrefix="/tags/" />
             </intent-filter>
             <!-- Any server's link, shared from the browser or another app. -->
             <intent-filter android:label="@string/open_in_app">

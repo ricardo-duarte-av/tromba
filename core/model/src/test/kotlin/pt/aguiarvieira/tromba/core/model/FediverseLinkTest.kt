@@ -46,4 +46,13 @@ class FediverseLinkTest {
         assertEquals("https://example.social/@ana/1", sharedLink(shared))
         assertNull(sharedLink("No address here"))
     }
+
+    @Test
+    fun `reads the hashtag of a hashtag page`() {
+        assertEquals("fediverse", hashtagFromAddress("https://example.social/tags/fediverse"))
+        assertEquals("café", hashtagFromAddress("https://example.social/tags/caf%C3%A9/?lang=pt"))
+        assertNull(hashtagFromAddress("https://example.social/tags/"))
+        assertNull(hashtagFromAddress("https://example.social/tags/fediverse/followers"))
+        assertNull(hashtagFromAddress("https://example.social/@ana"))
+    }
 }

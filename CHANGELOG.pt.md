@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- As ligações para hashtags em mastodon.aguiarvieira.pt, e as páginas de hashtags que partilhar com o Tromba, abrem a hashtag na aplicação
+
 ## 0.5.2
 
 - Partilhe a ligação de uma publicação ou perfil a partir do navegador ou de outra aplicação e escolha "Abrir no Tromba" para a ver na aplicação

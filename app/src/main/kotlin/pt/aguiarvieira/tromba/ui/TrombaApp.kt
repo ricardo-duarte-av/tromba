@@ -74,6 +74,7 @@ import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.WritingTask
+import pt.aguiarvieira.tromba.core.model.hashtagFromAddress
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
 import pt.aguiarvieira.tromba.core.ui.LocalSharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.PostActions
@@ -204,7 +205,8 @@ private fun SignedIn(
     }
     LaunchedEffect(opened, uriHandler) {
         if (opened == null) return@LaunchedEffect
-        uriHandler.openUri(opened)
+        val hashtag = hashtagFromAddress(opened)
+        if (hashtag != null) navigator.open(Destination.Hashtag(hashtag)) else uriHandler.openUri(opened)
         onLinkOpened()
     }
     val timelines = koinInject<TimelineRepository>()
