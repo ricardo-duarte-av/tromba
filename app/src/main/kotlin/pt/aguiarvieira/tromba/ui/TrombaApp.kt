@@ -111,9 +111,18 @@ import pt.aguiarvieira.tromba.navigation.Navigator
 import pt.aguiarvieira.tromba.navigation.TopLevelDestination
 import pt.aguiarvieira.tromba.navigation.rememberNavigator
 
-/** @param tapped the notification the reader came from, until [onNotificationOpened]. */
+/**
+ * @param tapped the notification the reader came from, until [onNotificationOpened].
+ * @param opened a web address that another app sent here, until [onLinkOpened]. It waits for sign-in.
+ */
 @Composable
-fun TrombaApp(login: LoginViewModel, tapped: NotificationTarget?, onNotificationOpened: () -> Unit) {
+fun TrombaApp(
+    login: LoginViewModel,
+    tapped: NotificationTarget?,
+    onNotificationOpened: () -> Unit,
+    opened: String? = null,
+    onLinkOpened: () -> Unit = {}
+) {
     val accounts = koinInject<AccountRepository>()
     val state by accounts.session.collectAsStateWithLifecycle()
     val delivery = koinInject<Delivery>()
@@ -137,7 +146,14 @@ fun TrombaApp(login: LoginViewModel, tapped: NotificationTarget?, onNotification
                 transitionSpec = { FadeThroughNavigationTransitions.transform() },
                 contentKey = { it.account.key }
             ) { shown ->
-                SignedIn(shown, login, tapped.takeIf { it?.account == shown.account.key }, onNotificationOpened)
+                SignedIn(
+                    shown,
+                    login,
+                    tapped.takeIf { it?.account == shown.account.key },
+                    onNotificationOpened,
+                    opened.takeIf { shown == session.session },
+                    onLinkOpened
+                )
             }
         }
     }
@@ -164,6 +180,8 @@ private fun SignedIn(
     login: LoginViewModel,
     tapped: NotificationTarget?,
     onNotificationOpened: () -> Unit,
+    opened: String?,
+    onLinkOpened: () -> Unit,
     navigator: Navigator = rememberNavigator()
 ) {
     LaunchedEffect(tapped) {
@@ -183,6 +201,11 @@ private fun SignedIn(
     val scope = rememberCoroutineScope()
     val uriHandler = remember(context, scope, session, navigator) {
         PostUriHandler(context, scope, session, navigator)
+    }
+    LaunchedEffect(opened, uriHandler) {
+        if (opened == null) return@LaunchedEffect
+        uriHandler.openUri(opened)
+        onLinkOpened()
     }
     val timelines = koinInject<TimelineRepository>()
     val interactions = timelines.interactions(session)

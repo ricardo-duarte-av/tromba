@@ -1,6 +1,8 @@
 package pt.aguiarvieira.tromba.core.model
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,4 +38,12 @@ class FediverseLinkTest {
         "tromba-profile:1",
         "not an address"
     ).forEach { assertFalse(it, looksLikeFediverseLink(it)) }
+
+    @Test
+    fun `finds the link in shared text`() {
+        assertEquals("https://example.social/@ana/1", sharedLink("https://example.social/@ana/1"))
+        val shared = "Ana (@ana@example.social)\nhttps://example.social/@ana/1 "
+        assertEquals("https://example.social/@ana/1", sharedLink(shared))
+        assertNull(sharedLink("No address here"))
+    }
 }

@@ -10,6 +10,11 @@ public fun looksLikeFediverseLink(url: String): Boolean {
     return PATHS.any { it.matches(path) }
 }
 
+/** The first web address in shared text, which browsers often send together with the page's title. */
+public fun sharedLink(text: String): String? = SHARED.find(text)?.value
+
+private val SHARED = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+
 private val ADDRESS = Regex("""https?://([^/?#@]+)(/[^?#]*)(?:[?#].*)?""", RegexOption.IGNORE_CASE)
 
 /** Big sites that also write names with an @ in front, but are not part of the fediverse. */

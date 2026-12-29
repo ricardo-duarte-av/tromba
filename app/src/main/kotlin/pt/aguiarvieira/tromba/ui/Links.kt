@@ -2,6 +2,8 @@ package pt.aguiarvieira.tromba.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,10 +39,20 @@ import pt.aguiarvieira.tromba.core.ui.profileIdFromLink
 import pt.aguiarvieira.tromba.navigation.Destination
 import pt.aguiarvieira.tromba.navigation.Navigator
 
-/** Opens a page in the reader's browser, on top of the app. */
+/**
+ * Opens a page in the reader's browser, on top of the app. Always a browser: some addresses would otherwise come back to
+ * the app itself.
+ */
 internal fun Context.openWebPage(url: String) {
+    val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
+    val browser = CustomTabsClient.getPackageName(this, emptyList())
+    if (browser != null) {
+        tab.intent.setPackage(browser)
+    } else {
+        tab.intent.selector = Intent(Intent.ACTION_VIEW, "https://".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+    }
     try {
-        CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, url.toUri())
+        tab.launchUrl(this, url.toUri())
     } catch (_: ActivityNotFoundException) {
         // No browser is installed, so there is nothing that could show it.
     }

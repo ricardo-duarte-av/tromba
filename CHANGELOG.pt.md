@@ -4,6 +4,9 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- Partilhe a ligação de uma publicação ou perfil a partir do navegador ou de outra aplicação e escolha "Abrir no Tromba" para a ver na aplicação
+- As ligações para perfis e publicações em mastodon.aguiarvieira.pt abrem no Tromba
+
 ## 0.5.1
 
 - As hashtags em publicações de servidores Misskey e Sharkey abrem no Tromba, em vez do navegador
