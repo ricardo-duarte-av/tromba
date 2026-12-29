@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.5.3
+
 - Links to hashtags on mastodon.aguiarvieira.pt, and hashtag pages you share to Tromba, open the hashtag in the app
 
 ## 0.5.2
