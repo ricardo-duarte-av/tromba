@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.5.2
+
 - Share a link to a post or profile from your browser or another app and choose "Open in Tromba" to see it in the app
 - Links to profiles and posts on mastodon.aguiarvieira.pt open in Tromba
 
