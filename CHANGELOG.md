@@ -11,6 +11,11 @@ What people notice, in their words. Each version's section becomes the text of i
 - See whom you follow, your followers, follow requests, and the people and servers you mute or block, and undo any of them from one place
 - Choose the hashtags and people your profile features
 - Posting defaults moved from Settings to the Account screen, and gained who can quote and sensitive media
+- Server administration, for moderators and administrators, from the menu on your profile: every page your role allows, with Tromba asking once to sign in again with permission to moderate
+- Handle reports: assign them, read the reported posts, warn, limit, freeze or suspend the account, and resolve or reopen them
+- Find accounts on your server or others, see why they were limited, approve sign-ups, and take back what moderators did
+- Block or limit servers, block email domains and IP addresses, decide which hashtags may trend, and review trending posts, hashtags and links
+- A dashboard with sign-ups, activity, reports, languages, servers and who stays, and the server's own health checks
 
 ## 0.6.0
 

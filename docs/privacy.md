@@ -15,6 +15,10 @@ crash reporting.
   visibility and language you choose for new posts. That server's own privacy policy applies. Posts can reach other servers and be public. When you
   tap a link that looks like a post or profile on another server, or open one in the app from elsewhere, the app asks
   your server to look it up.
+- **Moderation, only for your server's staff.** If your role lets you moderate and you allow it, the app also gets
+  permission to moderate and administer your server, and shows what your server shows its staff, such as reports, sign-ups,
+  email and IP addresses of local accounts, and the server's figures. It stays on your device only while on screen, and
+  what you do with it goes only to your server.
 - **The address you enter to sign in.** The app asks that domain where its server is. You type your password only on your
   server's own web page, so the app never sees it.
 - **Servers that host pictures and video.** They are usually loaded from your own server, sometimes from others. As with

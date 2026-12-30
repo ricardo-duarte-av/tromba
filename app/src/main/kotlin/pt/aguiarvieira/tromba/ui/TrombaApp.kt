@@ -82,6 +82,7 @@ import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
+import pt.aguiarvieira.tromba.core.model.TrendKind
 import pt.aguiarvieira.tromba.core.model.WritingTask
 import pt.aguiarvieira.tromba.core.model.hashtagFromAddress
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
@@ -103,6 +104,20 @@ import pt.aguiarvieira.tromba.feature.account.PostingDefaultsScreen
 import pt.aguiarvieira.tromba.feature.account.PrivacyScreen
 import pt.aguiarvieira.tromba.feature.account.ProfileEditorScreen
 import pt.aguiarvieira.tromba.feature.account.RelationshipsScreen
+import pt.aguiarvieira.tromba.feature.admin.AccountsScreen
+import pt.aguiarvieira.tromba.feature.admin.AdminMenuScreen
+import pt.aguiarvieira.tromba.feature.admin.AdminScreen
+import pt.aguiarvieira.tromba.feature.admin.AllowState
+import pt.aguiarvieira.tromba.feature.admin.DashboardScreen
+import pt.aguiarvieira.tromba.feature.admin.EmailDomainsScreen
+import pt.aguiarvieira.tromba.feature.admin.FederationScreen
+import pt.aguiarvieira.tromba.feature.admin.HashtagsScreen
+import pt.aguiarvieira.tromba.feature.admin.HealthScreen
+import pt.aguiarvieira.tromba.feature.admin.IpRulesScreen
+import pt.aguiarvieira.tromba.feature.admin.ManagedAccountScreen
+import pt.aguiarvieira.tromba.feature.admin.ReportScreen
+import pt.aguiarvieira.tromba.feature.admin.ReportsScreen
+import pt.aguiarvieira.tromba.feature.admin.TrendsScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
 import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
@@ -159,12 +174,13 @@ fun TrombaApp(
         SessionState.SignedOut -> Login(login, onBack = null)
 
         is SessionState.Active -> ProvideNow {
-            // Another account starts afresh: no screen may mix two accounts.
+            // Another account starts afresh: no screen may mix two accounts. So does a new sign-in of the same one,
+            // because the server revokes the access that screens hold.
             AnimatedContent(
                 targetState = session.session,
                 modifier = Modifier.fillMaxSize(),
                 transitionSpec = { FadeThroughNavigationTransitions.transform() },
-                contentKey = { it.account.key }
+                contentKey = { "${it.account.key}/${System.identityHashCode(it.backend)}" }
             ) { shown ->
                 SignedIn(
                     shown,
@@ -512,6 +528,8 @@ private fun rememberEntries(
                         actions,
                         onOpenAccounts = onOpenAccounts,
                         onOpenAccount = { navigator.open(Destination.Account) },
+                        onOpenAdministration = { navigator.open(Destination.Admin) }
+                            .takeIf { session.account.capabilities.staff.isNotEmpty() },
                         onOpenSettings = { navigator.open(Destination.Settings) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )
@@ -543,6 +561,35 @@ private fun rememberEntries(
                             )
                         },
                         onOpenWeb = context::openWebPage,
+                        onBack = navigator::back
+                    )
+                }
+            }
+            entry<Destination.Admin> {
+                WithSharedMedia(transitionScope, it) { Administration(session, login, navigator) }
+            }
+            entry<Destination.AdminPage>(metadata = ContainerTransform) { page ->
+                WithSharedMedia(transitionScope, page) {
+                    AdminPage(session, page.screen, actions, navigator, context::openWebPage)
+                }
+            }
+            entry<Destination.AdminReport>(metadata = ContainerTransform) { report ->
+                WithSharedMedia(transitionScope, report) {
+                    ReportScreen(
+                        session,
+                        report.id,
+                        actions,
+                        onOpenAccount = { navigator.open(Destination.AdminAccount(it)) },
+                        onBack = navigator::back
+                    )
+                }
+            }
+            entry<Destination.AdminAccount>(metadata = ContainerTransform) { account ->
+                WithSharedMedia(transitionScope, account) {
+                    ManagedAccountScreen(
+                        session,
+                        account.id,
+                        onOpenProfile = { navigator.open(Destination.Person(it)) },
                         onBack = navigator::back
                     )
                 }
@@ -623,6 +670,54 @@ private fun rememberEntries(
             }
         }
     return navigator.activeTabs.flatMap { entriesByTab.getValue(it) }
+}
+
+/** The menu of moderation and administration, which may first ask to sign in again with permission to moderate. */
+@Composable
+private fun Administration(session: Session, login: LoginViewModel, navigator: Navigator) {
+    val context = LocalContext.current
+    val state by login.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.browserUrl) {
+        state.browserUrl?.let {
+            context.openWebPage(it)
+            login.onBrowserOpened()
+        }
+    }
+    val error = state.error?.let { error ->
+        error.argument?.let { stringResource(error.message, it) } ?: stringResource(error.message)
+    }
+    AdminMenuScreen(
+        session,
+        allow = AllowState(working = state.working, error = error),
+        onAllow = { login.allowAdministration(session.account) },
+        onOpen = { navigator.open(Destination.AdminPage(it)) },
+        onOpenWeb = context::openWebPage,
+        onBack = navigator::back
+    )
+}
+
+@Composable
+private fun AdminPage(
+    session: Session,
+    screen: AdminScreen,
+    actions: PostActions,
+    navigator: Navigator,
+    openWeb: (String) -> Unit
+) {
+    val back = navigator::back
+    when (screen) {
+        AdminScreen.Reports -> ReportsScreen(session, onOpen = { navigator.open(Destination.AdminReport(it)) }, back)
+        AdminScreen.Accounts -> AccountsScreen(session, onOpen = { navigator.open(Destination.AdminAccount(it)) }, back)
+        AdminScreen.Hashtags -> HashtagsScreen(session, back)
+        AdminScreen.Federation -> FederationScreen(session, back)
+        AdminScreen.EmailDomains -> EmailDomainsScreen(session, back)
+        AdminScreen.IpRules -> IpRulesScreen(session, back)
+        AdminScreen.TrendingPosts -> TrendsScreen(session, TrendKind.Posts, actions, openWeb, back)
+        AdminScreen.TrendingHashtags -> TrendsScreen(session, TrendKind.Hashtags, actions, openWeb, back)
+        AdminScreen.TrendingLinks -> TrendsScreen(session, TrendKind.Links, actions, openWeb, back)
+        AdminScreen.Dashboard -> DashboardScreen(session, back)
+        AdminScreen.Health -> HealthScreen(session, openWeb, back)
+    }
 }
 
 /** For a screen that grows out of the row that was tapped, which shares its bounds. */

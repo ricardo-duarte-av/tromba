@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import pt.aguiarvieira.tromba.backend.api.BackendException
+import pt.aguiarvieira.tromba.core.data.Account
 import pt.aguiarvieira.tromba.core.data.AccountRepository
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.ui.userMessage
@@ -37,6 +38,12 @@ class LoginViewModel(private val accounts: AccountRepository, private val redire
             val url = accounts.beginLogin(address, redirect.uri)
             mutableState.update { it.copy(browserUrl = url) }
         }
+    }
+
+    /** Signs [account] in again, so that the app may moderate and administer its server. */
+    fun allowAdministration(account: Account) = work {
+        val url = accounts.beginAdministration(account, redirect.uri)
+        mutableState.update { it.copy(browserUrl = url) }
     }
 
     fun onBrowserOpened() = mutableState.update { it.copy(browserUrl = null) }

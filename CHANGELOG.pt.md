@@ -10,6 +10,11 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 - Veja quem segue, os seus seguidores, os pedidos para o seguir e as pessoas e servidores que silencia ou bloqueia, e desfaça qualquer um num só sítio
 - Escolha as etiquetas e as pessoas que o seu perfil destaca
 - As predefinições de publicação passaram das Definições para o ecrã de conta, e ganharam quem pode citar e conteúdo sensível
+- Administração do servidor, para moderadores e administradores, no menu do seu perfil: todas as páginas que a sua função permite, com o Tromba a pedir uma vez para iniciar sessão outra vez com permissão para moderar
+- Trate de denúncias: atribua-as, leia as publicações denunciadas, avise, limite, congele ou suspenda a conta, e resolva-as ou reabra-as
+- Encontre contas no seu servidor ou noutros, veja porque foram limitadas, aprove inscrições e desfaça o que os moderadores fizeram
+- Bloqueie ou limite servidores, bloqueie domínios de email e endereços IP, decida que etiquetas podem estar em tendência, e reveja publicações, etiquetas e ligações em tendência
+- Um painel com inscrições, atividade, denúncias, línguas, servidores e quem fica, e as verificações de saúde do próprio servidor
 
 ## 0.6.0
 

@@ -10,6 +10,7 @@ import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.WritingTask
 import pt.aguiarvieira.tromba.feature.account.AccountScreen
+import pt.aguiarvieira.tromba.feature.admin.AdminScreen
 
 /** Every screen the app can show. Sealed, so saving the back stack needs no reflection and survives R8. */
 @Serializable
@@ -78,6 +79,21 @@ sealed interface Destination : NavKey {
     /** One of the screens that [Account] leads to. */
     @Serializable
     data class AccountPage(val screen: AccountScreen) : Destination
+
+    /** The menu of moderation and administration, for the server's staff. */
+    @Serializable
+    data object Admin : Destination
+
+    /** One of the screens that [Admin] leads to. */
+    @Serializable
+    data class AdminPage(val screen: AdminScreen) : Destination
+
+    @Serializable
+    data class AdminReport(val id: String) : Destination
+
+    /** An account as moderators see it. @property id the server's own ID for it. */
+    @Serializable
+    data class AdminAccount(val id: String) : Destination
 
     @Serializable
     data object About : Destination
