@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.7.0
+
 - An Account screen, from the menu on your profile, gathers every setting of your account on the server. What Tromba can change opens in Tromba, and the rest on your server's website
 - Server administration, for moderators and administrators, from the menu on your profile: every page your role allows, with Tromba asking once to sign in again with permission to moderate
 - Edit your profile from the button on it: name, bio, profile picture and header with their descriptions, extra fields, follower approval and the bot label

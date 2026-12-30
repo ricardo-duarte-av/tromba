@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.7.0
+
 - Um ecrã de conta, no menu do seu perfil, reúne todas as definições da sua conta no servidor. O que o Tromba pode alterar abre no Tromba, e o resto no site do seu servidor
 - Administração do servidor, para moderadores e administradores, no menu do seu perfil: todas as páginas que a sua função permite, com o Tromba a pedir uma vez para iniciar sessão outra vez com permissão para moderar
 - Edite o seu perfil no botão que tem: nome, biografia, imagem de perfil e cabeçalho com as suas descrições, campos extra, aprovação de seguidores e a indicação de conta automática
