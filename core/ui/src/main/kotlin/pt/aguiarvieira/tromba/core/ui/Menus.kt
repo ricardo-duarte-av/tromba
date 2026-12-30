@@ -124,12 +124,12 @@ fun ManagementList(
 /** A title over a group of rows, and what it is about. */
 fun LazyListScope.sectionHeader(key: String, title: String, detail: String? = null) {
     item(key = "header:$key", contentType = "header") {
-        SectionHeader(title, detail, Modifier.animateItem())
+        SectionHeader(title, Modifier.animateItem(), detail)
     }
 }
 
 @Composable
-fun SectionHeader(title: String, detail: String? = null, modifier: Modifier = Modifier) {
+fun SectionHeader(title: String, modifier: Modifier = Modifier, detail: String? = null) {
     Column(modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp)) {
         Text(
             title,

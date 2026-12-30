@@ -4,18 +4,23 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -138,3 +143,42 @@ fun LoadMoreNearEnd(state: LazyListState, onMore: () -> Unit) {
 }
 
 private const val NEAR_END = 5
+
+/**
+ * A [PagedList] on screen: loading, failing, empty, or its items with more as the reader scrolls, and pull to refresh.
+ *
+ * @param refreshOnShow asks again each time it comes on screen, for lists that other screens change.
+ * @param empty what to say when there are no items.
+ */
+@Composable
+fun <T> PagedPane(
+    list: PagedList<T>,
+    padding: PaddingValues,
+    @StringRes empty: Int,
+    modifier: Modifier = Modifier,
+    refreshOnShow: Boolean = false,
+    content: LazyListScope.(List<T>) -> Unit
+) {
+    LaunchedEffect(list) { if (refreshOnShow) list.refresh() else list.start() }
+    val paged: Paged<T> by list.state.collectAsState()
+    val items = paged.items
+    val error = paged.error
+    when {
+        items == null && error != null -> ErrorPane(error, list::retry, modifier.padding(padding))
+
+        items == null -> LoadingPane(modifier.padding(padding))
+
+        else -> PullToRefreshBox(paged.refreshing, onRefresh = list::refresh, modifier.fillMaxSize()) {
+            if (items.isEmpty() && paged.end) {
+                MessagePane(empty, Modifier.padding(padding))
+            } else {
+                val state = rememberLazyListState()
+                LoadMoreNearEnd(state, list::more)
+                ManagementList(padding, state = state) {
+                    content(items)
+                    pagingFooter(paged, list::retry)
+                }
+            }
+        }
+    }
+}

@@ -258,7 +258,7 @@ private val Visibility.icon
 
 private fun LazyListScope.sectionHeader(key: String, @StringRes title: Int, @StringRes detail: Int? = null) =
     item(key = "header:$key", contentType = "header") {
-        SectionHeader(stringResource(title), detail?.let { stringResource(it) })
+        SectionHeader(stringResource(title), detail = detail?.let { stringResource(it) })
     }
 
 /** Every language that servers know by its two letters, by its name in the reader's language. */

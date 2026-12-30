@@ -180,7 +180,7 @@ fun FeaturedScreen(session: Session, onOpenPerson: (ProfileId) -> Unit, onBack: 
                 item(key = "hashtags", contentType = "header") {
                     SectionHeader(
                         stringResource(R.string.featured_hashtags),
-                        stringResource(R.string.featured_hashtags_detail)
+                        detail = stringResource(R.string.featured_hashtags_detail)
                     )
                 }
                 item(key = "add", contentType = "add") {
@@ -229,7 +229,7 @@ fun FeaturedScreen(session: Session, onOpenPerson: (ProfileId) -> Unit, onBack: 
                 item(key = "people", contentType = "header") {
                     SectionHeader(
                         stringResource(R.string.featured_people),
-                        stringResource(R.string.featured_people_detail)
+                        detail = stringResource(R.string.featured_people_detail)
                     )
                 }
                 if (state.people.isEmpty()) {

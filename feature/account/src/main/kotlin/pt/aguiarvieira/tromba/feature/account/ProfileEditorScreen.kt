@@ -299,7 +299,7 @@ private fun TextInput(
 /** The table on the profile, as name and value pairs. */
 @Composable
 private fun Fields(form: ProfileForm, enabled: Boolean) {
-    SectionHeader(stringResource(R.string.profile_fields), stringResource(R.string.profile_fields_detail))
+    SectionHeader(stringResource(R.string.profile_fields), detail = stringResource(R.string.profile_fields_detail))
     form.fields.forEachIndexed { index, field ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
@@ -23,7 +21,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,19 +40,13 @@ import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
-import pt.aguiarvieira.tromba.core.ui.ErrorPane
-import pt.aguiarvieira.tromba.core.ui.LoadMoreNearEnd
-import pt.aguiarvieira.tromba.core.ui.LoadingPane
-import pt.aguiarvieira.tromba.core.ui.ManagementList
 import pt.aguiarvieira.tromba.core.ui.ManagementScaffold
 import pt.aguiarvieira.tromba.core.ui.MenuRow
-import pt.aguiarvieira.tromba.core.ui.MessagePane
-import pt.aguiarvieira.tromba.core.ui.Paged
 import pt.aguiarvieira.tromba.core.ui.PagedList
+import pt.aguiarvieira.tromba.core.ui.PagedPane
 import pt.aguiarvieira.tromba.core.ui.PersonItem
 import pt.aguiarvieira.tromba.core.ui.RowPosition
 import pt.aguiarvieira.tromba.core.ui.containerTransform
-import pt.aguiarvieira.tromba.core.ui.pagingFooter
 
 /**
  * Whom the reader follows, who follows them or asks to, and whom they mute or block, as the server's relationships
@@ -174,37 +165,6 @@ private fun Confirm(confirmation: Confirmation, onConfirm: () -> Unit, onDismiss
         confirmButton = { TextButton(onClick = onConfirm) { Text(button) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.choices_cancel)) } }
     )
-}
-
-@Composable
-private fun <T> PagedPane(
-    list: PagedList<T>,
-    padding: PaddingValues,
-    @StringRes empty: Int,
-    content: LazyListScope.(List<T>) -> Unit
-) {
-    LaunchedEffect(list) { list.start() }
-    val paged: Paged<T> by list.state.collectAsStateWithLifecycle()
-    val items = paged.items
-    val error = paged.error
-    when {
-        items == null && error != null -> ErrorPane(error, list::retry, Modifier.padding(padding))
-
-        items == null -> LoadingPane(Modifier.padding(padding))
-
-        else -> PullToRefreshBox(paged.refreshing, onRefresh = list::refresh, Modifier.fillMaxSize()) {
-            if (items.isEmpty() && paged.end) {
-                MessagePane(empty, Modifier.padding(padding))
-            } else {
-                val state = rememberLazyListState()
-                LoadMoreNearEnd(state, list::more)
-                ManagementList(padding, state = state) {
-                    content(items)
-                    pagingFooter(paged, list::retry)
-                }
-            }
-        }
-    }
 }
 
 @Composable

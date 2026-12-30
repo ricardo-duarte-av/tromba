@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
+import pt.aguiarvieira.tromba.core.model.Page
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.RelationshipGroup
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
@@ -39,7 +40,7 @@ internal class RelationshipsViewModel(session: Session, timelines: TimelineRepos
         tab to PagedList(viewModelScope) { cursor ->
             val page = management.people(group, cursor)
             // Names with emoji are parsed away from the main thread.
-            withContext(Dispatchers.Default) { page.copy(items = page.items.map { it.toUi() }) }
+            withContext(Dispatchers.Default) { Page(page.items.map { it.toUi() }, page.next) }
         }
     }.toMap()
     val domains = PagedList(viewModelScope) { management.blockedDomains(it) }
