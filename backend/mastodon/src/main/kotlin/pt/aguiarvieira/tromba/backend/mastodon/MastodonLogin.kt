@@ -28,8 +28,14 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
     private val discovery = ServerDiscovery(client)
     private val random = SecureRandom()
 
-    override suspend fun begin(address: ServerAddress, redirectUri: String, signedInTo: Set<ServerHost>): PendingLogin {
+    override suspend fun begin(
+        address: ServerAddress,
+        redirectUri: String,
+        signedInTo: Set<ServerHost>,
+        administration: Boolean
+    ): PendingLogin {
         val host = discovery.find(address)
+        val scopes = if (administration) "$SCOPES $ADMIN_SCOPES" else SCOPES
         val app = client.fetch<AppDto> {
             method = HttpMethod.Post
             serverUrl(host, "api/v1/apps")
@@ -38,7 +44,7 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
                     parameters {
                         append("client_name", appName)
                         append("redirect_uris", redirectUri)
-                        append("scopes", SCOPES)
+                        append("scopes", scopes)
                         append("website", appWebsite)
                     }
                 )
@@ -52,7 +58,7 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
             parameters.append("response_type", "code")
             parameters.append("client_id", app.clientId)
             parameters.append("redirect_uri", redirectUri)
-            parameters.append("scope", SCOPES)
+            parameters.append("scope", scopes)
             parameters.append("state", state)
             if (host in signedInTo) parameters.append("force_login", "true")
             if (verifier != null) {
@@ -68,6 +74,7 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
                 put(CLIENT_SECRET, app.clientSecret)
                 put(REDIRECT_URI, redirectUri)
                 put(STATE, state)
+                put(SCOPE, scopes)
                 verifier?.let { put(VERIFIER, it) }
             }
         )
@@ -91,7 +98,7 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
                         append("client_id", pending.secrets.getValue(CLIENT_ID))
                         append("client_secret", pending.secrets.getValue(CLIENT_SECRET))
                         append("redirect_uri", pending.secrets.getValue(REDIRECT_URI))
-                        append("scope", SCOPES)
+                        append("scope", pending.secrets[SCOPE] ?: SCOPES)
                         pending.secrets[VERIFIER]?.let { append("code_verifier", it) }
                     }
                 )
@@ -146,11 +153,15 @@ public class MastodonLogin(httpClient: HttpClient, private val appName: String, 
         // Posting arrives in the next milestone. Asking now saves everyone from signing in again.
         const val SCOPES = "read write push"
 
+        /** Only for staff, who ask for it. The server still checks the role on every request. */
+        const val ADMIN_SCOPES = "admin:read admin:write"
+
         const val CLIENT_ID = "client_id"
         const val CLIENT_SECRET = "client_secret"
         const val REDIRECT_URI = "redirect_uri"
         const val STATE = "state"
         const val VERIFIER = "code_verifier"
+        const val SCOPE = "scope"
 
         val URL_SAFE = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 

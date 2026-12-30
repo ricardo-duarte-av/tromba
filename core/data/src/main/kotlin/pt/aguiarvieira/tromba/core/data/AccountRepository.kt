@@ -68,7 +68,25 @@ class AccountRepository internal constructor(
     /** @return the page to open in a browser. */
     suspend fun beginLogin(address: ServerAddress, redirectUri: String): String {
         val signedInTo = dao.all().first().mapNotNull { it.openCredentials()?.host }.toSet()
-        val pending = login.begin(address, redirectUri, signedInTo)
+        return begin(login.begin(address, redirectUri, signedInTo))
+    }
+
+    /**
+     * Signs [account] in again, this time with permission to moderate and administer. [completeLogin] then replaces its
+     * sign-in, and keeps everything else.
+     *
+     * @return the page to open in a browser.
+     */
+    suspend fun beginAdministration(account: Account, redirectUri: String): String {
+        val rows = dao.all().first()
+        val host = rows.firstOrNull { it.key == account.key }?.openCredentials()?.host
+            ?: throw BackendException.LoginRejected("The account is no longer signed in")
+        // Only another account on the same server makes the browser ask who is signing in.
+        val others = rows.filter { it.key != account.key }.mapNotNull { it.openCredentials()?.host }.toSet()
+        return begin(login.begin(ServerAddress(host), redirectUri, others, administration = true))
+    }
+
+    private suspend fun begin(pending: PendingLogin): String {
         dao.savePending(PendingLoginRow(0, secrets.seal(json.encodeToString(pending).encodeToByteArray())))
         return pending.authorizeUrl
     }
@@ -82,9 +100,11 @@ class AccountRepository internal constructor(
         val backend = backends.create(credentials)
         val profile = backend.ownProfile()
         val capabilities = backend.capabilities()
+        val key = "${profile.author.id.value}@${credentials.host}"
+        val replaced = dao.all().first().firstOrNull { it.key == key }?.openCredentials()
         dao.save(
             AccountRow(
-                key = "${profile.author.id.value}@${credentials.host}",
+                key = key,
                 handle = profile.author.handle,
                 displayName = profile.author.displayName,
                 avatarUrl = profile.author.avatarUrl,
@@ -95,6 +115,8 @@ class AccountRepository internal constructor(
             )
         )
         dao.clearPending()
+        // Signing in again gives a new token. The server need not keep the old one.
+        if (replaced != null && replaced.accessToken != credentials.accessToken) forget(replaced)
     }
 
     /** Catches up with changes made elsewhere, such as a new avatar or other server settings. Fine to fail. */
@@ -122,13 +144,15 @@ class AccountRepository internal constructor(
     suspend fun signOut(account: Account) {
         val credentials = dao.all().first().firstOrNull { it.key == account.key }?.openCredentials()
         dao.delete(account.key)
-        if (credentials != null) {
-            scope.launch {
-                try {
-                    login.revoke(credentials)
-                } catch (_: BackendException) {
-                    // The device no longer has the token either way. It stays listed in the server's settings.
-                }
+        if (credentials != null) forget(credentials)
+    }
+
+    private fun forget(credentials: Credentials) {
+        scope.launch {
+            try {
+                login.revoke(credentials)
+            } catch (_: BackendException) {
+                // The device no longer has the token either way. It stays listed in the server's settings.
             }
         }
     }

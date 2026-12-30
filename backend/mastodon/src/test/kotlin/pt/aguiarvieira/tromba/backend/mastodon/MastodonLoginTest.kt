@@ -75,6 +75,19 @@ class MastodonLoginTest {
     }
 
     @Test
+    fun `asks for moderation only for staff who allow it`() = runTest {
+        val usual = login.begin(address, REDIRECT)
+        assertEquals("read write push", Url(usual.authorizeUrl).parameters["scope"])
+
+        val staff = login.begin(address, REDIRECT, administration = true)
+        val scope = "read write push admin:read admin:write"
+        assertEquals(scope, Url(staff.authorizeUrl).parameters["scope"])
+        assertEquals(scope, parseQueryString(forms.getValue("/api/v1/apps"))["scopes"])
+        login.complete(staff, "$REDIRECT?code=abc&state=${Url(staff.authorizeUrl).parameters["state"]}")
+        assertEquals(scope, parseQueryString(forms.getValue("/oauth/token"))["scope"])
+    }
+
+    @Test
     fun `works without PKCE on older servers`() = runTest {
         oauthMetadata = null
         val pending = login.begin(address, REDIRECT)

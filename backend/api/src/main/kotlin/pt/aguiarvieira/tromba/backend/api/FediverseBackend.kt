@@ -29,6 +29,7 @@ import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerAddress
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.ServerRule
+import pt.aguiarvieira.tromba.core.model.StaffPermission
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.Visibility
@@ -145,6 +146,15 @@ public interface FediverseBackend {
      * @param language an ISO 639 code, or null to leave it as it is.
      */
     public suspend fun savePostingDefaults(visibility: Visibility, language: String?)
+
+    /** Null when the server lets apps change nothing more of the reader's account. */
+    public val accountManagement: AccountManagement? get() = null
+
+    /** Null when the server has no administration for apps. Shown only to staff: see [Capabilities.staff]. */
+    public val administration: ServerAdministration? get() = null
+
+    /** The address of [page] on the server's website, or null when it has no such page. */
+    public fun webPage(page: WebPage): String? = null
 }
 
 /** What the server can do. UI must ask this instead of looking at server software or version. */
@@ -160,7 +170,13 @@ public data class Capabilities(
     val pushKey: String? = null,
     val posting: PostingRules = PostingRules(),
     /** How the reader's account says to show posts. */
-    val reading: ReadingDefaults = ReadingDefaults()
+    val reading: ReadingDefaults = ReadingDefaults(),
+    /** What the reader's role allows. Empty for everyone but moderators and administrators. */
+    val staff: Set<StaffPermission> = emptySet(),
+    /** Whether this sign-in may use [FediverseBackend.administration]. Staff have to allow it when signing in. */
+    val administration: Boolean = false,
+    /** Whether the reader's role lets them invite people. */
+    val invites: Boolean = false
 )
 
 /** Where a server sends Web Push messages. The keys are URL-safe Base64. */
@@ -182,11 +198,13 @@ public interface LoginProvider {
      *
      * @param signedInTo servers that already have an account in the app. Their page has to ask who is signing in,
      *   because the browser still knows the previous account and would sign that one in again.
+     * @param administration also asks for permission to moderate and administer, for staff.
      */
     public suspend fun begin(
         address: ServerAddress,
         redirectUri: String,
-        signedInTo: Set<ServerHost> = emptySet()
+        signedInTo: Set<ServerHost> = emptySet(),
+        administration: Boolean = false
     ): PendingLogin
 
     public suspend fun complete(pending: PendingLogin, callbackUrl: String): Credentials

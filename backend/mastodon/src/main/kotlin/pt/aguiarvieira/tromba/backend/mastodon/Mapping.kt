@@ -40,7 +40,7 @@ import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.Visibility
 
 /** Turns Mastodon entities into domain types. Local handles arrive without a domain, so it has to be supplied. */
-internal class Mapping(private val handleDomain: String) {
+internal class Mapping(val handleDomain: String) {
     /** Images of the server's own emojis by shortcode, once a reaction needed one. */
     @Volatile
     var serverEmojis: Map<String, String>? = null
@@ -341,7 +341,7 @@ internal class Mapping(private val handleDomain: String) {
         else -> Quote.Unavailable
     }
 
-    private fun visibility(value: String?) = when (value) {
+    fun visibility(value: String?) = when (value) {
         "public" -> Visibility.Public
 
         "unlisted" -> Visibility.Unlisted
@@ -352,10 +352,10 @@ internal class Mapping(private val handleDomain: String) {
         else -> Visibility.Followers
     }
 
-    private fun instant(value: String?): Instant? = value?.let(Instant::parseOrNull)
+    fun instant(value: String?): Instant? = value?.let(Instant::parseOrNull)
 
     /** Drops anything but web links, so remote data can never make the app open another kind of URI. */
-    private fun webUrl(value: String?): String? =
+    fun webUrl(value: String?): String? =
         value?.takeIf { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
 
     companion object {

@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -129,6 +130,18 @@ class PersistenceTest {
         accounts.signOut(rui.account)
         accounts.session.first { it == SessionState.SignedOut }
         Unit
+    }
+
+    @Test
+    fun `staff sign the same account in again to moderate`() = runBlocking {
+        signIn("ana")
+        val account = accounts.accounts.first().single()
+        accounts.beginAdministration(account, "app://oauth")
+        assertTrue(login.administration)
+        // Nobody else is signed in there, so the browser need not ask who signs in.
+        assertEquals(emptySet<ServerHost>(), login.signedInTo)
+        accounts.completeLogin("ana")
+        assertEquals(listOf(account.key), accounts.accounts.first().map { it.key })
     }
 
     @Test

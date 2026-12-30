@@ -34,3 +34,6 @@ replay_pid*
 .claude/mobile-memory/
 .claude/kmp-context/
 .claude/ios-memory/
+
+# Local test credentials: never commit
+.token

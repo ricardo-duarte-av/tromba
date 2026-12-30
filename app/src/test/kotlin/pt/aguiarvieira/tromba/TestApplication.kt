@@ -106,8 +106,12 @@ private object PlainSecretBox : SecretBox {
 }
 
 private object FakeLogin : LoginProvider {
-    override suspend fun begin(address: ServerAddress, redirectUri: String, signedInTo: Set<ServerHost>) =
-        PendingLogin(address.domain, "https://${address.domain}/authorize", emptyMap())
+    override suspend fun begin(
+        address: ServerAddress,
+        redirectUri: String,
+        signedInTo: Set<ServerHost>,
+        administration: Boolean
+    ) = PendingLogin(address.domain, "https://${address.domain}/authorize", emptyMap())
 
     override suspend fun complete(pending: PendingLogin, callbackUrl: String) =
         Credentials(pending.host, pending.host.value, "token")

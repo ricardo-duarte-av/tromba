@@ -26,13 +26,16 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import pt.aguiarvieira.tromba.backend.api.AccountManagement
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.backend.api.BackendFactory
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.backend.api.Credentials
 import pt.aguiarvieira.tromba.backend.api.FediverseBackend
 import pt.aguiarvieira.tromba.backend.api.PushSubscription
+import pt.aguiarvieira.tromba.backend.api.ServerAdministration
 import pt.aguiarvieira.tromba.backend.api.Upload
+import pt.aguiarvieira.tromba.backend.api.WebPage
 import pt.aguiarvieira.tromba.core.model.Author
 import pt.aguiarvieira.tromba.core.model.Cursor
 import pt.aguiarvieira.tromba.core.model.Filter
@@ -57,10 +60,12 @@ import pt.aguiarvieira.tromba.core.model.SearchKind
 import pt.aguiarvieira.tromba.core.model.SearchResults
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.ServerRule
+import pt.aguiarvieira.tromba.core.model.StaffPermission
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter as PostFilter
 import pt.aguiarvieira.tromba.core.model.Visibility
+import pt.aguiarvieira.tromba.core.model.allows
 
 /** Creates backends that share one HTTP engine. */
 public class MastodonBackendFactory(httpClient: HttpClient) : BackendFactory {
@@ -81,6 +86,9 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         }
         val feeds = instance.configuration.timelinesAccess.liveFeeds
         val preferences = preferences()
+        val granted = permissions(role())
+        // Mastodon lets everyone invite people by default. That alone makes nobody staff.
+        val staff = granted - setOf(StaffPermission.InviteUsers, StaffPermission.InviteBypassApproval)
         return Capabilities(
             localTimeline = feeds.local != DISABLED,
             federatedTimeline = feeds.remote != DISABLED,
@@ -88,8 +96,76 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             blurFilters = instance.apiVersions.mastodon >= BLUR_FILTERS_VERSION,
             pushKey = pushKey(instance),
             posting = mapping.postingRules(instance.configuration, preferences),
-            reading = mapping.readingDefaults(preferences)
+            reading = mapping.readingDefaults(preferences),
+            staff = staff,
+            administration = staff.isNotEmpty() && mayAdminister(),
+            invites = granted.allows(StaffPermission.InviteUsers)
         )
+    }
+
+    private suspend fun role(): RoleDto? = try {
+        get<RoleOnlyDto>("api/v1/accounts/verify_credentials").role
+    } catch (_: BackendException.NotFound) {
+        null
+    }
+
+    /** Whether this sign-in was given the permission. Servers before Mastodon 4.3 do not say, so it has to be tried. */
+    private suspend fun mayAdminister(): Boolean {
+        val scopes = try {
+            get<AppScopesDto>("api/v1/apps/verify_credentials").scopes
+        } catch (_: BackendException) {
+            null
+        }
+        if (scopes != null) return scopes.any { it == "admin:read" || it.startsWith("admin:read:") }
+        return try {
+            getWithResponse<String>("api/v1/admin/accounts") { url.parameters["limit"] = "1" }
+            true
+        } catch (_: BackendException) {
+            false
+        }
+    }
+
+    private val api = MastodonApi(client, credentials)
+
+    override val accountManagement: AccountManagement = MastodonAccountManagement(api, mapping)
+
+    override val administration: ServerAdministration = MastodonAdministration(api, mapping)
+
+    override fun webPage(page: WebPage): String {
+        val path = when (page) {
+            WebPage.Verification -> "settings/verification"
+            WebPage.Appearance -> "settings/preferences/appearance"
+            WebPage.EmailNotifications -> "settings/preferences/notifications"
+            WebPage.OtherPreferences -> "settings/preferences/other"
+            WebPage.SeveredRelationships -> "severed_relationships"
+            WebPage.StatusesCleanup -> "statuses_cleanup"
+            WebPage.AccountSettings -> "auth/edit"
+            WebPage.TwoFactor -> "settings/two_factor_authentication_methods"
+            WebPage.AuthorizedApps -> "oauth/authorized_applications"
+            WebPage.Import -> "settings/imports"
+            WebPage.Export -> "settings/export"
+            WebPage.Invites -> "invites"
+            WebPage.Development -> "settings/applications"
+            WebPage.FollowRecommendations -> "admin/follow_recommendations"
+            WebPage.Appeals -> "admin/disputes/appeals"
+            WebPage.AdminInvites -> "admin/invites"
+            WebPage.UsernameRules -> "admin/username_blocks"
+            WebPage.WarningPresets -> "admin/warning_presets"
+            WebPage.AuditLog -> "admin/action_logs"
+            WebPage.Instances -> "admin/instances"
+            WebPage.ServerSettings -> "admin/settings/branding"
+            WebPage.TermsOfService -> "admin/terms_of_service"
+            WebPage.Rules -> "admin/rules"
+            WebPage.Roles -> "admin/roles"
+            WebPage.Announcements -> "admin/announcements"
+            WebPage.EmailSubscriptions -> "admin/email_subscriptions"
+            WebPage.CustomEmojis -> "admin/custom_emojis"
+            WebPage.Webhooks -> "admin/webhooks"
+            WebPage.Relays -> "admin/relays"
+            WebPage.Sidekiq -> "sidekiq"
+            WebPage.PgHero -> "pghero"
+        }
+        return "https://${credentials.host.value}/$path"
     }
 
     /** Has the same limits, but no way to say that feeds are turned off. */
@@ -524,7 +600,7 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
     }
 }
 
-private fun HttpRequestBuilder.startAt(cursor: Cursor?) {
+internal fun HttpRequestBuilder.startAt(cursor: Cursor?) {
     cursor?.let { parseQueryString(it.value) }?.forEach { name, values -> url.parameters[name] = values.last() }
 }
 
@@ -539,7 +615,7 @@ internal fun HttpRequestBuilder.serverUrl(host: ServerHost, path: String) {
  * Keeps only the query of the `next` link. Following the whole URL would let a misconfigured or hostile server send the
  * access token to another host.
  */
-private fun HttpResponse.nextCursor(): Cursor? {
+internal fun HttpResponse.nextCursor(): Cursor? {
     val next = headers.getAll(HttpHeaders.Link).orEmpty()
         .flatMap { LINK.findAll(it) }
         .firstOrNull { "next" in it.groupValues[2].split(' ') }
