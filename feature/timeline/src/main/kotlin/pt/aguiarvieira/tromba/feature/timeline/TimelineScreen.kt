@@ -31,26 +31,43 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 import pt.aguiarvieira.tromba.backend.api.Capabilities
 import pt.aguiarvieira.tromba.core.data.Session
+import pt.aguiarvieira.tromba.core.data.SettingsRepository
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.feed.FeedController
 import pt.aguiarvieira.tromba.core.feed.PostFeed
+import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.ui.PostActions
 
-internal class TimelineViewModel(session: Session, source: TimelineSource, timelines: TimelineRepository) :
-    ViewModel() {
-    val feed = FeedController(timelines.timeline(session, source), viewModelScope)
+internal class TimelineViewModel(
+    session: Session,
+    source: TimelineSource,
+    timelines: TimelineRepository,
+    settings: SettingsRepository
+) : ViewModel() {
+    val feed = FeedController(
+        timelines.timeline(session, source),
+        viewModelScope,
+        // Only home: elsewhere the reader went looking for exactly those posts.
+        leftOut = if (source == TimelineSource.Home) {
+            settings.settings.map { chosen -> { item: TimelineItem -> chosen.hidesOnHome(item) } }
+        } else {
+            flowOf { _: TimelineItem -> false }
+        }
+    )
 }
 
 val timelineModule = module {
-    viewModel { (session: Session, source: TimelineSource) -> TimelineViewModel(session, source, get()) }
+    viewModel { (session: Session, source: TimelineSource) -> TimelineViewModel(session, source, get(), get()) }
 }
 
 private enum class Feed(@param:StringRes val label: Int, val source: TimelineSource) {

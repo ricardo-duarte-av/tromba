@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_from_server">As in your account settings (%1$s)</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">As the system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_pure_black">Pure black</string>
+    <string name="settings_pure_black_detail">A black background in the dark theme</string>
+    <string name="settings_colours">Colours</string>
+    <string name="settings_colours_wallpaper">From your wallpaper</string>
+    <string name="settings_colours_tromba">Tromba\'s own</string>
+    <string name="settings_author_colours">Colour posts by their author</string>
+    <string name="settings_author_colours_detail">Each post takes its colours from its author\'s picture</string>
+    <string name="settings_text_size">Text size of posts</string>
+    <string name="settings_text_size_value">%1$d%%</string>
+    <string name="settings_text_size_sample">This is how posts will look.</string>
+
+    <string name="settings_section_reading">Reading</string>
+    <string name="settings_media">Sensitive media</string>
+    <string name="settings_media_sensitive">Hide media marked as sensitive</string>
+    <string name="settings_media_show_all">Always show media</string>
+    <string name="settings_media_hide_all">Always hide media</string>
+    <string name="settings_spoilers">Posts with content warnings</string>
+    <string name="settings_spoilers_hide">Collapsed</string>
+    <string name="settings_spoilers_show">Expanded</string>
+    <string name="settings_descriptions">Show image descriptions</string>
+    <string name="settings_descriptions_detail">Below the media, for everyone. Screen readers always read them.</string>
+    <string name="settings_autoplay">Play videos, GIFs and animated pictures</string>
+    <string name="settings_autoplay_always">Always</string>
+    <string name="settings_autoplay_wifi">Only on Wi-Fi</string>
+    <string name="settings_autoplay_never">Never: start videos yourself</string>
+    <string name="settings_links">Open links</string>
+    <string name="settings_links_in_app">In Tromba</string>
+    <string name="settings_links_browser">In your browser app</string>
+    <string name="settings_links_detail">Posts, people and hashtags always open in Tromba</string>
+
+    <string name="settings_section_home">Home timeline</string>
+    <string name="settings_home_boosts">Show boosts</string>
+    <string name="settings_home_replies">Show replies</string>
+    <string name="settings_home_replies_detail">Replies to other people. Threads someone writes to themselves always show.</string>
+
+    <string name="settings_section_gestures">Gestures on posts</string>
+    <string name="settings_double_tap">Double tap</string>
+    <string name="settings_double_tap_detail">With this on, opening a post takes a moment longer</string>
+    <string name="settings_swipe_left">Swipe left</string>
+    <string name="settings_swipe_right">Swipe right</string>
+    <string name="settings_gesture_none">Nothing</string>
+    <string name="settings_gesture_reply">Reply</string>
+    <string name="settings_gesture_quote">Quote</string>
+    <string name="settings_gesture_boost">Boost</string>
+    <string name="settings_gesture_favourite">Favourite</string>
+    <string name="settings_gesture_bookmark">Bookmark</string>
+
+    <string name="settings_section_asking">Ask first</string>
+    <string name="settings_confirm_boosts">Before boosting</string>
+    <string name="settings_confirm_favourites">Before adding to favourites</string>
+    <string name="settings_remind_descriptions">Before posting media without a description</string>
+
+    <string name="settings_section_posting">New posts</string>
+    <string name="settings_section_posting_detail">Kept by the server of @%1$s, so they also apply on the web and in other apps</string>
+    <string name="settings_visibility">Visibility</string>
+    <string name="settings_visibility_public">Everyone</string>
+    <string name="settings_visibility_unlisted">Everyone, but not in public timelines</string>
+    <string name="settings_visibility_followers">Followers only</string>
+    <string name="settings_visibility_direct">Mentioned people only</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_unset">Not chosen</string>
+    <string name="settings_language_detail">Helps people who filter posts by language</string>
+    <string name="settings_posting_failed">The server did not take that change. Try again later.</string>
+
+    <string name="settings_section_app">App</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_detail">Sounds and which kinds alert you, in Android\'s settings</string>
+    <string name="settings_about">About Tromba</string>
+</resources>

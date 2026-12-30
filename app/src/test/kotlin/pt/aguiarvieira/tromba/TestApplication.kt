@@ -346,6 +346,8 @@ internal open class FakeBackend : FediverseBackend {
         filters = filters.filterNot { it.id == id }
     }
 
+    override suspend fun savePostingDefaults(visibility: Visibility, language: String?) = Unit
+
     override suspend fun thread(id: PostId) = PostThread(
         ancestors = emptyList(),
         post = posts.map { it.post }.find { it.id == id } ?: post(id.value, rui, "<p>From another server</p>"),

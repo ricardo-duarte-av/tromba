@@ -56,5 +56,7 @@ public data class PostingRules(
     val maxPollOptions: Int = 4,
     val maxPollOptionLength: Int = 50,
     /** What the reader chose in their account settings. */
-    val defaultVisibility: Visibility = Visibility.Public
+    val defaultVisibility: Visibility = Visibility.Public,
+    /** The language the server assumes for new posts, as an ISO 639 code, if the reader chose one. */
+    val defaultLanguage: String? = null
 )

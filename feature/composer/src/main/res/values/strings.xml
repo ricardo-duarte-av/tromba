@@ -43,4 +43,9 @@
     <string name="drafts_title">Drafts</string>
     <string name="drafts_delete">Delete draft</string>
     <string name="drafts_no_text">No text</string>
+    <string name="describe_question">Post without image descriptions?</string>
+    <string name="describe_explanation">Descriptions let people who cannot see the pictures know what they show.</string>
+    <string name="describe_add">Add descriptions</string>
+    <string name="describe_send_anyway">Post anyway</string>
+    <string name="describe_save_anyway">Save anyway</string>
 </resources>

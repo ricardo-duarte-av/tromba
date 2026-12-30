@@ -77,6 +77,7 @@ dependencies {
     implementation(projects.feature.notifications)
     implementation(projects.feature.post)
     implementation(projects.feature.profile)
+    implementation(projects.feature.settings)
     implementation(projects.feature.timeline)
 
     implementation(libs.androidx.activity.compose)

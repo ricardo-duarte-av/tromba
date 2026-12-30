@@ -1,33 +1,53 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package pt.aguiarvieira.tromba.core.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,9 +55,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
+import pt.aguiarvieira.tromba.core.model.GestureAction
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
@@ -66,6 +91,9 @@ interface PostActions {
     fun edit(post: PostId)
 
     fun mark(post: PostId, mark: PostMark, on: Boolean)
+
+    /** The same as [mark], from a gesture that is easy to make by accident, so it can be undone. */
+    fun markByGesture(post: PostId, mark: PostMark, on: Boolean) = mark(post, mark, on)
 
     fun vote(post: PostId, pollId: String, choices: List<Int>)
 
@@ -109,10 +137,127 @@ fun PostCard(
     }
     if (focused) {
         Surface(modifier.fillMaxWidth(), shape, MaterialTheme.colorScheme.surfaceBright, content = content)
-    } else {
-        Surface({ actions.openPost(post.id) }, modifier.fillMaxWidth(), shape = shape, content = content)
+        return
+    }
+    val display = LocalPostDisplay.current
+    val doubleTap = display.doubleTap.takeIf { it.allowed(post, actions) }
+    val card = @Composable {
+        val colour by animateColorAsState(MaterialTheme.colorScheme.surface, label = "author colours")
+        Swipeable(post, actions, display, shape, modifier) { swipeModifier ->
+            Surface(
+                swipeModifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .combinedClickable(
+                        onClick = { actions.openPost(post.id) },
+                        // Only when asked for: listening for a second tap delays the first.
+                        onDoubleClick = doubleTap?.let { action -> { action.perform(post, actions) } }
+                    ),
+                shape = shape,
+                color = colour,
+                content = content
+            )
+        }
+    }
+    if (!display.authorColours) {
+        card()
+        return
+    }
+    val authorColours = rememberAuthorColours(post.author.avatar(animate = false))
+    // The theme stays in place either way, so that nothing inside starts afresh when the colours arrive.
+    MaterialExpressiveTheme(
+        colorScheme = authorColours ?: MaterialTheme.colorScheme,
+        motionScheme = MaterialTheme.motionScheme,
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography,
+        content = card
+    )
+}
+
+/**
+ * Lets the reader drag a post sideways to act on it. The action shows behind the post, and a tick marks the point
+ * from where letting go does it. Screen readers have the same actions on the toolbar.
+ */
+@Composable
+private fun Swipeable(
+    post: PostUi,
+    actions: PostActions,
+    display: PostDisplay,
+    shape: Shape,
+    modifier: Modifier,
+    content: @Composable (Modifier) -> Unit
+) {
+    val left = display.swipeLeft.takeIf { it.allowed(post, actions) }
+    val right = display.swipeRight.takeIf { it.allowed(post, actions) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var armed by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val threshold = with(density) { SWIPE_THRESHOLD.toPx() }
+    val limit = with(density) { SWIPE_LIMIT.toPx() }
+    val haptics = LocalHapticFeedback.current
+    val draggable = rememberDraggableState { delta ->
+        offset = (offset + delta).coerceIn(if (left != null) -limit else 0f, if (right != null) limit else 0f)
+        val past = abs(offset) >= threshold
+        if (past != armed) {
+            armed = past
+            if (past) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        }
+    }
+    val direction by remember { derivedStateOf { sign(offset) } }
+    Box(modifier) {
+        val shown = if (direction < 0) left else if (direction > 0) right else null
+        if (shown != null) {
+            Surface(Modifier.matchParentSize(), shape = shape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Box(
+                    Modifier.padding(horizontal = 24.dp),
+                    contentAlignment = if (direction < 0) {
+                        AbsoluteAlignment.CenterRight
+                    } else {
+                        AbsoluteAlignment.CenterLeft
+                    }
+                ) {
+                    Icon(
+                        painterResource(shown.icon(post)),
+                        contentDescription = null,
+                        Modifier.graphicsLayer {
+                            val progress = (abs(offset) / threshold).coerceAtMost(1f)
+                            alpha = progress
+                            scaleX = SMALLEST_ICON + (1 - SMALLEST_ICON) * progress
+                            scaleY = scaleX
+                        }
+                    )
+                }
+            }
+        }
+        content(
+            Modifier
+                .absoluteOffset { IntOffset(offset.roundToInt(), 0) }
+                .draggable(
+                    draggable,
+                    Orientation.Horizontal,
+                    enabled = left != null || right != null,
+                    onDragStopped = {
+                        val action = if (offset < 0) left else right
+                        if (armed) action?.perform(post, actions)
+                        armed = false
+                        animate(offset, 0f) { value, _ -> offset = value }
+                    }
+                )
+        )
     }
 }
+
+private fun GestureAction.icon(post: PostUi): Int = when (this) {
+    GestureAction.None, GestureAction.Reply -> TrombaIcons.Reply
+    GestureAction.Quote -> TrombaIcons.Quote
+    GestureAction.Boost -> TrombaIcons.Repeat
+    GestureAction.Favourite -> if (post.favourited) TrombaIcons.Star else TrombaIcons.StarFilled
+    GestureAction.Bookmark -> if (post.bookmarked) TrombaIcons.Bookmark else TrombaIcons.BookmarkFilled
+}
+
+private val SWIPE_THRESHOLD = 96.dp
+private val SWIPE_LIMIT = 160.dp
+private const val SMALLEST_ICON = 0.6f
 
 /** @param compact for a quoted post: smaller author, and no counts. */
 @Composable
@@ -131,11 +276,12 @@ internal fun PostBody(
             return
         }
     }
-    var expanded by rememberSaveable { mutableStateOf(post.contentWarning == null) }
+    val display = LocalPostDisplay.current
+    var expanded by rememberSaveable { mutableStateOf(post.contentWarning == null || display.expandSpoilers) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AuthorRow(post, compact, onAvatarClick = { actions.openProfile(post.author.id) })
+        AuthorRow(post, compact, display.autoplay, onAvatarClick = { actions.openProfile(post.author.id) })
         if (post.contentWarning != null) {
-            RichText(post.contentWarning, style = MaterialTheme.typography.titleMediumEmphasized)
+            RichText(post.contentWarning, style = display.scale(MaterialTheme.typography.titleMediumEmphasized))
             FilledTonalButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.post_hide_content else R.string.post_show_content))
             }
@@ -144,22 +290,25 @@ internal fun PostBody(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!post.body.isEmpty) {
                     if (focused) {
-                        SelectionContainer { RichText(post.body, style = MaterialTheme.typography.bodyLargeEmphasized) }
+                        SelectionContainer {
+                            RichText(post.body, style = display.scale(MaterialTheme.typography.bodyLargeEmphasized))
+                        }
                     } else {
                         RichText(
                             post.body,
-                            style = if (compact) {
-                                MaterialTheme.typography.bodyMedium
-                            } else {
-                                MaterialTheme.typography.bodyLarge
-                            }
+                            style = display.scale(
+                                if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
+                            )
                         )
                     }
                 }
                 if (post.media.isNotEmpty()) {
-                    MediaGrid(post.media, post.mediaHidden, rowKey, { index, key ->
+                    val hidden = display.hidesMedia(post)
+                    MediaGrid(post.media, hidden, rowKey, { index, key ->
                         actions.openMedia(post.id, index, key)
-                    })
+                    }, sensitive = post.mediaHidden)
+                    // A description would give away what a covered picture shows.
+                    if (display.showDescriptions && !hidden) MediaDescriptions(post.media)
                 }
                 post.poll?.let { poll ->
                     // A quoted poll is only a preview. Voting happens on the post itself.
@@ -215,7 +364,7 @@ private fun BoostedBy(name: RichText) {
 }
 
 @Composable
-private fun AuthorRow(post: PostUi, compact: Boolean, onAvatarClick: () -> Unit) {
+private fun AuthorRow(post: PostUi, compact: Boolean, animate: Boolean, onAvatarClick: () -> Unit) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth(),
@@ -224,11 +373,11 @@ private fun AuthorRow(post: PostUi, compact: Boolean, onAvatarClick: () -> Unit)
     ) {
         if (compact) {
             // Too small to be a target of its own, so a tap opens the quoted post like anywhere else on it.
-            Avatar(post.author.avatarUrl, 32.dp)
+            Avatar(post.author.avatar(animate), 32.dp)
         } else {
             val description = stringResource(R.string.author_open_profile, post.author.name.text.text)
             Avatar(
-                post.author.avatarUrl,
+                post.author.avatar(animate),
                 48.dp,
                 Modifier
                     .clip(MaterialTheme.shapes.full)

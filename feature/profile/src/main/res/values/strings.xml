@@ -30,7 +30,7 @@
     <string name="accounts_sign_out_explanation">Tromba removes this account and its cached posts from this device.</string>
     <string name="accounts_cancel">Cancel</string>
     <string name="profile_lists">Add to lists</string>
-    <string name="profile_about">About Tromba</string>
+    <string name="profile_settings">Settings</string>
     <string name="accounts_news">Accounts, with new notifications in another one</string>
     <string name="accounts_sign_out_of">Sign out of @%1$s</string>
     <plurals name="accounts_unread">

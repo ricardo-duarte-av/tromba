@@ -22,4 +22,18 @@
         <item quantity="one">%1$d new notification</item>
         <item quantity="other">%1$d new notifications</item>
     </plurals>
+    <string name="message_undo">Undo</string>
+    <string name="message_boosted">Boosted</string>
+    <string name="message_unboosted">Boost removed</string>
+    <string name="message_favourited">Added to favourites</string>
+    <string name="message_unfavourited">Removed from favourites</string>
+    <string name="message_bookmarked">Bookmarked</string>
+    <string name="message_unbookmarked">Bookmark removed</string>
+    <string name="confirm_boost">Boost this post?</string>
+    <string name="confirm_boost_yes">Boost</string>
+    <string name="confirm_favourite">Add this post to your favourites?</string>
+    <string name="confirm_favourite_yes">Favourite</string>
+    <string name="confirm_bookmark">Bookmark this post?</string>
+    <string name="confirm_bookmark_yes">Bookmark</string>
+    <string name="confirm_cancel">Cancel</string>
 </resources>

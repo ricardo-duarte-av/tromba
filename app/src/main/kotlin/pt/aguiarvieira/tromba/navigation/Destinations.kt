@@ -68,6 +68,9 @@ sealed interface Destination : NavKey {
     data class Filter(val id: String?) : Destination
 
     @Serializable
+    data object Settings : Destination
+
+    @Serializable
     data object About : Destination
 
     @Serializable

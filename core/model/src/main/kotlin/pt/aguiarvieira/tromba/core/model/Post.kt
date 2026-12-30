@@ -24,6 +24,8 @@ public data class Post(
     val sensitive: Boolean = false,
     val visibility: Visibility = Visibility.Public,
     val replyToId: PostId? = null,
+    /** Whose post [replyToId] is. */
+    val replyToAuthorId: ProfileId? = null,
     val emojis: List<CustomEmoji> = emptyList(),
     val mentions: List<Mention> = emptyList(),
     val attachments: List<Attachment> = emptyList(),
@@ -66,6 +68,8 @@ public data class Author(
     val displayName: String,
     val avatarUrl: String?,
     val emojis: List<CustomEmoji> = emptyList(),
+    /** A still version of [avatarUrl], when that one is animated. */
+    val avatarStaticUrl: String? = null,
     val bot: Boolean = false,
     val locked: Boolean = false
 )

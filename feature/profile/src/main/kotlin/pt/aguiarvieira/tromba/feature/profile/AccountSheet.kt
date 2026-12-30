@@ -58,9 +58,9 @@ fun AccountButton(active: Account, onClick: () -> Unit) {
     }
 }
 
-/** Every account of the reader, to switch between, add to or sign out of. */
+/** Every account of the reader, to switch between, add to or sign out of, and the way to the settings. */
 @Composable
-fun AccountSheet(active: Account, onAdd: () -> Unit, onDismiss: () -> Unit) {
+fun AccountSheet(active: Account, onAdd: () -> Unit, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     val viewModel = koinViewModel<AccountsViewModel>()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     var signingOut by remember { mutableStateOf<Account?>(null) }
@@ -119,6 +119,14 @@ fun AccountSheet(active: Account, onAdd: () -> Unit, onDismiss: () -> Unit) {
                 leadingContent = { Icon(painterResource(TrombaIcons.Add), contentDescription = null) }
             ) {
                 Text(stringResource(R.string.accounts_add))
+            }
+            SegmentedListItem(
+                onClick = onOpenSettings,
+                modifier = Modifier.padding(top = 16.dp),
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                leadingContent = { Icon(painterResource(TrombaIcons.Settings), contentDescription = null) }
+            ) {
+                Text(stringResource(R.string.profile_settings))
             }
         }
     }

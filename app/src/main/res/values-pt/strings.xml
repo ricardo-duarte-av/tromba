@@ -22,4 +22,18 @@
         <item quantity="many">%1$d notificações novas</item>
         <item quantity="other">%1$d notificações novas</item>
     </plurals>
+    <string name="message_undo">Anular</string>
+    <string name="message_boosted">Partilhada</string>
+    <string name="message_unboosted">Partilha removida</string>
+    <string name="message_favourited">Adicionada aos favoritos</string>
+    <string name="message_unfavourited">Removida dos favoritos</string>
+    <string name="message_bookmarked">Guardada nos marcadores</string>
+    <string name="message_unbookmarked">Removida dos marcadores</string>
+    <string name="confirm_boost">Partilhar esta publicação?</string>
+    <string name="confirm_boost_yes">Partilhar</string>
+    <string name="confirm_favourite">Adicionar esta publicação aos favoritos?</string>
+    <string name="confirm_favourite_yes">Favorito</string>
+    <string name="confirm_bookmark">Guardar esta publicação nos marcadores?</string>
+    <string name="confirm_bookmark_yes">Guardar</string>
+    <string name="confirm_cancel">Cancelar</string>
 </resources>

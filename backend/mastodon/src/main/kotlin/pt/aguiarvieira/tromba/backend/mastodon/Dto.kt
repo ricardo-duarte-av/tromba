@@ -23,6 +23,7 @@ internal data class StatusDto(
     val sensitive: Boolean = false,
     val visibility: String? = null,
     @SerialName("in_reply_to_id") val inReplyToId: String? = null,
+    @SerialName("in_reply_to_account_id") val inReplyToAccountId: String? = null,
     val reblog: StatusDto? = null,
     val emojis: List<EmojiDto> = emptyList(),
     val mentions: List<MentionDto> = emptyList(),
@@ -88,6 +89,7 @@ internal data class AccountDto(
     @SerialName("display_name") val displayName: String? = null,
     val url: String? = null,
     val avatar: String? = null,
+    @SerialName("avatar_static") val avatarStatic: String? = null,
     val header: String? = null,
     val note: String? = null,
     val emojis: List<EmojiDto> = emptyList(),
@@ -192,7 +194,19 @@ internal data class EditStatusDto(
 }
 
 @Serializable
-internal data class PreferencesDto(@SerialName("posting:default:visibility") val visibility: String? = null)
+internal data class PreferencesDto(
+    @SerialName("posting:default:visibility") val visibility: String? = null,
+    @SerialName("posting:default:language") val language: String? = null,
+    @SerialName("reading:expand:media") val expandMedia: String? = null,
+    @SerialName("reading:expand:spoilers") val expandSpoilers: Boolean = false
+)
+
+/** Leaves out what is null, so that the server keeps it. */
+@Serializable
+internal data class CredentialsUpdateDto(val source: SourceDto) {
+    @Serializable
+    data class SourceDto(val privacy: String, val language: String? = null)
+}
 
 @Serializable
 internal data class VoteDto(val choices: List<Int>)

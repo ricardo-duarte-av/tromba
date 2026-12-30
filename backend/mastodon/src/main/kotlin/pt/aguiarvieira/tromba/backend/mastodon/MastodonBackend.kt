@@ -60,6 +60,7 @@ import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.TimelineSource.ProfilePosts.Filter as PostFilter
+import pt.aguiarvieira.tromba.core.model.Visibility
 
 /** Creates backends that share one HTTP engine. */
 public class MastodonBackendFactory(httpClient: HttpClient) : BackendFactory {
@@ -79,13 +80,15 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             olderInstance()
         }
         val feeds = instance.configuration.timelinesAccess.liveFeeds
+        val preferences = preferences()
         return Capabilities(
             localTimeline = feeds.local != DISABLED,
             federatedTimeline = feeds.remote != DISABLED,
             filters = hasFilters(),
             blurFilters = instance.apiVersions.mastodon >= BLUR_FILTERS_VERSION,
             pushKey = pushKey(instance),
-            posting = mapping.postingRules(instance.configuration, defaultVisibility())
+            posting = mapping.postingRules(instance.configuration, preferences),
+            reading = mapping.readingDefaults(preferences)
         )
     }
 
@@ -116,11 +119,11 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
         }
     }
 
-    private suspend fun defaultVisibility(): String? = try {
-        get<PreferencesDto>("api/v1/preferences").visibility
+    private suspend fun preferences(): PreferencesDto = try {
+        get<PreferencesDto>("api/v1/preferences")
     } catch (_: BackendException) {
         // Not every server has preferences, and posting works without them.
-        null
+        PreferencesDto()
     }
 
     override suspend fun ownProfile(): Profile = mapping.profile(get("api/v1/accounts/verify_credentials"))
@@ -469,6 +472,16 @@ internal class MastodonBackend(private val client: HttpClient, private val crede
             method = HttpMethod.Delete
             serverUrl(credentials.host, "api/v2/filters/$id")
             bearerAuth(credentials.accessToken)
+        }
+    }
+
+    override suspend fun savePostingDefaults(visibility: Visibility, language: String?) {
+        val body = CredentialsUpdateDto(CredentialsUpdateDto.SourceDto(mapping.visibilityName(visibility), language))
+        client.fetch<String> {
+            method = HttpMethod.Patch
+            serverUrl(credentials.host, "api/v1/accounts/update_credentials")
+            bearerAuth(credentials.accessToken)
+            jsonBody(body)
         }
     }
 

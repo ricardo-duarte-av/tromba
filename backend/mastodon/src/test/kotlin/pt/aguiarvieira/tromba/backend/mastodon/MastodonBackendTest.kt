@@ -43,6 +43,7 @@ import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Reaction
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
+import pt.aguiarvieira.tromba.core.model.SensitiveMedia
 import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.TimelineSource
 import pt.aguiarvieira.tromba.core.model.UploadedMedia
@@ -386,6 +387,34 @@ class MastodonBackendTest {
             listOf(FilterMatch("Sports", FilterAction.Hide, setOf(FilterContext.Home, FilterContext.Profile))),
             posts[2].filters
         )
+    }
+
+    @Test
+    fun `reads how the account says to show posts and what new ones get`() = runTest {
+        val capabilities = backend {
+            if ("preferences" in it.url.encodedPath) {
+                json(
+                    """
+                    {"posting:default:language":"pt","reading:expand:media":"show_all","reading:expand:spoilers":true}
+                    """.trimIndent()
+                )
+            } else {
+                json("{}")
+            }
+        }.capabilities()
+        assertEquals("pt", capabilities.posting.defaultLanguage)
+        assertEquals(SensitiveMedia.ShowAll, capabilities.reading.media)
+        assertTrue(capabilities.reading.expandSpoilers)
+    }
+
+    @Test
+    fun `saves what new posts get, leaving out what stays`() = runTest {
+        val backend = backend { json("{}") }
+        backend.savePostingDefaults(Visibility.Followers, language = null)
+        val request = requests.last()
+        assertEquals("PATCH /api/v1/accounts/update_credentials", "${request.method.value} ${request.url.encodedPath}")
+        val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+        assertEquals("""{"source":{"privacy":"private"}}""", body)
     }
 
     @Test

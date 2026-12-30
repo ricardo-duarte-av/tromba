@@ -37,6 +37,7 @@ import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.Visibility
 
 internal fun author(name: String) = Author(ProfileId(name), "$name@home.test", name, avatarUrl = null)
 
@@ -181,6 +182,8 @@ internal class FakeBackend(private val name: String) : FediverseBackend {
     override suspend fun saveFilter(filter: Filter, previous: Filter?) = error("not used")
 
     override suspend fun deleteFilter(id: String) = error("not used")
+
+    override suspend fun savePostingDefaults(visibility: Visibility, language: String?) = error("not used")
 }
 
 internal object FakeSecretBox : SecretBox {

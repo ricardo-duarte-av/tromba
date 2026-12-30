@@ -30,7 +30,7 @@
     <string name="accounts_sign_out_explanation">O Tromba remove deste dispositivo esta conta e as publicações guardadas.</string>
     <string name="accounts_cancel">Cancelar</string>
     <string name="profile_lists">Adicionar a listas</string>
-    <string name="profile_about">Acerca do Tromba</string>
+    <string name="profile_settings">Definições</string>
     <string name="accounts_news">Contas, com notificações novas noutra</string>
     <string name="accounts_sign_out_of">Terminar a sessão de @%1$s</string>
     <plurals name="accounts_unread">

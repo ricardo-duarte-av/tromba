@@ -39,6 +39,7 @@ import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.PostCard
 import pt.aguiarvieira.tromba.core.ui.RichText
 import pt.aguiarvieira.tromba.core.ui.relative
+import pt.aguiarvieira.tromba.core.ui.shownAvatar
 
 /** Whether the post itself is the news, rather than something that happened to it. */
 internal val NotificationKind.showsWholePost: Boolean
@@ -116,7 +117,7 @@ private fun People(people: List<AuthorUi>, actions: PostActions) {
         people.forEach { person ->
             val description = stringResource(R.string.notification_open_profile, person.name.text.text)
             Avatar(
-                person.avatarUrl,
+                person.shownAvatar(),
                 48.dp,
                 Modifier
                     .clip(MaterialTheme.shapes.full)

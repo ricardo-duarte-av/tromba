@@ -7,12 +7,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.tromba.backend.api.BackendException
@@ -20,6 +22,7 @@ import pt.aguiarvieira.tromba.core.data.ReadPosition
 import pt.aguiarvieira.tromba.core.data.Timeline
 import pt.aguiarvieira.tromba.core.data.TimelineEntry
 import pt.aguiarvieira.tromba.core.model.FilterAction
+import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.toUi
 import pt.aguiarvieira.tromba.core.ui.userMessage
@@ -47,11 +50,16 @@ data class FeedState(
     @param:StringRes val error: Int? = null
 )
 
-/** Runs one timeline for a view model: loading, errors, and conversion into rows that are ready to draw. */
+/**
+ * Runs one timeline for a view model: loading, errors, and conversion into rows that are ready to draw.
+ *
+ * @param leftOut which items the reader chose not to see here. They stay in the timeline, so changing it takes no load.
+ */
 class FeedController(
     private val timeline: Timeline,
     private val scope: CoroutineScope,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val leftOut: Flow<(TimelineItem) -> Boolean> = flowOf { _: TimelineItem -> false }
 ) {
     private val mutableState = MutableStateFlow(FeedState(refreshing = true))
     val state: StateFlow<FeedState> = mutableState.asStateFlow()
@@ -109,7 +117,7 @@ class FeedController(
 
     private suspend fun showEntries(position: ReadPosition?) {
         var first = true
-        timeline.entries.filterNotNull().map(::toRows).flowOn(dispatcher).collect { rows ->
+        combine(timeline.entries.filterNotNull(), leftOut, ::toRows).flowOn(dispatcher).collect { rows ->
             mutableState.update {
                 if (!first) return@update it.copy(rows = rows)
                 val index = rows.indexOfFirst { row -> row.key == position?.entryKey }
@@ -123,11 +131,11 @@ class FeedController(
         }
     }
 
-    private fun toRows(entries: List<TimelineEntry>): List<FeedRow> {
+    private fun toRows(entries: List<TimelineEntry>, leftOut: (TimelineItem) -> Boolean): List<FeedRow> {
         // Most entries survive a refresh. Converting only new ones keeps refreshing cheap, however long the list is.
         val previous = converted
         val current = HashMap<TimelineEntry, PostUi>(entries.size)
-        val visible = entries.filterNot { it is TimelineEntry.Item && it.isHidden }
+        val visible = entries.filterNot { it is TimelineEntry.Item && (it.isHidden || leftOut(it.item)) }
         val rows = visible.mapIndexed { index, entry ->
             when (entry) {
                 is TimelineEntry.Gap -> FeedRow.Gap(entry, last = index == visible.lastIndex)

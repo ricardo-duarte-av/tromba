@@ -34,7 +34,10 @@ data class PostUi(
     val contentWarning: RichText?,
     val body: RichText,
     val media: List<MediaUi>,
+    /** Covered by default: sensitive, or blurred by a filter. */
     val mediaHidden: Boolean,
+    /** Covered by a filter, which no setting uncovers. */
+    val mediaBlurred: Boolean,
     val poll: PollUi?,
     val card: CardUi?,
     val quote: QuoteUi?,
@@ -68,8 +71,13 @@ data class AuthorUi(
     val handle: String,
     val avatarUrl: String?,
     val bot: Boolean,
-    val locked: Boolean
-)
+    val locked: Boolean,
+    /** A still version of [avatarUrl], or null when that one never moves. */
+    val avatarStaticUrl: String? = null
+) {
+    /** @param animate whether an animated picture may move. */
+    fun avatar(animate: Boolean): String? = if (animate) avatarUrl else avatarStaticUrl ?: avatarUrl
+}
 
 /** @property emoji the emoji itself, or the name of a custom one, which [imageUrl] shows. */
 @Immutable
@@ -145,6 +153,7 @@ fun Post.toUi(
         body = htmlRichText(contentHtml, emojis, mentions, hideQuoteLink = quote != null),
         media = attachments.map { it.toUi() },
         mediaHidden = sensitive || filters.any { it.action == FilterAction.Blur },
+        mediaBlurred = filters.any { it.action == FilterAction.Blur },
         poll = poll?.toUi(this),
         // A card would only repeat what the media or the quote already shows.
         card = card?.takeIf { attachments.isEmpty() && quote == null }?.toUi(),
@@ -184,7 +193,7 @@ fun Post.toUi(
 private val Poll.canBeKept: Boolean
     get() = !expired && expiresAt.let { it != null && it - Clock.System.now() > MIN_POLL_TIME }
 
-fun Author.toUi() = AuthorUi(id, plainRichText(displayName, emojis), handle, avatarUrl, bot, locked)
+fun Author.toUi() = AuthorUi(id, plainRichText(displayName, emojis), handle, avatarUrl, bot, locked, avatarStaticUrl)
 
 private fun Attachment.toUi() = MediaUi(
     id = id,

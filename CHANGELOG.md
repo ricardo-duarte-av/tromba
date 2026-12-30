@@ -5,6 +5,19 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- A Settings screen, from the menu on your profile or from your picture at the top of Home. "About Tromba" moved there
+- Choose a light, dark or system theme, pure black for the dark theme, and colours from your wallpaper or Tromba's own
+- Posts can take their colours from their author's profile picture
+- Make the text of posts larger or smaller
+- Sensitive media and content warnings follow your account settings on the server, or your own choice in Tromba: hide only sensitive media, always show it or always hide it, and keep content warnings collapsed or expanded
+- Show image descriptions below the pictures
+- Play videos, GIFs and animated profile pictures always, only on Wi-Fi, or never
+- Open links in Tromba or in your browser app
+- Hide boosts, or replies to other people, on your Home timeline
+- Swipe a post left or right, or double-tap it, to reply, quote, boost, favourite or bookmark. Swiping left replies and swiping right quotes until you change it. Boosts and favourites made this way can be undone from the message that follows
+- Tromba can ask before you boost or favourite. It reminds you to describe your pictures before you post them, which you can turn off
+- Change the default visibility and language of new posts. Your server keeps them, so they also apply on the web
+
 ## 0.5.3
 
 - Links to hashtags on mastodon.aguiarvieira.pt, and hashtag pages you share to Tromba, open the hashtag in the app

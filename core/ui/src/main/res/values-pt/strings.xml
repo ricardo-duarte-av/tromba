@@ -56,4 +56,6 @@
     <string name="error_rejected">O servidor não permitiu isto.</string>
     <string name="error_rate_limited">Demasiados pedidos. Espera um momento e tenta novamente.</string>
     <string name="error_unexpected">O servidor deu uma resposta que o Tromba não consegue usar. Tenta mais tarde.</string>
+    <string name="media_show_any">Mostrar multimédia</string>
+    <string name="media_description_shown">Descrição: %1$s</string>
 </resources>

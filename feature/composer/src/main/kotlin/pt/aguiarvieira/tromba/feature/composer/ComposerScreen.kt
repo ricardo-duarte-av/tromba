@@ -76,10 +76,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import java.util.UUID
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pt.aguiarvieira.tromba.core.data.Account
 import pt.aguiarvieira.tromba.core.data.Session
+import pt.aguiarvieira.tromba.core.data.SettingsRepository
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.Visibility
 import pt.aguiarvieira.tromba.core.model.WritingTask
@@ -88,6 +90,7 @@ import pt.aguiarvieira.tromba.core.ui.ErrorPane
 import pt.aguiarvieira.tromba.core.ui.LoadingPane
 import pt.aguiarvieira.tromba.core.ui.PostUi
 import pt.aguiarvieira.tromba.core.ui.RichText
+import pt.aguiarvieira.tromba.core.ui.shownAvatar
 
 /**
  * @param sessions every account the reader can post as.
@@ -181,6 +184,12 @@ private fun Editor(
         !(editing && viewModel.isBlank(state))
 
     var leaving by rememberSaveable { mutableStateOf(false) }
+    var undescribed by rememberSaveable { mutableStateOf(false) }
+    val settings = koinInject<SettingsRepository>()
+    val send = {
+        val reminds = settings.settings.value.remindDescriptions
+        if (reminds && state.media.any { it.description.text.isBlank() }) undescribed = true else viewModel.send()
+    }
     val close = { if (changed && !state.sending) leaving = true else onClose() }
     BackHandler(enabled = changed && !state.sending && !state.sent) { leaving = true }
     val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(rules.maxMedia.coerceAtLeast(2))) {
@@ -195,7 +204,7 @@ private fun Editor(
                 actions = {
                     if (state.task == WritingTask.New) DraftsButton(viewModel, onOpenDraft)
                     Button(
-                        onClick = viewModel::send,
+                        onClick = send,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.padding(horizontal = 8.dp),
                         enabled = ready
@@ -271,6 +280,27 @@ private fun Editor(
                 if (!isReply) state.target?.let { Target(it) }
             }
         }
+    }
+    if (undescribed) {
+        AlertDialog(
+            onDismissRequest = { undescribed = false },
+            title = { Text(stringResource(R.string.describe_question)) },
+            text = { Text(stringResource(R.string.describe_explanation)) },
+            confirmButton = {
+                TextButton(onClick = { undescribed = false }) { Text(stringResource(R.string.describe_add)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        undescribed = false
+                        viewModel.send()
+                    }
+                ) {
+                    val label = if (editing) R.string.describe_save_anyway else R.string.describe_send_anyway
+                    Text(stringResource(label))
+                }
+            }
+        )
     }
     if (leaving) {
         AlertDialog(
@@ -374,7 +404,7 @@ private fun AuthorPicker(author: Account, sessions: List<Session>, enabled: Bool
 private fun Target(post: PostUi) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(post.author.avatarUrl, 32.dp)
+            Avatar(post.author.shownAvatar(), 32.dp)
             Column {
                 RichText(post.author.name, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1)
                 RichText(

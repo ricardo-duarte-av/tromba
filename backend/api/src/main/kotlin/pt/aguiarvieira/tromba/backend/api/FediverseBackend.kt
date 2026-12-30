@@ -20,6 +20,7 @@ import pt.aguiarvieira.tromba.core.model.PostThread
 import pt.aguiarvieira.tromba.core.model.PostingRules
 import pt.aguiarvieira.tromba.core.model.Profile
 import pt.aguiarvieira.tromba.core.model.ProfileId
+import pt.aguiarvieira.tromba.core.model.ReadingDefaults
 import pt.aguiarvieira.tromba.core.model.Relationship
 import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.Report
@@ -30,6 +31,7 @@ import pt.aguiarvieira.tromba.core.model.ServerHost
 import pt.aguiarvieira.tromba.core.model.ServerRule
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.TimelineSource
+import pt.aguiarvieira.tromba.core.model.Visibility
 
 /** One signed-in account on one server. Every call throws [BackendException] and nothing else, besides cancellation. */
 public interface FediverseBackend {
@@ -135,6 +137,14 @@ public interface FediverseBackend {
     public suspend fun saveFilter(filter: Filter, previous: Filter?)
 
     public suspend fun deleteFilter(id: String)
+
+    /**
+     * Changes what new posts get when they do not say, in the reader's account settings. Read them back from
+     * [Capabilities.posting].
+     *
+     * @param language an ISO 639 code, or null to leave it as it is.
+     */
+    public suspend fun savePostingDefaults(visibility: Visibility, language: String?)
 }
 
 /** What the server can do. UI must ask this instead of looking at server software or version. */
@@ -148,7 +158,9 @@ public data class Capabilities(
     val blurFilters: Boolean = false,
     /** The key the server signs its pushes with (VAPID), when it says. */
     val pushKey: String? = null,
-    val posting: PostingRules = PostingRules()
+    val posting: PostingRules = PostingRules(),
+    /** How the reader's account says to show posts. */
+    val reading: ReadingDefaults = ReadingDefaults()
 )
 
 /** Where a server sends Web Push messages. The keys are URL-safe Base64. */

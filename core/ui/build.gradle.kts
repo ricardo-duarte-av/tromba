@@ -13,6 +13,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(libs.coil.compose)
     implementation(libs.jsoup)
+    implementation(libs.materialColorUtilities)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

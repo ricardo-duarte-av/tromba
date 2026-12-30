@@ -43,4 +43,9 @@
     <string name="drafts_title">Rascunhos</string>
     <string name="drafts_delete">Eliminar rascunho</string>
     <string name="drafts_no_text">Sem texto</string>
+    <string name="describe_question">Publicar sem descrições das imagens?</string>
+    <string name="describe_explanation">As descrições dizem a quem não consegue ver as imagens o que elas mostram.</string>
+    <string name="describe_add">Adicionar descrições</string>
+    <string name="describe_send_anyway">Publicar assim</string>
+    <string name="describe_save_anyway">Guardar assim</string>
 </resources>

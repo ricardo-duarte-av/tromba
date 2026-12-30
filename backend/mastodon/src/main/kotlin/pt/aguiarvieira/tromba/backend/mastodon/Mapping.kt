@@ -33,7 +33,9 @@ import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.Quote
 import pt.aguiarvieira.tromba.core.model.QuotePermission
 import pt.aguiarvieira.tromba.core.model.Reaction
+import pt.aguiarvieira.tromba.core.model.ReadingDefaults
 import pt.aguiarvieira.tromba.core.model.Relationship
+import pt.aguiarvieira.tromba.core.model.SensitiveMedia
 import pt.aguiarvieira.tromba.core.model.TimelineItem
 import pt.aguiarvieira.tromba.core.model.Visibility
 
@@ -60,6 +62,7 @@ internal class Mapping(private val handleDomain: String) {
         sensitive = dto.sensitive,
         visibility = visibility(dto.visibility),
         replyToId = dto.inReplyToId?.let(::PostId),
+        replyToAuthorId = dto.inReplyToAccountId?.let(::ProfileId),
         emojis = dto.emojis.map(::emoji),
         mentions = dto.mentions.map { Mention(ProfileId(it.id), handle(it.acct), it.url) },
         attachments = dto.mediaAttachments.mapNotNull(::attachment),
@@ -193,6 +196,7 @@ internal class Mapping(private val handleDomain: String) {
         displayName = dto.displayName?.takeIf { it.isNotBlank() } ?: dto.username.ifEmpty { dto.acct },
         avatarUrl = webUrl(dto.avatar),
         emojis = dto.emojis.map(::emoji),
+        avatarStaticUrl = webUrl(dto.avatarStatic)?.takeIf { it != webUrl(dto.avatar) },
         bot = dto.bot,
         locked = dto.locked
     )
@@ -209,7 +213,16 @@ internal class Mapping(private val handleDomain: String) {
         following = dto.followingCount
     )
 
-    fun postingRules(configuration: InstanceDto.ConfigurationDto, defaultVisibility: String?): PostingRules {
+    fun readingDefaults(preferences: PreferencesDto) = ReadingDefaults(
+        media = when (preferences.expandMedia) {
+            "show_all" -> SensitiveMedia.ShowAll
+            "hide_all" -> SensitiveMedia.HideAll
+            else -> SensitiveMedia.HideSensitive
+        },
+        expandSpoilers = preferences.expandSpoilers
+    )
+
+    fun postingRules(configuration: InstanceDto.ConfigurationDto, preferences: PreferencesDto): PostingRules {
         val defaults = PostingRules()
         return PostingRules(
             maxCharacters = configuration.statuses.maxCharacters ?: defaults.maxCharacters,
@@ -218,8 +231,16 @@ internal class Mapping(private val handleDomain: String) {
             maxDescription = configuration.media.maxDescription ?: defaults.maxDescription,
             maxPollOptions = configuration.polls.maxOptions ?: defaults.maxPollOptions,
             maxPollOptionLength = configuration.polls.maxOptionLength ?: defaults.maxPollOptionLength,
-            defaultVisibility = defaultVisibility?.let(::visibility) ?: defaults.defaultVisibility
+            defaultVisibility = preferences.visibility?.let(::visibility) ?: defaults.defaultVisibility,
+            defaultLanguage = preferences.language?.takeIf { it.isNotBlank() }
         )
+    }
+
+    fun visibilityName(visibility: Visibility) = when (visibility) {
+        Visibility.Public -> "public"
+        Visibility.Unlisted -> "unlisted"
+        Visibility.Followers -> "private"
+        Visibility.Direct -> "direct"
     }
 
     fun newPost(post: NewPost) = NewStatusDto(
@@ -227,12 +248,7 @@ internal class Mapping(private val handleDomain: String) {
         inReplyToId = post.replyTo?.value,
         quotedStatusId = post.quote?.value,
         spoilerText = post.contentWarning.ifEmpty { null },
-        visibility = when (post.visibility) {
-            Visibility.Public -> "public"
-            Visibility.Unlisted -> "unlisted"
-            Visibility.Followers -> "private"
-            Visibility.Direct -> "direct"
-        },
+        visibility = visibilityName(post.visibility),
         sensitive = post.sensitive || post.contentWarning.isNotEmpty(),
         mediaIds = post.media.map { it.id },
         poll = post.poll?.let(::newPoll)

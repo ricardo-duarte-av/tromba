@@ -2,20 +2,27 @@
 
 package pt.aguiarvieira.tromba.ui
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.FadeThroughNavigationTransitions
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -68,7 +75,9 @@ import pt.aguiarvieira.tromba.core.data.Interactions
 import pt.aguiarvieira.tromba.core.data.NotificationRepository
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.data.SessionState
+import pt.aguiarvieira.tromba.core.data.SettingsRepository
 import pt.aguiarvieira.tromba.core.data.TimelineRepository
+import pt.aguiarvieira.tromba.core.model.Autoplay
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.PostMark
 import pt.aguiarvieira.tromba.core.model.ProfileId
@@ -76,10 +85,12 @@ import pt.aguiarvieira.tromba.core.model.RelationshipChange
 import pt.aguiarvieira.tromba.core.model.WritingTask
 import pt.aguiarvieira.tromba.core.model.hashtagFromAddress
 import pt.aguiarvieira.tromba.core.ui.AuthorUi
+import pt.aguiarvieira.tromba.core.ui.LocalPostDisplay
 import pt.aguiarvieira.tromba.core.ui.LocalSharedMediaScope
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.ProvideNow
 import pt.aguiarvieira.tromba.core.ui.SharedMediaScope
+import pt.aguiarvieira.tromba.core.ui.display
 import pt.aguiarvieira.tromba.core.ui.userMessage
 import pt.aguiarvieira.tromba.feature.about.AboutScreen
 import pt.aguiarvieira.tromba.feature.about.LicencesScreen
@@ -106,6 +117,7 @@ import pt.aguiarvieira.tromba.feature.post.ThreadScreen
 import pt.aguiarvieira.tromba.feature.profile.AccountButton
 import pt.aguiarvieira.tromba.feature.profile.AccountSheet
 import pt.aguiarvieira.tromba.feature.profile.ProfileScreen
+import pt.aguiarvieira.tromba.feature.settings.SettingsScreen
 import pt.aguiarvieira.tromba.feature.timeline.TimelineScreen
 import pt.aguiarvieira.tromba.navigation.Destination
 import pt.aguiarvieira.tromba.navigation.Navigator
@@ -200,8 +212,14 @@ private fun SignedIn(
     LaunchedEffect(fullScreen) { if (fullScreen) suite.hide() else suite.show() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val uriHandler = remember(context, scope, session, navigator) {
-        PostUriHandler(context, scope, session, navigator)
+    val settings = koinInject<SettingsRepository>()
+    val chosen by settings.settings.collectAsStateWithLifecycle()
+    // Only listens to the network when it matters.
+    val unmetered = if (chosen.autoplay == Autoplay.UnmeteredOnly) rememberUnmetered() else false
+    val reading = session.account.capabilities.reading
+    val display = remember(chosen, reading, unmetered) { chosen.display(reading, unmetered) }
+    val uriHandler = remember(context, scope, session, navigator, chosen.links) {
+        PostUriHandler(context, scope, session, navigator, chosen.links)
     }
     LaunchedEffect(opened, uriHandler) {
         if (opened == null) return@LaunchedEffect
@@ -220,6 +238,21 @@ private fun SignedIn(
     sessions.value.forEach {
         key(it.account.key) { InteractionMessages(timelines.interactions(it), snackbars) }
     }
+    val resources = LocalResources.current
+    val offerUndo = remember(interactions, snackbars, resources, scope) {
+        { post: PostId, mark: PostMark, on: Boolean ->
+            snackbars.currentSnackbarData?.dismiss()
+            scope.launch {
+                val result = snackbars.showSnackbar(
+                    resources.getString(mark.doneMessage(on)),
+                    actionLabel = resources.getString(R.string.message_undo),
+                    duration = SnackbarDuration.Short
+                )
+                if (result == SnackbarResult.ActionPerformed) interactions.mark(post, mark, !on)
+            }
+            Unit
+        }
+    }
     var showAccounts by rememberSaveable { mutableStateOf(false) }
     if (showAccounts) {
         AccountSheet(
@@ -227,6 +260,10 @@ private fun SignedIn(
             onAdd = {
                 showAccounts = false
                 navigator.open(Destination.AddAccount)
+            },
+            onOpenSettings = {
+                showAccounts = false
+                navigator.open(Destination.Settings)
             },
             onDismiss = { showAccounts = false }
         )
@@ -252,10 +289,10 @@ private fun SignedIn(
             }
         }
     ) {
-        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+        CompositionLocalProvider(LocalUriHandler provides uriHandler, LocalPostDisplay provides display) {
             Box {
                 SharedTransitionLayout {
-                    Screens(session, sessions, interactions, login, navigator, this, onOpenAccounts = {
+                    Screens(session, sessions, interactions, login, navigator, this, offerUndo, onOpenAccounts = {
                         showAccounts = true
                     })
                 }
@@ -301,12 +338,22 @@ private fun Screens(
     login: LoginViewModel,
     navigator: Navigator,
     transitionScope: SharedTransitionScope,
+    offerUndo: (PostId, PostMark, Boolean) -> Unit,
     onOpenAccounts: () -> Unit
 ) {
     val density = LocalDensity.current
     val scrim = HorizontalSharedAxisNavigationTransitions.scrimColor
     NavDisplay(
-        entries = rememberEntries(session, sessions, interactions, login, navigator, transitionScope, onOpenAccounts),
+        entries = rememberEntries(
+            session,
+            sessions,
+            interactions,
+            login,
+            navigator,
+            transitionScope,
+            offerUndo,
+            onOpenAccounts
+        ),
         sceneStrategies = listOf(rememberListDetailSceneStrategy()),
         transitionSpec = { HorizontalSharedAxisNavigationTransitions.forwardTransform() },
         popTransitionSpec = { HorizontalSharedAxisNavigationTransitions.backwardTransform() },
@@ -326,22 +373,41 @@ private fun rememberEntries(
     login: LoginViewModel,
     navigator: Navigator,
     transitionScope: SharedTransitionScope,
+    offerUndo: (PostId, PostMark, Boolean) -> Unit,
     onOpenAccounts: () -> Unit
 ): List<NavEntry<Destination>> {
     var deleting by remember { mutableStateOf<PostId?>(null) }
+    var confirming by remember { mutableStateOf<MarkRequest?>(null) }
+    val settings = koinInject<SettingsRepository>()
+    val context = LocalContext.current
     var hiding by remember { mutableStateOf<HideRequest?>(null) }
     var listing by remember { mutableStateOf<ProfileId?>(null) }
     listing?.let { MembershipDialog(session, it, onDismiss = { listing = null }) }
     val reader = session.account.profileId
-    val listActions = remember(navigator, interactions) {
-        NavigatingPostActions(navigator, interactions, reader, ask = {
-            hiding = it
-        }, askDelete = { deleting = it }, fromRoot = true)
+    val questions = remember(settings, offerUndo) {
+        Questions(
+            settings = settings,
+            hide = { hiding = it },
+            delete = { deleting = it },
+            confirm = { confirming = it },
+            offerUndo = offerUndo
+        )
     }
-    val actions = remember(navigator, interactions) {
-        NavigatingPostActions(navigator, interactions, reader, ask = {
-            hiding = it
-        }, askDelete = { deleting = it }, fromRoot = false)
+    val listActions = remember(navigator, interactions, questions) {
+        NavigatingPostActions(navigator, interactions, reader, questions, fromRoot = true)
+    }
+    val actions = remember(navigator, interactions, questions) {
+        NavigatingPostActions(navigator, interactions, reader, questions, fromRoot = false)
+    }
+    confirming?.let { request ->
+        MarkDialog(
+            mark = request.mark,
+            onConfirm = {
+                confirming = null
+                interactions.mark(request.post, request.mark, on = true)
+            },
+            onDismiss = { confirming = null }
+        )
     }
     deleting?.let { post ->
         DeleteDialog(
@@ -440,10 +506,18 @@ private fun rememberEntries(
                         onOpenAccounts = onOpenAccounts,
                         onOpenFilters = { navigator.open(Destination.Filters) }
                             .takeIf { session.account.capabilities.filters },
-                        onOpenAbout = { navigator.open(Destination.About) },
+                        onOpenSettings = { navigator.open(Destination.Settings) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )
                 }
+            }
+            entry<Destination.Settings> {
+                SettingsScreen(
+                    session,
+                    onOpenAbout = { navigator.open(Destination.About) },
+                    onOpenNotifications = context::openNotificationSettings,
+                    onBack = navigator::back
+                )
             }
             entry<Destination.About> {
                 AboutScreen(onOpenLicences = { navigator.open(Destination.Licences) }, onBack = navigator::back)
@@ -507,12 +581,32 @@ private fun WithSharedMedia(scope: SharedTransitionScope, screen: Destination, c
 /** Someone the reader is about to mute or block. */
 private data class HideRequest(val person: ProfileId, val handle: String, val block: Boolean)
 
+/** A boost or favourite that waits for the reader to confirm it. */
+private data class MarkRequest(val post: PostId, val mark: PostMark)
+
+/** What the post actions ask the reader, and the settings that decide whether they ask. */
+private class Questions(
+    val settings: SettingsRepository,
+    val hide: (HideRequest) -> Unit,
+    val delete: (PostId) -> Unit,
+    val confirm: (MarkRequest) -> Unit,
+    val offerUndo: (PostId, PostMark, Boolean) -> Unit
+) {
+    fun confirms(mark: PostMark, on: Boolean): Boolean {
+        val chosen = settings.settings.value
+        return on && when (mark) {
+            PostMark.Boost -> chosen.confirmBoosts
+            PostMark.Favourite -> chosen.confirmFavourites
+            PostMark.Bookmark -> false
+        }
+    }
+}
+
 private class NavigatingPostActions(
     private val navigator: Navigator,
     private val interactions: Interactions,
     override val reader: ProfileId,
-    private val ask: (HideRequest) -> Unit,
-    private val askDelete: (PostId) -> Unit,
+    private val questions: Questions,
     private val fromRoot: Boolean
 ) : PostActions {
     override fun openPost(id: PostId) = open(Destination.Post(id))
@@ -533,19 +627,32 @@ private class NavigatingPostActions(
 
     private fun write(task: WritingTask) = navigator.open(Destination.Compose(task))
 
-    override fun delete(post: PostId) = askDelete(post)
+    override fun delete(post: PostId) = questions.delete(post)
 
     override fun mark(post: PostId, mark: PostMark, on: Boolean) {
-        interactions.mark(post, mark, on)
+        if (questions.confirms(mark, on)) {
+            questions.confirm(MarkRequest(post, mark))
+        } else {
+            interactions.mark(post, mark, on)
+        }
+    }
+
+    override fun markByGesture(post: PostId, mark: PostMark, on: Boolean) {
+        if (questions.confirms(mark, on)) {
+            questions.confirm(MarkRequest(post, mark))
+        } else {
+            interactions.mark(post, mark, on)
+            questions.offerUndo(post, mark, on)
+        }
     }
 
     override fun vote(post: PostId, pollId: String, choices: List<Int>) {
         interactions.vote(post, pollId, choices)
     }
 
-    override fun mute(person: AuthorUi) = ask(HideRequest(person.id, person.handle, block = false))
+    override fun mute(person: AuthorUi) = questions.hide(HideRequest(person.id, person.handle, block = false))
 
-    override fun block(person: AuthorUi) = ask(HideRequest(person.id, person.handle, block = true))
+    override fun block(person: AuthorUi) = questions.hide(HideRequest(person.id, person.handle, block = true))
 
     override fun report(person: AuthorUi, post: PostId?) =
         navigator.open(Destination.Report(person.id, person.handle, post))
@@ -586,3 +693,40 @@ private val InteractionEvent.message
             RelationshipChange.Block -> if (on) R.string.message_blocked else R.string.message_unblocked
         }
     }
+
+@get:StringRes
+private val PostMark.question
+    get() = when (this) {
+        PostMark.Boost -> R.string.confirm_boost
+        PostMark.Favourite -> R.string.confirm_favourite
+        PostMark.Bookmark -> R.string.confirm_bookmark
+    }
+
+@get:StringRes
+private val PostMark.answer
+    get() = when (this) {
+        PostMark.Boost -> R.string.confirm_boost_yes
+        PostMark.Favourite -> R.string.confirm_favourite_yes
+        PostMark.Bookmark -> R.string.confirm_bookmark_yes
+    }
+
+@StringRes
+private fun PostMark.doneMessage(on: Boolean) = when (this) {
+    PostMark.Boost -> if (on) R.string.message_boosted else R.string.message_unboosted
+    PostMark.Favourite -> if (on) R.string.message_favourited else R.string.message_unfavourited
+    PostMark.Bookmark -> if (on) R.string.message_bookmarked else R.string.message_unbookmarked
+}
+
+@Composable
+private fun MarkDialog(mark: PostMark, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(mark.question)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(mark.answer)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.confirm_cancel)) } }
+    )
+}
+
+private fun Context.openNotificationSettings() = startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+)

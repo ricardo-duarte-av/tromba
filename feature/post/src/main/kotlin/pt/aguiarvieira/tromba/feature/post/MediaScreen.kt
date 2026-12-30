@@ -53,6 +53,7 @@ import pt.aguiarvieira.tromba.core.model.Attachment
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.ui.ErrorPane
 import pt.aguiarvieira.tromba.core.ui.LoadingPane
+import pt.aguiarvieira.tromba.core.ui.LocalPostDisplay
 import pt.aguiarvieira.tromba.core.ui.MediaUi
 import pt.aguiarvieira.tromba.core.ui.accessibleDescription
 import pt.aguiarvieira.tromba.core.ui.browserLink
@@ -178,12 +179,14 @@ private fun Playback(item: MediaUi, active: Boolean, modifier: Modifier) {
             }
         }
     }
+    // Without autoplay the reader starts it with the controls, which animations then need too.
+    val autoplay = LocalPostDisplay.current.autoplay
     DisposableEffect(player) { onDispose { player.release() } }
     LifecycleStartEffect(player) { onStopOrDispose { player.pause() } }
     LaunchedEffect(player, active) {
         if (active) {
             player.prepare()
-            player.play()
+            if (autoplay) player.play()
         } else {
             player.pause()
         }
@@ -192,6 +195,6 @@ private fun Playback(item: MediaUi, active: Boolean, modifier: Modifier) {
     Player(
         player = player,
         modifier = modifier.fillMaxSize().semantics { contentDescription = description },
-        showControls = !loops
+        showControls = !loops || !autoplay
     )
 }

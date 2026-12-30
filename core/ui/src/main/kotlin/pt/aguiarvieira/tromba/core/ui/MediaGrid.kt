@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
@@ -39,7 +40,8 @@ internal fun MediaGrid(
     hidden: Boolean,
     rowKey: String,
     onOpen: (Int, String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sensitive: Boolean = hidden
 ) {
     var revealed by rememberSaveable { mutableStateOf(!hidden) }
     val ratio = if (media.size == 1) media[0].aspectRatio.coerceIn(TALLEST, WIDEST) else GRID_RATIO
@@ -78,7 +80,25 @@ internal fun MediaGrid(
             }
         }
         if (!revealed) {
-            FilledTonalButton(onClick = { revealed = true }) { Text(stringResource(R.string.media_show)) }
+            FilledTonalButton(onClick = { revealed = true }) {
+                Text(stringResource(if (sensitive) R.string.media_show else R.string.media_show_any))
+            }
+        }
+    }
+}
+
+/** What the authors wrote about their pictures, for everyone. Screen readers already hear it on the pictures. */
+@Composable
+internal fun MediaDescriptions(media: List<MediaUi>, modifier: Modifier = Modifier) {
+    val descriptions = media.mapNotNull { it.description?.takeIf(String::isNotBlank) }
+    if (descriptions.isEmpty()) return
+    Column(modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        descriptions.forEach {
+            Text(
+                stringResource(R.string.media_description_shown, it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

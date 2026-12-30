@@ -4,6 +4,19 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- Um ecrã de definições, no menu do seu perfil ou na sua imagem no topo do Início. O "Acerca do Tromba" passou para lá
+- Escolha o tema claro, escuro ou o do sistema, preto puro para o tema escuro, e as cores do padrão de fundo ou as do Tromba
+- As publicações podem usar as cores da imagem de perfil de quem as escreveu
+- Aumente ou diminua o texto das publicações
+- O conteúdo sensível e os avisos de conteúdo seguem as definições da sua conta no servidor, ou o que escolher no Tromba: esconder só o que é sensível, mostrar sempre ou esconder sempre, e avisos recolhidos ou expandidos
+- Mostre as descrições das imagens por baixo delas
+- Reproduza vídeos, GIFs e imagens de perfil animadas sempre, só com Wi-Fi, ou nunca
+- Abra as ligações no Tromba ou na aplicação do navegador
+- Esconda as partilhas, ou as respostas a outras pessoas, na cronologia inicial
+- Deslize uma publicação para a esquerda ou para a direita, ou toque duas vezes nela, para responder, citar, partilhar, pôr nos favoritos ou guardar nos marcadores. Até mudar isso, deslizar para a esquerda responde e para a direita cita. As partilhas e os favoritos feitos assim podem ser anulados na mensagem que aparece
+- O Tromba pode perguntar antes de partilhar ou pôr nos favoritos. E lembra-o de descrever as imagens antes de as publicar, o que pode desligar
+- Mude a visibilidade e a língua predefinidas das novas publicações. Ficam guardadas no seu servidor, por isso também valem na web
+
 ## 0.5.3
 
 - As ligações para hashtags em mastodon.aguiarvieira.pt, e as páginas de hashtags que partilhar com o Tromba, abrem a hashtag na aplicação

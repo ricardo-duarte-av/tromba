@@ -31,6 +31,7 @@ import pt.aguiarvieira.tromba.feature.moderation.moderationModule
 import pt.aguiarvieira.tromba.feature.notifications.notificationsModule
 import pt.aguiarvieira.tromba.feature.post.postModule
 import pt.aguiarvieira.tromba.feature.profile.profileModule
+import pt.aguiarvieira.tromba.feature.settings.settingsModule
 import pt.aguiarvieira.tromba.feature.timeline.timelineModule
 
 open class TrombaApplication :
@@ -49,7 +50,7 @@ open class TrombaApplication :
             modules(
                 listOf(appModule, dataModule, authModule, timelineModule, postModule) +
                     listOf(composerModule, profileModule, moderationModule) +
-                    listOf(notificationsModule, exploreModule, aboutModule) +
+                    listOf(notificationsModule, exploreModule, aboutModule, settingsModule) +
                     overrides
             )
         }

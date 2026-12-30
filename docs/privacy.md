@@ -1,6 +1,6 @@
 # Tromba privacy policy
 
-Last changed: 23 December 2026
+Last changed: 30 December 2026
 
 Tromba is a free, open-source Android app for Mastodon and compatible servers. This policy covers the app
 `pt.aguiarvieira.tromba`, published by the Tromba project.
@@ -11,7 +11,8 @@ crash reporting.
 ## Who gets your data
 
 - **Your server.** Everything you do in the app goes to the server you signed in to, such as your posts, follows, votes,
-  searches and reports. That server's own privacy policy applies. Posts can reach other servers and be public. When you
+  searches and reports, and the default visibility and language you choose for new posts. That server's own privacy
+  policy applies. Posts can reach other servers and be public. When you
   tap a link that looks like a post or profile on another server, or open one in the app from elsewhere, the app asks
   your server to look it up.
 - **The address you enter to sign in.** The app asks that domain where its server is. You type your password only on your
@@ -31,6 +32,7 @@ crash reporting.
 - Access to your accounts, encrypted with a key kept by Android
 - Recent posts of your home timeline and your reading position
 - Drafts, and which notifications were already shown
+- Your settings in the app
 - Temporary copies of pictures
 
 None of it is included in Android backups. Connections to servers are encrypted.

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Definições</string>
+    <string name="settings_back">Voltar</string>
+    <string name="settings_cancel">Cancelar</string>
+    <string name="settings_from_server">Como nas definições da conta (%1$s)</string>
+
+    <string name="settings_section_appearance">Aspeto</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Como o sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_pure_black">Preto puro</string>
+    <string name="settings_pure_black_detail">Fundo preto no tema escuro</string>
+    <string name="settings_colours">Cores</string>
+    <string name="settings_colours_wallpaper">Do padrão de fundo</string>
+    <string name="settings_colours_tromba">As do Tromba</string>
+    <string name="settings_author_colours">Colorir as publicações pelo autor</string>
+    <string name="settings_author_colours_detail">Cada publicação usa as cores da imagem de perfil de quem a escreveu</string>
+    <string name="settings_text_size">Tamanho do texto das publicações</string>
+    <string name="settings_text_size_value">%1$d%%</string>
+    <string name="settings_text_size_sample">É assim que as publicações vão ficar.</string>
+
+    <string name="settings_section_reading">Leitura</string>
+    <string name="settings_media">Conteúdo sensível</string>
+    <string name="settings_media_sensitive">Esconder o que estiver marcado como sensível</string>
+    <string name="settings_media_show_all">Mostrar sempre</string>
+    <string name="settings_media_hide_all">Esconder sempre</string>
+    <string name="settings_spoilers">Publicações com aviso de conteúdo</string>
+    <string name="settings_spoilers_hide">Recolhidas</string>
+    <string name="settings_spoilers_show">Expandidas</string>
+    <string name="settings_descriptions">Mostrar as descrições das imagens</string>
+    <string name="settings_descriptions_detail">Por baixo das imagens, para todos. Os leitores de ecrã leem-nas sempre.</string>
+    <string name="settings_autoplay">Reproduzir vídeos, GIFs e imagens animadas</string>
+    <string name="settings_autoplay_always">Sempre</string>
+    <string name="settings_autoplay_wifi">Só com Wi-Fi</string>
+    <string name="settings_autoplay_never">Nunca: inicio os vídeos eu</string>
+    <string name="settings_links">Abrir ligações</string>
+    <string name="settings_links_in_app">No Tromba</string>
+    <string name="settings_links_browser">Na aplicação do navegador</string>
+    <string name="settings_links_detail">Publicações, pessoas e hashtags abrem sempre no Tromba</string>
+
+    <string name="settings_section_home">Cronologia inicial</string>
+    <string name="settings_home_boosts">Mostrar partilhas</string>
+    <string name="settings_home_replies">Mostrar respostas</string>
+    <string name="settings_home_replies_detail">Respostas a outras pessoas. As sequências que alguém escreve a si próprio aparecem sempre.</string>
+
+    <string name="settings_section_gestures">Gestos nas publicações</string>
+    <string name="settings_double_tap">Toque duplo</string>
+    <string name="settings_double_tap_detail">Com isto ligado, abrir uma publicação demora um pouco mais</string>
+    <string name="settings_swipe_left">Deslizar para a esquerda</string>
+    <string name="settings_swipe_right">Deslizar para a direita</string>
+    <string name="settings_gesture_none">Nada</string>
+    <string name="settings_gesture_reply">Responder</string>
+    <string name="settings_gesture_quote">Citar</string>
+    <string name="settings_gesture_boost">Partilhar</string>
+    <string name="settings_gesture_favourite">Favorito</string>
+    <string name="settings_gesture_bookmark">Guardar nos marcadores</string>
+
+    <string name="settings_section_asking">Perguntar antes</string>
+    <string name="settings_confirm_boosts">De partilhar</string>
+    <string name="settings_confirm_favourites">De adicionar aos favoritos</string>
+    <string name="settings_remind_descriptions">De publicar imagens sem descrição</string>
+
+    <string name="settings_section_posting">Novas publicações</string>
+    <string name="settings_section_posting_detail">Guardado no servidor de @%1$s, por isso também vale na web e noutras aplicações</string>
+    <string name="settings_visibility">Visibilidade</string>
+    <string name="settings_visibility_public">Toda a gente</string>
+    <string name="settings_visibility_unlisted">Toda a gente, mas fora das cronologias públicas</string>
+    <string name="settings_visibility_followers">Só seguidores</string>
+    <string name="settings_visibility_direct">Só pessoas mencionadas</string>
+    <string name="settings_language">Língua</string>
+    <string name="settings_language_unset">Não escolhida</string>
+    <string name="settings_language_detail">Ajuda quem filtra publicações por língua</string>
+    <string name="settings_posting_failed">O servidor não aceitou a alteração. Tente mais tarde.</string>
+
+    <string name="settings_section_app">Aplicação</string>
+    <string name="settings_notifications">Notificações</string>
+    <string name="settings_notifications_detail">Sons e que tipos o alertam, nas definições do Android</string>
+    <string name="settings_about">Acerca do Tromba</string>
+</resources>

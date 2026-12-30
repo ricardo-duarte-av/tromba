@@ -76,6 +76,7 @@ import pt.aguiarvieira.tromba.core.ui.MessagePane
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.PostCard
 import pt.aguiarvieira.tromba.core.ui.RichText
+import pt.aguiarvieira.tromba.core.ui.shownAvatar
 
 private enum class Section(@param:StringRes val label: Int) {
     Posts(R.string.explore_posts),
@@ -388,7 +389,7 @@ internal fun PersonRow(person: AuthorUi, index: Int, count: Int, onClick: () -> 
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        leadingContent = { Avatar(person.avatarUrl, 40.dp) },
+        leadingContent = { Avatar(person.shownAvatar(), 40.dp) },
         supportingContent = { Text("@${person.handle}", maxLines = 1) }
     ) {
         RichText(person.name, maxLines = 1)
@@ -400,7 +401,7 @@ internal fun PersonRow(person: AuthorUi, index: Int, count: Int, onClick: () -> 
 internal fun MemberRow(person: AuthorUi, index: Int, count: Int, action: @Composable () -> Unit) {
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        leadingContent = { Avatar(person.avatarUrl, 40.dp) },
+        leadingContent = { Avatar(person.shownAvatar(), 40.dp) },
         trailingContent = action,
         supportingContent = { Text("@${person.handle}", maxLines = 1) }
     ) {

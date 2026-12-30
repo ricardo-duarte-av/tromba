@@ -32,6 +32,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import pt.aguiarvieira.tromba.R
 import pt.aguiarvieira.tromba.backend.api.BackendException
 import pt.aguiarvieira.tromba.core.data.Session
+import pt.aguiarvieira.tromba.core.model.LinkTarget
 import pt.aguiarvieira.tromba.core.model.looksLikeFediverseLink
 import pt.aguiarvieira.tromba.core.ui.hashtagFromLink
 import pt.aguiarvieira.tromba.core.ui.pageFromBrowserLink
@@ -40,19 +41,26 @@ import pt.aguiarvieira.tromba.navigation.Destination
 import pt.aguiarvieira.tromba.navigation.Navigator
 
 /**
- * Opens a page in the reader's browser, on top of the app. Always a browser: some addresses would otherwise come back to
- * the app itself.
+ * Opens a page in the reader's browser, on top of the app or as an app of its own. Always a browser: some addresses
+ * would otherwise come back to the app itself.
  */
-internal fun Context.openWebPage(url: String) {
+internal fun Context.openWebPage(url: String, target: LinkTarget = LinkTarget.InApp) {
     val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
+    val intent = when (target) {
+        LinkTarget.InApp -> tab.intent
+        LinkTarget.Browser -> Intent(Intent.ACTION_VIEW).addCategory(Intent.CATEGORY_BROWSABLE)
+    }
     val browser = CustomTabsClient.getPackageName(this, emptyList())
     if (browser != null) {
-        tab.intent.setPackage(browser)
+        intent.setPackage(browser)
     } else {
-        tab.intent.selector = Intent(Intent.ACTION_VIEW, "https://".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.selector = Intent(Intent.ACTION_VIEW, "https://".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
     }
     try {
-        tab.launchUrl(this, url.toUri())
+        when (target) {
+            LinkTarget.InApp -> tab.launchUrl(this, url.toUri())
+            LinkTarget.Browser -> startActivity(intent.setData(url.toUri()))
+        }
     } catch (_: ActivityNotFoundException) {
         // No browser is installed, so there is nothing that could show it.
     }
@@ -67,7 +75,8 @@ internal class PostUriHandler(
     private val context: Context,
     private val scope: CoroutineScope,
     private val session: Session,
-    private val navigator: Navigator
+    private val navigator: Navigator,
+    private val links: LinkTarget
 ) : UriHandler {
     /** The link that the server is looking up right now. */
     var lookingUp by mutableStateOf<String?>(null)
@@ -85,9 +94,9 @@ internal class PostUriHandler(
         when {
             profile != null -> navigator.open(Destination.Person(profile))
             hashtag != null -> navigator.open(Destination.Hashtag(hashtag))
-            page != null -> context.openWebPage(page)
+            page != null -> context.openWebPage(page, links)
             looksLikeFediverseLink(uri) -> lookUp(uri)
-            else -> context.openWebPage(uri)
+            else -> context.openWebPage(uri, links)
         }
     }
 
@@ -103,7 +112,7 @@ internal class PostUriHandler(
 
                 found != null -> navigator.open(found)
 
-                else -> context.openWebPage(uri)
+                else -> context.openWebPage(uri, links)
             }
         }
     }
