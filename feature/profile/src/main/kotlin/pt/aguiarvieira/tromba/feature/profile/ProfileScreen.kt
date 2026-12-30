@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -64,6 +66,7 @@ import pt.aguiarvieira.tromba.core.ui.LoadingPane
 import pt.aguiarvieira.tromba.core.ui.PersonMenu
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.RichText
+import pt.aguiarvieira.tromba.core.ui.containerTransform
 import pt.aguiarvieira.tromba.core.ui.sharedMedia
 import pt.aguiarvieira.tromba.core.ui.sharedMediaKey
 
@@ -80,6 +83,7 @@ private val Filter.label
  * @param onOpenAccounts opens the account switcher, for the reader's own profile.
  * @param onOpenLists offers to put someone the reader follows into lists.
  * @param onOpenAccount offers the reader's account settings in the menu.
+ * @param onEditProfile offers to edit the reader's own profile, below it.
  * @param onOpenAdministration offers the server's moderation and administration there, to its staff.
  * @param onOpenSettings offers the app's settings there.
  */
@@ -91,6 +95,7 @@ fun ProfileScreen(
     onBack: (() -> Unit)? = null,
     onOpenAccounts: (() -> Unit)? = null,
     onOpenAccount: (() -> Unit)? = null,
+    onEditProfile: (() -> Unit)? = null,
     onOpenAdministration: (() -> Unit)? = null,
     onOpenLists: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
@@ -184,6 +189,7 @@ fun ProfileScreen(
                     item(key = "header", contentType = "header") {
                         Header(profile, actions::openPicture) {
                             state.relationship?.let { FollowRow(it, state.changing, profile, viewModel::change) }
+                            if (onEditProfile != null && id == actions.reader) EditButton(onEditProfile)
                         }
                     }
                     item(key = "filter", contentType = "filter") { FilterPicker(filter, onSelect = { filter = it }) }
@@ -334,5 +340,18 @@ private fun FilterPicker(selected: Filter, onSelect: (Filter) -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Grows into the profile editor. */
+@Composable
+private fun EditButton(onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().containerTransform("account:Profile"),
+        shapes = ButtonDefaults.shapes()
+    ) {
+        Icon(painterResource(TrombaIcons.Edit), contentDescription = null)
+        Text(stringResource(R.string.profile_edit), Modifier.padding(start = 8.dp))
     }
 }

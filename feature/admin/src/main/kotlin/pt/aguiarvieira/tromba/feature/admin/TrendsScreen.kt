@@ -41,6 +41,7 @@ import pt.aguiarvieira.tromba.core.model.TrendCandidate
 import pt.aguiarvieira.tromba.core.model.TrendKind
 import pt.aguiarvieira.tromba.core.ui.ManagementScaffold
 import pt.aguiarvieira.tromba.core.ui.MenuRow
+import pt.aguiarvieira.tromba.core.ui.PagedList
 import pt.aguiarvieira.tromba.core.ui.PagedPane
 import pt.aguiarvieira.tromba.core.ui.PostActions
 import pt.aguiarvieira.tromba.core.ui.PostCard

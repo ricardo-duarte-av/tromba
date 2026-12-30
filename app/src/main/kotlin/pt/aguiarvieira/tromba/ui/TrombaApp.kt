@@ -528,6 +528,8 @@ private fun rememberEntries(
                         actions,
                         onOpenAccounts = onOpenAccounts,
                         onOpenAccount = { navigator.open(Destination.Account) },
+                        onEditProfile = { navigator.open(Destination.AccountPage(AccountScreen.Profile)) }
+                            .takeIf { session.backend.accountManagement != null },
                         onOpenAdministration = { navigator.open(Destination.Admin) }
                             .takeIf { session.account.capabilities.staff.isNotEmpty() },
                         onOpenSettings = { navigator.open(Destination.Settings) },

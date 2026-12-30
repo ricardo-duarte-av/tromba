@@ -4,6 +4,7 @@
     <string name="profile_picture">Profile picture of @%1$s</string>
     <string name="profile_banner">Banner of @%1$s</string>
     <string name="profile_accounts">Accounts</string>
+    <string name="profile_edit">Edit profile</string>
     <string name="profile_account">Account</string>
     <string name="profile_administration">Server administration</string>
     <string name="profile_locked">Approves followers</string>

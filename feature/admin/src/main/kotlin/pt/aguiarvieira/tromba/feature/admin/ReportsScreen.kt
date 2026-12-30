@@ -274,7 +274,7 @@ private fun ReportDetails(
                         stringResource(R.string.report_comment),
                         RowPosition(index, rows),
                         onClick = null,
-                        icon = TrombaIcons.Feedback,
+                        icon = TrombaIcons.Appeal,
                         detail = report.comment
                     )
                 }

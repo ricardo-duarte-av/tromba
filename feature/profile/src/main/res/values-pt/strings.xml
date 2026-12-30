@@ -4,6 +4,7 @@
     <string name="profile_picture">Imagem de perfil de @%1$s</string>
     <string name="profile_banner">Capa de @%1$s</string>
     <string name="profile_accounts">Contas</string>
+    <string name="profile_edit">Editar perfil</string>
     <string name="profile_account">Conta</string>
     <string name="profile_administration">Administração do servidor</string>
     <string name="profile_locked">Aprova seguidores</string>

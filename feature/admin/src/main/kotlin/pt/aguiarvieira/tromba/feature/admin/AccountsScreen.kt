@@ -330,7 +330,7 @@ private fun ManagedAccount.facts(): List<Fact> = listOfNotNull(
         stringResource(R.string.account_counts_value, posts, followers, following),
         TrombaIcons.Groups
     ),
-    inviteRequest?.takeIf { it.isNotBlank() }?.let { Fact(R.string.account_invite_request, it, TrombaIcons.Feedback) }
+    inviteRequest?.takeIf { it.isNotBlank() }?.let { Fact(R.string.account_invite_request, it, TrombaIcons.Appeal) }
 )
 
 @get:StringRes
