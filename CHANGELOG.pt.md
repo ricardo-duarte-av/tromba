@@ -5,12 +5,12 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 ## Unreleased
 
 - Um ecrã de conta, no menu do seu perfil, reúne todas as definições da sua conta no servidor. O que o Tromba pode alterar abre no Tromba, e o resto no site do seu servidor
+- Administração do servidor, para moderadores e administradores, no menu do seu perfil: todas as páginas que a sua função permite, com o Tromba a pedir uma vez para iniciar sessão outra vez com permissão para moderar
 - Edite o seu perfil no botão que tem: nome, biografia, imagem de perfil e cabeçalho com as suas descrições, campos extra, aprovação de seguidores e a indicação de conta automática
 - Privacidade e alcance: escolha se a sua conta é sugerida a outros, se as suas publicações públicas aparecem na pesquisa e se os outros veem quem segue
 - Veja quem segue, os seus seguidores, os pedidos para o seguir e as pessoas e servidores que silencia ou bloqueia, e desfaça qualquer um num só sítio
 - Escolha as etiquetas e as pessoas que o seu perfil destaca
 - As predefinições de publicação passaram das Definições para o ecrã de conta, e ganharam quem pode citar e conteúdo sensível
-- Administração do servidor, para moderadores e administradores, no menu do seu perfil: todas as páginas que a sua função permite, com o Tromba a pedir uma vez para iniciar sessão outra vez com permissão para moderar
 - Trate de denúncias: atribua-as, leia as publicações denunciadas, avise, limite, congele ou suspenda a conta, e resolva-as ou reabra-as
 - Encontre contas no seu servidor ou noutros, veja porque foram limitadas, aprove inscrições e desfaça o que os moderadores fizeram
 - Bloqueie ou limite servidores, bloqueie domínios de email e endereços IP, decida que etiquetas podem estar em tendência, e reveja publicações, etiquetas e ligações em tendência
