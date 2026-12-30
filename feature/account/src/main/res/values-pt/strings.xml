@@ -52,7 +52,7 @@
     <string name="profile_header_description">Descrição do cabeçalho</string>
     <string name="profile_display_name">Nome a mostrar</string>
     <string name="profile_note">Biografia</string>
-    <string name="profile_characters_left">Faltam %1$d</string>
+    <string name="profile_characters_left">Caracteres restantes: %1$d</string>
     <string name="profile_fields">Campos extra</string>
     <string name="profile_fields_detail">Aparecem numa tabela no seu perfil. Uma ligação sua pode ser verificada.</string>
     <string name="profile_field_name">Rótulo %1$d</string>

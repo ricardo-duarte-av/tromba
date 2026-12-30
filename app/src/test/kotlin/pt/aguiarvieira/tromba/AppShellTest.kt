@@ -460,6 +460,9 @@ class AppShellTest {
         waitForText("About ana")
         // The one in the top bar. Every post has its own.
         rule.onNode(hasContentDescription("More actions") and !hasAnyAncestor(hasScrollAction())).performClick()
+        rule.onNodeWithText("Account").performClick()
+        // The test server keeps nothing else of the account that apps can change.
+        waitForText("Words and phrases to hide or warn about")
         rule.onNodeWithText("Filters").performClick()
         waitForDescription("New filter")
         rule.onNodeWithContentDescription("New filter").performClick()

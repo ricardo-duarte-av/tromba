@@ -52,7 +52,7 @@
     <string name="profile_header_description">Description of the header</string>
     <string name="profile_display_name">Display name</string>
     <string name="profile_note">Bio</string>
-    <string name="profile_characters_left">%1$d left</string>
+    <string name="profile_characters_left">Characters left: %1$d</string>
     <string name="profile_fields">Extra fields</string>
     <string name="profile_fields_detail">Shown as a table on your profile. A link you own can be verified.</string>
     <string name="profile_field_name">Label %1$d</string>
