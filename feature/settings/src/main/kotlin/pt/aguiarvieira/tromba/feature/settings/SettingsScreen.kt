@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -108,9 +109,8 @@ fun SettingsScreen(session: Session, onOpenAbout: () -> Unit, onOpenNotification
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Appearance(settings, viewModel::update)
-                Reading(settings, session.account.capabilities.reading.let { server ->
-                    ServerChoices(server.media, server.expandSpoilers)
-                }, viewModel::update)
+                val server = session.account.capabilities.reading
+                Reading(settings, ServerChoices(server.media, server.expandSpoilers), viewModel::update)
                 Home(settings, viewModel::update)
                 Gestures(settings, viewModel::update)
                 Asking(settings, viewModel::update)
@@ -548,7 +548,8 @@ private val TEXT_SIZE_STEPS = ((Settings.MAX_TEXT_SCALE - Settings.MIN_TEXT_SCAL
 @Composable
 private fun LanguageItem(posting: PostingDefaults, position: Position, onChoose: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val locale = Locale.getDefault()
+    // Follows a change of the app's language while the screen is open.
+    val locale = LocalConfiguration.current.locales[0]
     val languages = remember(locale) {
         Locale.getISOLanguages().map { it to Locale.forLanguageTag(it).getDisplayLanguage(locale) }
             .filter { (code, name) -> name.isNotBlank() && name != code }

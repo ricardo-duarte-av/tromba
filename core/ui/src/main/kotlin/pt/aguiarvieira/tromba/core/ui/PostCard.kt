@@ -205,7 +205,11 @@ private fun Swipeable(
     }
     val direction by remember { derivedStateOf { sign(offset) } }
     Box(modifier) {
-        val shown = if (direction < 0) left else if (direction > 0) right else null
+        val shown = when {
+            direction < 0 -> left
+            direction > 0 -> right
+            else -> null
+        }
         if (shown != null) {
             Surface(Modifier.matchParentSize(), shape = shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Box(
