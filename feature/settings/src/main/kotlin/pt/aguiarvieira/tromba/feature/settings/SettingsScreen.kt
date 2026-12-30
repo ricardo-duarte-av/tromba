@@ -34,9 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -511,7 +511,12 @@ private fun RadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
 /** A slider with a sample that shows the size as it changes. Saved when the reader lets go. */
 @Composable
 private fun TextSizeItem(scale: Float, position: Position, onChange: (Float) -> Unit) {
-    var shown by remember(scale) { mutableFloatStateOf(scale) }
+    val slider = rememberSliderState(
+        scale,
+        steps = TEXT_SIZE_STEPS,
+        trackRange = Settings.MIN_TEXT_SCALE..Settings.MAX_TEXT_SCALE
+    )
+    val shown = slider.value
     val percent = stringResource(R.string.settings_text_size_value, (shown * PERCENT).roundToInt())
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(position.index, position.count),
@@ -519,12 +524,10 @@ private fun TextSizeItem(scale: Float, position: Position, onChange: (Float) -> 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(percent)
                 Slider(
-                    value = shown,
-                    onValueChange = { shown = it },
-                    onValueChangeFinished = { onChange(shown) },
-                    valueRange = Settings.MIN_TEXT_SCALE..Settings.MAX_TEXT_SCALE,
-                    steps = TEXT_SIZE_STEPS,
-                    modifier = Modifier.semantics { stateDescription = percent }
+                    state = slider,
+                    onValueChange = { slider.value = it },
+                    modifier = Modifier.semantics { stateDescription = percent },
+                    onValueChangeFinished = { onChange(slider.value) }
                 )
                 val sample = MaterialTheme.typography.bodyLarge
                 Text(
