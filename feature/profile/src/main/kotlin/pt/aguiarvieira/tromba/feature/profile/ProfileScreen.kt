@@ -79,7 +79,8 @@ private val Filter.label
  * @param onBack null for the reader's own profile tab.
  * @param onOpenAccounts opens the account switcher, for the reader's own profile.
  * @param onOpenLists offers to put someone the reader follows into lists.
- * @param onOpenFilters offers the reader's filters in the menu.
+ * @param onOpenAccount offers the reader's account settings in the menu.
+ * @param onOpenAdministration offers the server's moderation and administration there, to its staff.
  * @param onOpenSettings offers the app's settings there.
  */
 @Composable
@@ -89,7 +90,8 @@ fun ProfileScreen(
     actions: PostActions,
     onBack: (() -> Unit)? = null,
     onOpenAccounts: (() -> Unit)? = null,
-    onOpenFilters: (() -> Unit)? = null,
+    onOpenAccount: (() -> Unit)? = null,
+    onOpenAdministration: (() -> Unit)? = null,
     onOpenLists: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     scrollToTop: Flow<Unit> = emptyFlow()
@@ -142,9 +144,13 @@ fun ProfileScreen(
                             relationship = state.relationship,
                             extras = when {
                                 onOpenSettings != null -> { item ->
-                                    if (onOpenFilters != null) {
-                                        val label = stringResource(R.string.profile_filters)
-                                        item(TrombaIcons.Filter, label, onOpenFilters)
+                                    if (onOpenAccount != null) {
+                                        val label = stringResource(R.string.profile_account)
+                                        item(TrombaIcons.Accounts, label, onOpenAccount)
+                                    }
+                                    if (onOpenAdministration != null) {
+                                        val label = stringResource(R.string.profile_administration)
+                                        item(TrombaIcons.Administration, label, onOpenAdministration)
                                     }
                                     val settings = stringResource(R.string.profile_settings)
                                     item(TrombaIcons.Settings, settings, onOpenSettings)

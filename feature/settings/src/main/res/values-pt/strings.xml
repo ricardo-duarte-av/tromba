@@ -62,17 +62,9 @@
     <string name="settings_confirm_favourites">De adicionar aos favoritos</string>
     <string name="settings_remind_descriptions">De publicar imagens sem descrição</string>
 
+    <string name="settings_posting">Predefinições das novas publicações</string>
+    <string name="settings_posting_detail">Visibilidade, citações, conteúdo sensível e língua, guardados pelo servidor de @%1$s</string>
     <string name="settings_section_posting">Novas publicações</string>
-    <string name="settings_section_posting_detail">Guardado no servidor de @%1$s, por isso também vale na web e noutras aplicações</string>
-    <string name="settings_visibility">Visibilidade</string>
-    <string name="settings_visibility_public">Toda a gente</string>
-    <string name="settings_visibility_unlisted">Toda a gente, mas fora das cronologias públicas</string>
-    <string name="settings_visibility_followers">Só seguidores</string>
-    <string name="settings_visibility_direct">Só pessoas mencionadas</string>
-    <string name="settings_language">Língua</string>
-    <string name="settings_language_unset">Não escolhida</string>
-    <string name="settings_language_detail">Ajuda quem filtra publicações por língua</string>
-    <string name="settings_posting_failed">O servidor não aceitou a alteração. Tente mais tarde.</string>
 
     <string name="settings_section_app">Aplicação</string>
     <string name="settings_notifications">Notificações</string>

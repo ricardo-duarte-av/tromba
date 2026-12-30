@@ -11,8 +11,8 @@ crash reporting.
 ## Who gets your data
 
 - **Your server.** Everything you do in the app goes to the server you signed in to, such as your posts, follows, votes,
-  searches and reports, and the default visibility and language you choose for new posts. That server's own privacy
-  policy applies. Posts can reach other servers and be public. When you
+  searches and reports, the changes you make to your profile, its pictures and your account settings, and the default
+  visibility and language you choose for new posts. That server's own privacy policy applies. Posts can reach other servers and be public. When you
   tap a link that looks like a post or profile on another server, or open one in the app from elsewhere, the app asks
   your server to look it up.
 - **The address you enter to sign in.** The app asks that domain where its server is. You type your password only on your
@@ -25,7 +25,7 @@ crash reporting.
   Google Play Services, your server sends notifications through Google's push service. Their content is encrypted on the way,
   but Google can see when one arrives, for which app and device, and from which server. To stop this, choose a push app or
   regular checks in the notification settings. The Tromba project has no part in the delivery and sees nothing.
-- **Your browser**, when you open a link.
+- **Your browser**, when you open a link, or a settings page of your server that apps cannot change.
 
 ## What stays on your device
 

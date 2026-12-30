@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -38,14 +36,12 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,10 +50,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.util.Locale
 import kotlin.math.roundToInt
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 import pt.aguiarvieira.tromba.core.data.Session
 import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.AppColours
@@ -68,20 +62,23 @@ import pt.aguiarvieira.tromba.core.model.SensitiveMedia
 import pt.aguiarvieira.tromba.core.model.Settings
 import pt.aguiarvieira.tromba.core.model.Spoilers
 import pt.aguiarvieira.tromba.core.model.ThemeMode
-import pt.aguiarvieira.tromba.core.model.Visibility
 
 /**
- * The reader's choices: most for this device, and what new posts get for the account on screen, which its server keeps.
+ * The reader's choices for this device. What new posts get belongs to the account on screen, and opens elsewhere.
  *
  * @param onOpenNotifications opens Android's settings for the app's notifications.
+ * @param onOpenPostingDefaults null where the server keeps no defaults that apps can change.
  */
 @Composable
-fun SettingsScreen(session: Session, onOpenAbout: () -> Unit, onOpenNotifications: () -> Unit, onBack: () -> Unit) {
-    val viewModel = koinViewModel<SettingsViewModel>(key = "${session.account.key}/settings") {
-        parametersOf(session)
-    }
+fun SettingsScreen(
+    session: Session,
+    onOpenAbout: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenPostingDefaults: (() -> Unit)?,
+    onBack: () -> Unit
+) {
+    val viewModel = koinViewModel<SettingsViewModel>()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val posting by viewModel.posting.collectAsStateWithLifecycle()
     val container = MaterialTheme.colorScheme.surfaceContainer
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -114,7 +111,20 @@ fun SettingsScreen(session: Session, onOpenAbout: () -> Unit, onOpenNotification
                 Home(settings, viewModel::update)
                 Gestures(settings, viewModel::update)
                 Asking(settings, viewModel::update)
-                Posting(session.account.handle, posting, viewModel::savePosting)
+                if (onOpenPostingDefaults != null) {
+                    Section(R.string.settings_section_posting) {
+                        Group(1) {
+                            row { position ->
+                                Item(
+                                    R.string.settings_posting,
+                                    position,
+                                    onClick = onOpenPostingDefaults,
+                                    detail = stringResource(R.string.settings_posting_detail, session.account.handle)
+                                )
+                            }
+                        }
+                    }
+                }
                 Section(R.string.settings_section_app) {
                     Group(2) {
                         row { position ->
@@ -333,36 +343,6 @@ private fun Asking(settings: Settings, update: Change) = Section(R.string.settin
 }
 
 @Composable
-private fun Posting(handle: String, posting: PostingDefaults, save: (Visibility, String?) -> Unit) =
-    Section(R.string.settings_section_posting, stringResource(R.string.settings_section_posting_detail, handle)) {
-        Group(2) {
-            row { position ->
-                ChoiceItem(
-                    R.string.settings_visibility,
-                    position,
-                    POSTING_VISIBILITIES,
-                    posting.visibility.takeIf { it in POSTING_VISIBILITIES } ?: Visibility.Public,
-                    labels = POSTING_VISIBILITIES.map { stringResource(it.label) },
-                    onChoose = { choice -> save(choice, posting.language) },
-                    enabled = !posting.saving
-                )
-            }
-            row { position -> LanguageItem(posting, position) { save(posting.visibility, it) } }
-        }
-        if (posting.failed) {
-            Text(
-                stringResource(R.string.settings_posting_failed),
-                Modifier.padding(top = 8.dp),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-    }
-
-/** Direct messages need people to send them to, so no server takes them as the default. */
-private val POSTING_VISIBILITIES = listOf(Visibility.Public, Visibility.Unlisted, Visibility.Followers)
-
-@Composable
 private fun Section(@StringRes title: Int, detail: String? = null, content: @Composable () -> Unit) {
     Column(Modifier.padding(top = 16.dp, bottom = 8.dp)) {
         Text(
@@ -547,45 +527,6 @@ private const val PERCENT = 100
 /** Steps of 5 % between the smallest and the largest size. */
 private val TEXT_SIZE_STEPS = ((Settings.MAX_TEXT_SCALE - Settings.MIN_TEXT_SCALE) * 20).roundToInt() - 1
 
-/** Every language that servers know by its two letters, by its name in the reader's language. */
-@Composable
-private fun LanguageItem(posting: PostingDefaults, position: Position, onChoose: (String) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    // Follows a change of the app's language while the screen is open.
-    val locale = LocalConfiguration.current.locales[0]
-    val languages = remember(locale) {
-        Locale.getISOLanguages().map { it to Locale.forLanguageTag(it).getDisplayLanguage(locale) }
-            .filter { (code, name) -> name.isNotBlank() && name != code }
-            .sortedBy { it.second.lowercase(locale) }
-    }
-    val current = posting.language?.let { code -> Locale.forLanguageTag(code).getDisplayLanguage(locale) }
-        ?: stringResource(R.string.settings_language_unset)
-    Item(
-        R.string.settings_language,
-        position,
-        onClick = { open = true },
-        modifier = Modifier.semantics { stateDescription = current },
-        detail = "$current\n${stringResource(R.string.settings_language_detail)}",
-        enabled = !posting.saving
-    )
-    if (!open) return
-    AlertDialog(
-        onDismissRequest = { open = false },
-        title = { Text(stringResource(R.string.settings_language)) },
-        text = {
-            LazyColumn(Modifier.selectableGroup()) {
-                items(languages, key = { it.first }) { (code, name) ->
-                    RadioRow(name, code == posting.language) {
-                        open = false
-                        if (code != posting.language) onChoose(code)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.settings_cancel)) } }
-    )
-}
-
 @get:StringRes
 private val ThemeMode.label
     get() = when (this) {
@@ -642,13 +583,4 @@ private val GestureAction.label
         GestureAction.Boost -> R.string.settings_gesture_boost
         GestureAction.Favourite -> R.string.settings_gesture_favourite
         GestureAction.Bookmark -> R.string.settings_gesture_bookmark
-    }
-
-@get:StringRes
-private val Visibility.label
-    get() = when (this) {
-        Visibility.Public -> R.string.settings_visibility_public
-        Visibility.Unlisted -> R.string.settings_visibility_unlisted
-        Visibility.Followers -> R.string.settings_visibility_followers
-        Visibility.Direct -> R.string.settings_visibility_direct
     }

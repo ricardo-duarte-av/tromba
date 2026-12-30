@@ -4,6 +4,13 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- Um ecrã de conta, no menu do seu perfil, reúne todas as definições da sua conta no servidor. O que o Tromba pode alterar abre no Tromba, e o resto no site do seu servidor
+- Edite o seu perfil: nome, biografia, imagem de perfil e cabeçalho com as suas descrições, campos extra, aprovação de seguidores e a indicação de conta automática
+- Privacidade e alcance: escolha se a sua conta é sugerida a outros, se as suas publicações públicas aparecem na pesquisa e se os outros veem quem segue
+- Veja quem segue, os seus seguidores, os pedidos para o seguir e as pessoas e servidores que silencia ou bloqueia, e desfaça qualquer um num só sítio
+- Escolha as etiquetas e as pessoas que o seu perfil destaca
+- As predefinições de publicação passaram das Definições para o ecrã de conta, e ganharam quem pode citar e conteúdo sensível
+
 ## 0.6.0
 
 - Um ecrã de definições, no menu do seu perfil ou na sua imagem no topo do Início. O "Acerca do Tromba" passou para lá

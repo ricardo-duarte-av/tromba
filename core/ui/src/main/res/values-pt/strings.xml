@@ -58,4 +58,6 @@
     <string name="error_unexpected">O servidor deu uma resposta que o Tromba não consegue usar. Tenta mais tarde.</string>
     <string name="media_show_any">Mostrar multimédia</string>
     <string name="media_description_shown">Descrição: %1$s</string>
+    <string name="navigate_back">Voltar</string>
+    <string name="menu_on_website">Abre no site do servidor</string>
 </resources>

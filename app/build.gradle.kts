@@ -70,6 +70,8 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.ui)
     implementation(projects.feature.about)
+    implementation(projects.feature.account)
+    implementation(projects.feature.admin)
     implementation(projects.feature.auth)
     implementation(projects.feature.composer)
     implementation(projects.feature.explore)

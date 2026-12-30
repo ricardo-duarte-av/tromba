@@ -9,6 +9,7 @@ import pt.aguiarvieira.tromba.core.designsystem.icon.TrombaIcons
 import pt.aguiarvieira.tromba.core.model.PostId
 import pt.aguiarvieira.tromba.core.model.ProfileId
 import pt.aguiarvieira.tromba.core.model.WritingTask
+import pt.aguiarvieira.tromba.feature.account.AccountScreen
 
 /** Every screen the app can show. Sealed, so saving the back stack needs no reflection and survives R8. */
 @Serializable
@@ -69,6 +70,14 @@ sealed interface Destination : NavKey {
 
     @Serializable
     data object Settings : Destination
+
+    /** The menu of the reader's account settings. */
+    @Serializable
+    data object Account : Destination
+
+    /** One of the screens that [Account] leads to. */
+    @Serializable
+    data class AccountPage(val screen: AccountScreen) : Destination
 
     @Serializable
     data object About : Destination

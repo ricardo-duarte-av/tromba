@@ -58,4 +58,6 @@
     <string name="error_unexpected">The server gave an answer Tromba can\'t use. Try again later.</string>
     <string name="media_show_any">Show media</string>
     <string name="media_description_shown">Description: %1$s</string>
+    <string name="navigate_back">Back</string>
+    <string name="menu_on_website">Opens on the server\'s website</string>
 </resources>

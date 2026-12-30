@@ -62,17 +62,9 @@
     <string name="settings_confirm_favourites">Before adding to favourites</string>
     <string name="settings_remind_descriptions">Before posting media without a description</string>
 
+    <string name="settings_posting">Defaults for new posts</string>
+    <string name="settings_posting_detail">Visibility, quotes, sensitive media and language, kept by the server of @%1$s</string>
     <string name="settings_section_posting">New posts</string>
-    <string name="settings_section_posting_detail">Kept by the server of @%1$s, so they also apply on the web and in other apps</string>
-    <string name="settings_visibility">Visibility</string>
-    <string name="settings_visibility_public">Everyone</string>
-    <string name="settings_visibility_unlisted">Everyone, but not in public timelines</string>
-    <string name="settings_visibility_followers">Followers only</string>
-    <string name="settings_visibility_direct">Mentioned people only</string>
-    <string name="settings_language">Language</string>
-    <string name="settings_language_unset">Not chosen</string>
-    <string name="settings_language_detail">Helps people who filter posts by language</string>
-    <string name="settings_posting_failed">The server did not take that change. Try again later.</string>
 
     <string name="settings_section_app">App</string>
     <string name="settings_notifications">Notifications</string>

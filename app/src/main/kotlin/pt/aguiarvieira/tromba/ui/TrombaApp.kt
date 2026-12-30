@@ -96,6 +96,13 @@ import pt.aguiarvieira.tromba.feature.about.AboutScreen
 import pt.aguiarvieira.tromba.feature.about.LicencesScreen
 import pt.aguiarvieira.tromba.feature.about.Terms
 import pt.aguiarvieira.tromba.feature.about.TermsScreen
+import pt.aguiarvieira.tromba.feature.account.AccountMenuScreen
+import pt.aguiarvieira.tromba.feature.account.AccountScreen
+import pt.aguiarvieira.tromba.feature.account.FeaturedScreen
+import pt.aguiarvieira.tromba.feature.account.PostingDefaultsScreen
+import pt.aguiarvieira.tromba.feature.account.PrivacyScreen
+import pt.aguiarvieira.tromba.feature.account.ProfileEditorScreen
+import pt.aguiarvieira.tromba.feature.account.RelationshipsScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginScreen
 import pt.aguiarvieira.tromba.feature.auth.LoginViewModel
 import pt.aguiarvieira.tromba.feature.composer.ComposerScreen
@@ -504,8 +511,7 @@ private fun rememberEntries(
                         session.account.profileId,
                         actions,
                         onOpenAccounts = onOpenAccounts,
-                        onOpenFilters = { navigator.open(Destination.Filters) }
-                            .takeIf { session.account.capabilities.filters },
+                        onOpenAccount = { navigator.open(Destination.Account) },
                         onOpenSettings = { navigator.open(Destination.Settings) },
                         scrollToTop = navigator.reselected(TopLevelDestination.Profile)
                     )
@@ -516,8 +522,56 @@ private fun rememberEntries(
                     session,
                     onOpenAbout = { navigator.open(Destination.About) },
                     onOpenNotifications = context::openNotificationSettings,
+                    onOpenPostingDefaults = { navigator.open(Destination.AccountPage(AccountScreen.PostingDefaults)) }
+                        .takeIf { session.backend.accountManagement != null },
                     onBack = navigator::back
                 )
+            }
+            entry<Destination.Account> {
+                WithSharedMedia(transitionScope, it) {
+                    AccountMenuScreen(
+                        session,
+                        onOpen = { screen ->
+                            navigator.open(
+                                if (screen ==
+                                    AccountScreen.Filters
+                                ) {
+                                    Destination.Filters
+                                } else {
+                                    Destination.AccountPage(screen)
+                                }
+                            )
+                        },
+                        onOpenWeb = context::openWebPage,
+                        onBack = navigator::back
+                    )
+                }
+            }
+            entry<Destination.AccountPage>(metadata = ContainerTransform) { page ->
+                WithSharedMedia(transitionScope, page) {
+                    val openPerson = { id: ProfileId -> navigator.open(Destination.Person(id)) }
+                    when (page.screen) {
+                        AccountScreen.Profile -> ProfileEditorScreen(session, onBack = navigator::back)
+
+                        AccountScreen.Featured -> FeaturedScreen(session, openPerson, onBack = navigator::back)
+
+                        AccountScreen.Privacy -> PrivacyScreen(session, onBack = navigator::back)
+
+                        AccountScreen.PostingDefaults -> PostingDefaultsScreen(session, onBack = navigator::back)
+
+                        AccountScreen.Relationships -> RelationshipsScreen(
+                            session,
+                            openPerson,
+                            onBack = navigator::back
+                        )
+
+                        AccountScreen.Filters -> FiltersScreen(
+                            session,
+                            onOpen = { navigator.open(Destination.Filter(it)) },
+                            onBack = navigator::back
+                        )
+                    }
+                }
             }
             entry<Destination.About> {
                 AboutScreen(onOpenLicences = { navigator.open(Destination.Licences) }, onBack = navigator::back)
@@ -570,6 +624,11 @@ private fun rememberEntries(
         }
     return navigator.activeTabs.flatMap { entriesByTab.getValue(it) }
 }
+
+/** For a screen that grows out of the row that was tapped, which shares its bounds. */
+private val ContainerTransform =
+    NavDisplay.transitionSpec { FadeThroughNavigationTransitions.transform() } +
+        NavDisplay.popTransitionSpec { FadeThroughNavigationTransitions.transform() }
 
 @Composable
 private fun WithSharedMedia(scope: SharedTransitionScope, screen: Destination, content: @Composable () -> Unit) {

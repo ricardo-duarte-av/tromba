@@ -5,6 +5,13 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- An Account screen, from the menu on your profile, gathers every setting of your account on the server. What Tromba can change opens in Tromba, and the rest on your server's website
+- Edit your profile: name, bio, profile picture and header with their descriptions, extra fields, follower approval and the bot label
+- Privacy and reach: choose whether your account is suggested to others, whether your public posts can be found by search, and whether others see whom you follow
+- See whom you follow, your followers, follow requests, and the people and servers you mute or block, and undo any of them from one place
+- Choose the hashtags and people your profile features
+- Posting defaults moved from Settings to the Account screen, and gained who can quote and sensitive media
+
 ## 0.6.0
 
 - A Settings screen, from the menu on your profile or from your picture at the top of Home. "About Tromba" moved there
