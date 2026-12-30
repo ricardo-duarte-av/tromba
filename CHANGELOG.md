@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.6.0
+
 - A Settings screen, from the menu on your profile or from your picture at the top of Home. "About Tromba" moved there
 - Choose a light, dark or system theme, pure black for the dark theme, and colours from your wallpaper or Tromba's own
 - Posts can take their colours from their author's profile picture

@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.6.0
+
 - Um ecrã de definições, no menu do seu perfil ou na sua imagem no topo do Início. O "Acerca do Tromba" passou para lá
 - Escolha o tema claro, escuro ou o do sistema, preto puro para o tema escuro, e as cores do padrão de fundo ou as do Tromba
 - As publicações podem usar as cores da imagem de perfil de quem as escreveu
