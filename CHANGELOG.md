@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+## 0.7.1
+
 - Server administration: each hashtag is one row that shows what it may do, and tapping it opens the switches in a sheet
 
 ## 0.7.0

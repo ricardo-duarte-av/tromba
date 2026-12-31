@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+## 0.7.1
+
 - Administração do servidor: cada etiqueta é uma linha que mostra o que pode fazer, e tocar-lhe abre os interruptores numa folha
 
 ## 0.7.0
