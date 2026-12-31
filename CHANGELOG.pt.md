@@ -4,6 +4,8 @@ O mesmo que `CHANGELOG.md`, em português, para as novidades no Google Play. `sc
 
 ## Unreleased
 
+- Administração do servidor: cada etiqueta é uma linha que mostra o que pode fazer, e tocar-lhe abre os interruptores numa folha
+
 ## 0.7.0
 
 - Um ecrã de conta, no menu do seu perfil, reúne todas as definições da sua conta no servidor. O que o Tromba pode alterar abre no Tromba, e o resto no site do seu servidor

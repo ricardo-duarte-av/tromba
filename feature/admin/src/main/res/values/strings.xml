@@ -181,6 +181,12 @@
     <string name="hashtags_usable">Can be used</string>
     <string name="hashtags_trendable">Can trend</string>
     <string name="hashtags_listable">Can be suggested and found in search</string>
+    <string name="hashtags_usable_on">Usable</string>
+    <string name="hashtags_usable_off">Not usable</string>
+    <string name="hashtags_trendable_on">Can trend</string>
+    <string name="hashtags_trendable_off">Can\'t trend</string>
+    <string name="hashtags_listable_on">Suggested</string>
+    <string name="hashtags_listable_off">Not suggested</string>
     <string name="trends_empty">Nothing wants to trend right now.</string>
     <string name="trends_pending">Needs review</string>
     <string name="trends_approve">Allow</string>

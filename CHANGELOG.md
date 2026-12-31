@@ -5,6 +5,8 @@ What people notice, in their words. Each version's section becomes the text of i
 
 ## Unreleased
 
+- Server administration: each hashtag is one row that shows what it may do, and tapping it opens the switches in a sheet
+
 ## 0.7.0
 
 - An Account screen, from the menu on your profile, gathers every setting of your account on the server. What Tromba can change opens in Tromba, and the rest on your server's website

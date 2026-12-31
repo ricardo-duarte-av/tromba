@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
@@ -71,7 +70,6 @@ import pt.aguiarvieira.tromba.core.ui.ManagementScaffold
 import pt.aguiarvieira.tromba.core.ui.MenuRow
 import pt.aguiarvieira.tromba.core.ui.PagedPane
 import pt.aguiarvieira.tromba.core.ui.RowPosition
-import pt.aguiarvieira.tromba.core.ui.SwitchRow
 import pt.aguiarvieira.tromba.core.ui.containerTransform
 import pt.aguiarvieira.tromba.core.ui.relative
 
@@ -579,60 +577,6 @@ internal fun AddButton(@StringRes label: Int, onClick: () -> Unit) {
 private fun DeleteButton(name: String, onDelete: () -> Unit) {
     IconButton(onClick = onDelete) {
         Icon(painterResource(TrombaIcons.Delete), stringResource(R.string.admin_delete, name))
-    }
-}
-
-/** The hashtags people use, and whether they may be used, trend and be suggested. */
-@Composable
-fun HashtagsScreen(session: Session, onBack: () -> Unit) {
-    val viewModel = koinViewModel<HashtagsViewModel>(key = "${session.account.key}/admin/hashtags") {
-        parametersOf(session)
-    }
-    val message by viewModel.message.collectAsStateWithLifecycle()
-    val snackbars = remember { SnackbarHostState() }
-    ShowMessage(message, snackbars, viewModel::onMessageShown)
-    ManagementScaffold(
-        title = stringResource(R.string.admin_hashtags),
-        onBack = onBack,
-        modifier = Modifier.containerTransform("admin:${AdminScreen.Hashtags.name}"),
-        snackbars = snackbars
-    ) { padding ->
-        PagedPane(viewModel.hashtags, padding, R.string.hashtags_empty) { hashtags ->
-            hashtags.forEach { hashtag ->
-                item(key = "tag:${hashtag.id}", contentType = "tag") {
-                    Column(
-                        Modifier.animateItem().padding(bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                    ) {
-                        MenuRow(
-                            "#${hashtag.name}",
-                            RowPosition(0, 4),
-                            onClick = null,
-                            icon = TrombaIcons.Tag,
-                            detail = stringResource(R.string.hashtags_uses, hashtag.uses, hashtag.people)
-                        )
-                        SwitchRow(
-                            stringResource(R.string.hashtags_usable),
-                            RowPosition(1, 4),
-                            hashtag.usable,
-                            onCheckedChange = { on -> viewModel.change(hashtag) { it.copy(usable = on) } }
-                        )
-                        SwitchRow(
-                            stringResource(R.string.hashtags_trendable),
-                            RowPosition(2, 4),
-                            hashtag.trendable,
-                            onCheckedChange = { on -> viewModel.change(hashtag) { it.copy(trendable = on) } }
-                        )
-                        SwitchRow(
-                            stringResource(R.string.hashtags_listable),
-                            RowPosition(3, 4),
-                            hashtag.listable,
-                            onCheckedChange = { on -> viewModel.change(hashtag) { it.copy(listable = on) } }
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
